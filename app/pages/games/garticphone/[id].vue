@@ -176,7 +176,10 @@ async function initDeck() {
         viewDistance: 50,
         mobileViewDistance: 20,
         navigationMode: 'default',
-        touch: true
+        touch: true,
+        // Phones keep the slide deck: below 435px reveal would switch to its scroll
+        // view, which turns the whole album into one long page and disables the arrow pad.
+        scrollActivationWidth: 0
     })
 
     instance.on('overviewshown', () => {
