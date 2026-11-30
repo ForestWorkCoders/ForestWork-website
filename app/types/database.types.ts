@@ -190,7 +190,7 @@ export type Database = {
           achieved_on: string
           created_at?: string
           icon_url?: string | null
-          id?: number
+          id?: never
           title: string
           tournament_id: string
         }
@@ -199,7 +199,7 @@ export type Database = {
           achieved_on?: string
           created_at?: string
           icon_url?: string | null
-          id?: number
+          id?: never
           title?: string
           tournament_id?: string
         }
@@ -1282,6 +1282,13 @@ export type Database = {
             foreignKeyName: "member_key_redemptions_discord_id_fkey"
             columns: ["discord_id"]
             isOneToOne: false
+            referencedRelation: "participant_data"
+            referencedColumns: ["discord_id"]
+          },
+          {
+            foreignKeyName: "member_key_redemptions_discord_id_fkey"
+            columns: ["discord_id"]
+            isOneToOne: false
             referencedRelation: "v_member_boost_summary"
             referencedColumns: ["discord_id"]
           },
@@ -1345,6 +1352,13 @@ export type Database = {
             foreignKeyName: "member_profiles_discord_id_fkey"
             columns: ["discord_id"]
             isOneToOne: true
+            referencedRelation: "participant_data"
+            referencedColumns: ["discord_id"]
+          },
+          {
+            foreignKeyName: "member_profiles_discord_id_fkey"
+            columns: ["discord_id"]
+            isOneToOne: true
             referencedRelation: "v_member_boost_summary"
             referencedColumns: ["discord_id"]
           },
@@ -1360,6 +1374,22 @@ export type Database = {
           discord_username: string | null
           joined_at: string | null
           profile_img: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          discord_id?: number | null
+          discord_nickname?: string | null
+          discord_username?: string | null
+          joined_at?: string | null
+          profile_img?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          discord_id?: number | null
+          discord_nickname?: string | null
+          discord_username?: string | null
+          joined_at?: string | null
+          profile_img?: string | null
         }
         Relationships: []
       }
