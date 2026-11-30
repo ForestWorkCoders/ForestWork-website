@@ -21,28 +21,39 @@ ALTER TABLE public.discord_users
   ADD COLUMN in_guild boolean NOT NULL DEFAULT false,
   ADD COLUMN synced_at timestamptz;
 
--- 2. Key by discord_id. The unique constraint is replaced by a primary key; the foreign
---    keys that point at it are dropped and recreated unchanged around that swap.
+-- 2. Key by discord_id. The unique key on discord_id becomes the primary key. Every foreign key
+--    that points at the table uses that unique key, so each one is dropped and recreated
+--    unchanged around the swap. They are found from the catalog rather than listed by name,
+--    because production also has foreign keys from schemas that are not in this repo
+--    (the archived 2022_league / 2023_league tables).
 DROP TABLE public.mahjong_data;
 
-ALTER TABLE mahjong.participants DROP CONSTRAINT participants_discord_id_fkey;
-ALTER TABLE public.member_key_redemptions DROP CONSTRAINT member_key_redemptions_discord_id_fkey;
-ALTER TABLE public.member_profiles DROP CONSTRAINT member_profiles_discord_id_fkey;
-ALTER TABLE smp.player_bindings DROP CONSTRAINT player_bindings_discord_id_fkey;
+DO $$
+DECLARE
+  fk record;
+  recreate text[] := '{}';
+  stmt text;
+BEGIN
+  FOR fk IN
+    SELECT conrelid::regclass AS tbl, conname, pg_get_constraintdef(oid) AS def
+    FROM pg_constraint
+    WHERE contype = 'f' AND confrelid = 'public.discord_users'::regclass
+  LOOP
+    recreate := recreate || format('ALTER TABLE %s ADD CONSTRAINT %I %s', fk.tbl, fk.conname, fk.def);
+    EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', fk.tbl, fk.conname);
+  END LOOP;
 
-ALTER TABLE public.discord_users DROP CONSTRAINT participant_data_pkey;
-ALTER TABLE public.discord_users DROP CONSTRAINT participant_data_discord_id_key;
-ALTER TABLE public.discord_users DROP COLUMN id;
-ALTER TABLE public.discord_users ADD CONSTRAINT discord_users_pkey PRIMARY KEY (discord_id);
+  ALTER TABLE public.discord_users DROP CONSTRAINT participant_data_pkey;
+  ALTER TABLE public.discord_users DROP CONSTRAINT participant_data_discord_id_key;
+  ALTER TABLE public.discord_users DROP COLUMN id;
+  ALTER TABLE public.discord_users ADD CONSTRAINT discord_users_pkey PRIMARY KEY (discord_id);
 
-ALTER TABLE mahjong.participants ADD CONSTRAINT participants_discord_id_fkey
-  FOREIGN KEY (discord_id) REFERENCES public.discord_users(discord_id) ON UPDATE CASCADE;
-ALTER TABLE public.member_key_redemptions ADD CONSTRAINT member_key_redemptions_discord_id_fkey
-  FOREIGN KEY (discord_id) REFERENCES public.discord_users(discord_id) ON DELETE CASCADE;
-ALTER TABLE public.member_profiles ADD CONSTRAINT member_profiles_discord_id_fkey
-  FOREIGN KEY (discord_id) REFERENCES public.discord_users(discord_id) ON DELETE CASCADE;
-ALTER TABLE smp.player_bindings ADD CONSTRAINT player_bindings_discord_id_fkey
-  FOREIGN KEY (discord_id) REFERENCES public.discord_users(discord_id) ON DELETE CASCADE;
+  FOREACH stmt IN ARRAY recreate LOOP
+    EXECUTE stmt;
+  END LOOP;
+  RAISE NOTICE 'discord_users: % foreign keys recreated', cardinality(recreate);
+END
+$$;
 
 COMMENT ON TABLE public.discord_users IS 'Discord members known to the site: one row per Discord ID';
 COMMENT ON COLUMN public.discord_users.username IS 'Discord handle';
