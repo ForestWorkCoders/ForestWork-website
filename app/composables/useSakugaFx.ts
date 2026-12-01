@@ -44,10 +44,35 @@ export function preload() {
   void loadCore()
 }
 
+// The core draws in page coordinates on one fixed canvas that survives SPA navigation, so a
+// live effect jumps when the next page resets scroll. clear() hides the canvas until the
+// leftovers are dead (effects live < 1 s). The window is kept even before the canvas exists,
+// because a cold core can still be loading when the page changes.
+const LEFTOVER_MS = 1000
+let hiddenUntil = 0
+
+// Hide the canvas inside the window, show it outside; re-run when the window ends.
+function syncVisibility() {
+  const canvas = document.querySelector<HTMLElement>('canvas.sakuga-fx')
+  const remaining = hiddenUntil - performance.now()
+  if (canvas) canvas.style.visibility = remaining > 0 ? 'hidden' : ''
+  if (remaining > 0) setTimeout(syncVisibility, remaining)
+}
+
+// Call right before a page change to hide effects still playing on the old page.
+export function clear() {
+  if (!import.meta.client) return
+  hiddenUntil = performance.now() + LEFTOVER_MS
+  syncVisibility()
+}
+
 function run(el: Element | null | undefined, effect: (fx: SakugaFXApi, el: Element) => void) {
   if (!import.meta.client || !el || isCalm()) return
   void loadCore().then((fx) => {
-    if (fx && el.isConnected) effect(fx, el)
+    if (!fx || !el.isConnected) return
+    effect(fx, el)
+    // After the effect, which may be the first to create the canvas.
+    syncVisibility()
   })
 }
 
@@ -80,5 +105,5 @@ export function full(el: Element | null | undefined) {
 }
 
 export function useSakugaFx() {
-  return { light, full, isCalm, preload }
+  return { light, full, isCalm, preload, clear }
 }

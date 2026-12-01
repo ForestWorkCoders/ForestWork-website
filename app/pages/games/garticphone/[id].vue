@@ -210,10 +210,10 @@ async function initDeck() {
 
     instance.on('slidechanged', (event) => {
         const next = instance.getIndices()
+        fireDirection(travelDirection(prevIndices, next))
         if (instance.isOverview()) {
             cleanOverviewHidden()
         } else {
-            fireDirection(travelDirection(prevIndices, next))
             const slide = (event as { currentSlide?: Element }).currentSlide
             if (slide?.hasAttribute('data-gartic-album')) {
                 full(slide.querySelector('[data-gartic-album-card]'))
@@ -403,11 +403,16 @@ body,
     background-color: #0f0c29 !important;
 }
 
+/* Hide the deck until Reveal adds .ready, so the unstyled stack never flashes. */
+.reveal:not(.ready) {
+    visibility: hidden;
+}
+
 /* 概览模式穿透样式保持不变 */
+/* Scoped to .reveal, where reveal sets hidden/aria-hidden on slides; a body-wide
+   (.reveal-viewport) selector also forced the aria-hidden effects canvas visible. */
 .reveal [hidden],
-.reveal [aria-hidden="true"],
-.reveal-viewport [hidden],
-.reveal-viewport [aria-hidden="true"] {
+.reveal [aria-hidden="true"] {
     display: block !important;
     opacity: 1 !important;
     visibility: visible !important;
