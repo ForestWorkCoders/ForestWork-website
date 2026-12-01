@@ -1,41 +1,61 @@
 // scripts/discord-set-guild-profile.mjs
+// Sets the BOT's own nickname and avatar in one server (PATCH /guilds/{id}/members/@me).
+// It does not touch any member's profile and writes nothing to the database.
+//
+//   node --env-file=.env scripts/discord-set-guild-profile.mjs <GUILD_ID> <NICKNAME|-> [AVATAR_PATH|-] [--dry-run]
+//
+//   NICKNAME     new server nickname; "-" resets it to the bot's account name
+//   AVATAR_PATH  .png / .jpg / .jpeg / .gif / .webp file; "-" resets the server avatar; omit to keep it
+//   --dry-run    print what would be sent, call nothing
 import fs from 'node:fs'
+import path from 'node:path'
 
-const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN
-const GUILD_ID = process.argv[2] || process.env.DISCORD_GUILD_ID
-const NEW_NICKNAME = process.argv[3] // 传入新昵称
-const AVATAR_IMAGE_PATH = process.argv[4] // 可选：本地图片路径，如 ./avatar.png
+const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' }
+const RESET = '-'
 
-if (!BOT_TOKEN || !GUILD_ID || !NEW_NICKNAME) {
-  console.log('使用方式: node --env-file=.env scripts/discord-set-guild-profile.mjs <GUILD_ID> <NICKNAME> [AVATAR_PATH]')
+const args = process.argv.slice(2)
+const dryRun = args.includes('--dry-run')
+const [guildId, nickArg, avatarArg] = args.filter(a => a !== '--dry-run')
+const botToken = process.env.DISCORD_BOT_TOKEN
+
+function fail(msg) {
+  console.error(`[-] ${msg}`)
   process.exit(1)
 }
 
-const payload = {
-  nick: NEW_NICKNAME
+if (!guildId || nickArg === undefined) {
+  fail('Usage: node --env-file=.env scripts/discord-set-guild-profile.mjs <GUILD_ID> <NICKNAME|-> [AVATAR_PATH|-] [--dry-run]')
+}
+if (!botToken && !dryRun) fail('DISCORD_BOT_TOKEN is not set')
+
+function avatarValue(arg) {
+  if (arg === RESET) return null
+  const mime = MIME[path.extname(arg).toLowerCase()]
+  if (!mime) fail(`Unsupported avatar type: ${arg} (use ${Object.keys(MIME).join(', ')})`)
+  if (!fs.existsSync(arg)) fail(`Avatar file not found: ${arg}`)
+  return `data:${mime};base64,${fs.readFileSync(arg).toString('base64')}`
 }
 
-// 如果提供了本地头像文件，转换为 Discord 要求的 Data URI 格式
-if (AVATAR_IMAGE_PATH && fs.existsSync(AVATAR_IMAGE_PATH)) {
-  const imageBuffer = fs.readFileSync(AVATAR_IMAGE_PATH)
-  const base64 = imageBuffer.toString('base64')
-  payload.avatar = `data:image/png;base64,${base64}`
+const payload = { nick: nickArg === RESET ? null : nickArg }
+if (avatarArg !== undefined) payload.avatar = avatarValue(avatarArg)
+
+if (dryRun) {
+  const shown = { ...payload }
+  if (typeof shown.avatar === 'string') shown.avatar = `${shown.avatar.slice(0, shown.avatar.indexOf(',') + 1)}… (${shown.avatar.length} chars)`
+  console.log(`[dry-run] PATCH /guilds/${guildId}/members/@me`, JSON.stringify(shown))
+  process.exit(0)
 }
 
-const res = await fetch(`https://discord.com/api/v10/guilds/${GUILD_ID}/members/@me`, {
+const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/@me`, {
   method: 'PATCH',
-  headers: {
-    'Authorization': `Bot ${BOT_TOKEN}`,
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify(payload)
+  headers: { Authorization: `Bot ${botToken}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify(payload),
+  signal: AbortSignal.timeout(15000),
 })
 
-if (res.ok) {
-  const member = await res.json()
-  console.log(`[✔] 成功更新 Guild [${GUILD_ID}] 中的身份:`)
-  console.log(`    - 昵称: ${member.nick}`)
-  console.log(`    - 专属头像 Hash: ${member.avatar || '(使用全局默认头像)'}`)
-} else {
-  console.error(`[-] 修改失败 [${res.status}]:`, await res.text())
-}
+if (!res.ok) fail(`Discord returned ${res.status}: ${await res.text()}`)
+
+const member = await res.json()
+console.log(`[✔] Updated the bot's profile in server ${guildId}:`)
+console.log(`    - nickname: ${member.nick ?? '(account name)'}`)
+console.log(`    - server avatar hash: ${member.avatar ?? '(account avatar)'}`)

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import sessionIndex from '~~/public/data/index.json'
+import { clear, full, isCalm, preload } from '~/composables/useSakugaFx'
 
 // Bundled like [id].vue does, so the list is in the server HTML: no fetch, no loading or error state.
 // Newest first; ids are YYYY-MM-phase_N, so string order is date order.
@@ -20,6 +21,31 @@ function getModeBadgeClass(mode?: string) {
       return 'bg-amber-400 text-black'
   }
 }
+
+// Plain primary click: play the impact, then navigate. Anything else keeps native link behaviour.
+// Bound with @click.capture and stopImmediatePropagation so NuxtLink's own click handler never runs on the hold path.
+let navigating = false
+let holdTimer: ReturnType<typeof setTimeout> | undefined
+function onCardClick(event: MouseEvent, url: string) {
+  const plain = event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey
+  if (!plain || isCalm()) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  if (navigating) return
+  navigating = true
+  full(event.currentTarget as Element)
+  holdTimer = setTimeout(async () => {
+    try {
+      clear()
+      await navigateTo(url)
+    } finally {
+      navigating = false
+    }
+  }, 220)
+}
+onBeforeUnmount(() => clearTimeout(holdTimer))
+
+onMounted(preload)
 
 useSeoMeta({
   title: '林間靈魂繪師 · ForestWork',
@@ -51,6 +77,7 @@ useSeoMeta({
           :key="session.id"
           :to="`/games/garticphone/${session.id}`"
           class="group block bg-white border-4 border-black rounded-2xl p-6 shadow-[5px_5px_0px_0px_#000] hover:shadow-[8px_8px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-1 transition-all duration-200"
+          @click.capture="onCardClick($event, `/games/garticphone/${session.id}`)"
         >
           <!-- 顶部徽章区：彻底消灭白底白字 -->
           <div class="flex justify-between items-center mb-5">
