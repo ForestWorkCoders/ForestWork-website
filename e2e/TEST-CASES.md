@@ -1,0 +1,362 @@
+# ForestWork regression case list
+
+Every automated test title starts with its case ID (`HOME-02 ...`), so a row maps to a test with
+`pnpm e2e -g "HOME-02"`. Status is `automated (<spec>)`, `manual (<reason>)` or `fixme (finding)`.
+Source is the PR slug (or `W`/`WL` number) from the PR notes, and/or the closed issue number.
+
+Projects: `desktop` (Chromium 1280x800) and `phone` (Pixel 7, touch). Rows marked "phone" run only in the phone
+project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
+
+## Global header, footer, fonts
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| HDR-01 | Header is one 64px row at 1280 and nav items do not overlap | header box height, nav item x positions | v5.12 fix-home-header, #308 | automated (home.spec.ts) |
+| HDR-02 | Header stays one 64px row at 1024 and still shows Plazma Burst 2 | resize to 1024 | v5.12 fix-home-header | automated (home.spec.ts) |
+| HDR-03 | Drop-down menus list rules, how-to, sanma stats, both Gartic pages and SMP | hover each trigger | v5.0 card-exchange-link, v5.5 header-mahjong-links | automated (home.spec.ts) |
+| HDR-04 | CTF and how-to header links open in the same tab | `target` attribute | #160, #161 | automated (home.spec.ts) |
+| HDR-05 | Light mode shows only the black logo and wordmark | visible header images | v5.7 brand-text-logos, W44, #196 | automated (home.spec.ts) |
+| HDR-06 | Dark mode shows only the white logo and wordmark | visible header images | v5.7 brand-text-logos, W44 | automated (home.spec.ts) |
+| HDR-07 | Body and headings use Open Sans | computed font-family | WL1-B2 | automated (home.spec.ts) |
+| HDR-08 | Footer Discord link goes to the server in a new tab; brand and giveaway links exist | footer attributes | W10, #162 | automated (home.spec.ts) |
+| HDR-09 | Phone: menu button is named 開啟選單 / 關閉選單 and tracks aria-expanded | click open and close | WL15, #265 | automated (home.spec.ts) |
+| HDR-10 | Phone: Discord 登入 sits under 加入Discord at the same width; join link goes to the server | bounding boxes, href | WL7, W10, #233 | automated (home.spec.ts) |
+| HDR-11 | Phone 375: header keeps the emblem, drops the wordmark, hides the header login button, no overflow | visible images, overflow | W44, WL7 | automated (home.spec.ts) |
+| HDR-12 | Logged-in account menu shows the join-Discord item and the logout action | sign in, open the account menu | W10, W25 | manual (needs a Discord login) |
+| HDR-13 | Primary colours match the Forest Emerald / Amber Gold table in light and dark | compare computed colours with the brand table | WL1-B3 | manual (token table has to be read from the brand guide) |
+| HDR-14 | Logo rendered heights match the brand-guide minimum sizes | measure header and hero logos | WL1-B8 | manual (visual brand rule) |
+| HDR-15 | Clicking Discord 登入 starts OAuth and returns to the same page | real Discord login | v5.7 discord-login | manual (OAuth login) |
+
+## Home
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| HOME-01 | Title is 林間小鎮 · ForestWork; section headings are Chinese first with exact text | title and heading text | v5.5 header-and-home-cards, v5.12 fix-site-consistency-home | automated (home.spec.ts) |
+| HOME-02 | Cards lead to every game page and to a tournament record | link hrefs in main | #308 | automated (home.spec.ts) |
+| HOME-03 | No requests to api.iconify.design and no console errors on load | request and console listeners | W42, #194 | automated (home.spec.ts) |
+| HOME-04 | Server HTML has exactly one Discord embed block with a banner (type 12) | GET html | v5.5 discord-link-preview | automated (home.spec.ts) |
+| HOME-05 | Phone: no sideways scroll | scrollWidth vs innerWidth | v5.8 WL1-B11 | automated (home.spec.ts) |
+| HOME-06 | No stray quote character in the home markup | read the page | v5.5 fix-extra-quote | manual (visual) |
+| HOME-07 | Live-dot background equals the primary token | compare computed colour with `--ui-primary` | v5.12 fix-site-consistency-home | manual (token lookup) |
+| HOME-08 | No Simplified Chinese strings in rendered text on home and game pages | text scan with a dictionary | v5.8 WL1-B9, #164 | manual (needs a script-detection dictionary) |
+| HOME-09 | Home content never paints during an Activity launch | per-frame visibility recorder | v5.14.1 activity-launch-flash | manual (frame-timing, see ACT-03 for the one-document part) |
+
+## Mahjong Soul (list, tournament, rules)
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| MJ-01 | List page: title, heading, three status tabs and tournament cards | tab roles, links | v5.10 WL2e-tournament-list | automated (mahjong.spec.ts) |
+| MJ-02 | Past search filters by name (7月) and a nonsense query shows no cards | type in the search box | v5.5 tournament-search, WL2e | automated (mahjong.spec.ts) |
+| MJ-03 | Past page 2 shows different tournaments | click Page 2 | WL2e | automated (mahjong.spec.ts) |
+| MJ-04 | Phone: list does not scroll sideways | overflow check at 375 | v5.5 mobile-tables | automated (mahjong.spec.ts) |
+| MJ-05 | Rules and how-to pages render; the PDF is served as PDF | h1, PDF content-type | v5.5 header-mahjong-links, lucide-icons | automated (mahjong.spec.ts) |
+| MJ-06 | Tournament page: title suffix, h1, breadcrumb, rules link, three tabs | roles and text | v5.10 WL2d-tournament-layout | automated (mahjong.spec.ts) |
+| MJ-07 | Info tab markdown lists have disc bullets with 24px indent | computed list-style | W6, #158 | automated (mahjong.spec.ts) |
+| MJ-08 | Result tab: standings table, matches heading, replay links | table rows, link prefix | v5.10 WL2g1 | automated (mahjong.spec.ts) |
+| MJ-09 | Stats tab: three podium radars drawn and Traditional Chinese column headers | canvas width, headers | v5.12 fix-mahjong-stats-charts, W12, #164, #307 | automated (mahjong.spec.ts) |
+| MJ-10 | Playstyle sub-tab headers (和牌率); no hyphen placeholders in cells | switch sub-tab, read cells | W12, #307 | automated (mahjong.spec.ts) |
+| MJ-11 | Dark mode page background is #0D1117 | computed background | WL1-B4a | automated (mahjong.spec.ts) |
+| MJ-12 | Server HTML: one Discord embed and no unresolved component tags | GET html, regex | v5.7 tournament-discord-card, v5.5 component-refactor, WL2a | automated (mahjong.spec.ts) |
+| MJ-13 | Phone: tab labels show in full, no sideways scroll | scrollWidth of tabs | W3, #155 | automated (mahjong.spec.ts) |
+| MJ-14 | No visible text under 12px on list, tournament and sanma pages | font-size scan | WL1-B6a | automated (mahjong.spec.ts) |
+| MJ-15 | Running cup: Top Performers shows an explanatory message, finished cup does not | open a running cup | W11, #163 | manual (needs a running tournament; data-dependent) |
+| MJ-16 | Invitational and relay: phase toggle, `?phase=A` / `F` change counts, `?phase=../x` gives 400 | open an invitational and a relay tournament | v5.13 feat-mahjong-phase-stats | manual (needs known invitational and relay ids) |
+| MJ-17 | Event cups (鬼門盃, 役滿盃, 數番盃) show info only with no tab bar | open an event cup | v5.5 mahjong-event-pages | manual (needs a known event id) |
+| MJ-18 | Relay Teams tab: all teams listed; empty state shows a 48x48 icon | open a relay tournament; route-mock empty teams | v5.5 mahjong-event-pages, W2, #154 | manual (needs a relay id and a route mock) |
+| MJ-19 | Podium of a relay shows 尚無選手打滿 8 場 | open a relay tournament | v5.10 WL2c | manual (needs a relay id) |
+| MJ-20 | Result tab of multi-phase tournaments lists the phases | open a multi-phase tournament | v5.10 WL2g1 | manual (needs a known multi-phase id) |
+| MJ-21 | VODs tab shows 尚未有影音記錄 | open a tournament | v5.10 WL2b | manual (the tab is not present on current pages) |
+| MJ-22 | Light: panel white, tab bar slate-100; dark: panel #0d1117, tab bar #161b22; active tab equals primary | computed colours | v5.10 fix-tournament-colours, #310 | manual (token comparison) |
+| MJ-23 | Dark mode has no off-palette opaque surfaces on game pages | heavy scan | WL1-B4b | manual (heavy scan) |
+| MJ-24 | Every text node meets 4.5:1 on tournament Info, Result, Player Stats | axe color-contrast (light only; dark not covered) | v5.12 fix-contrast-muted-medals, #306 | automated (covered by A11Y-14 in a11y-axe.spec.ts, no MJ-24 test) |
+| MJ-25 | Game description paragraphs are 14px at 1280 and 375 | computed font-size | WL1-B7 | manual (selector unstable) |
+| MJ-26 | Linked-player state (personal record) after login | log in with a linked account | v5.7 sanma-personal-record | manual (needs login) |
+
+## Mahjong sanma player stats
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| SAN-01 | Title, sections, charts, ladder tile; page ends with Major Hands; no achievements card | headings, canvas count | v5.7 sanma-player-stats, mahjong-mr-ladder, W17, WL5 | automated (mahjong.spec.ts) |
+| SAN-02 | Player picker has a label; range buttons present | getByLabel | v5.12 fix-stats-keyboard-labels, #309 | automated (mahjong.spec.ts) |
+| SAN-03 | Opponents are buttons; keyboard Enter switches the player | focus and Enter | #309 | automated (mahjong.spec.ts) |
+| SAN-04 | Phone 375: no sideways scroll | overflow check | v5.8 WL1-B10, #309 | automated (mahjong.spec.ts) |
+| SAN-05 | Players API lists players; player endpoint returns placements and radar | GET JSON shape | v5.7 sanma-player-stats | automated (mahjong.spec.ts) |
+| SAN-06 | Ladder values for 2024 and 2026 (1022分, 1181分, 未定級) | open a player with those ranges | v5.7 mahjong-mr-ladder | manual (live data values, not stable) |
+| SAN-07 | Player Poal shows 1 項榮譽 achievements card | open that player | v5.11 WL5-sanma-achievements | manual (behaviour changed; old assertion dropped) |
+| SAN-08 | Chart text at least 12px; radar labels fit at 375 | canvas text | WL1-F1 | manual (canvas text is not in the DOM) |
+| SAN-09 | Focus ring is visible on opponent rows | keyboard Tab, look | #309 | manual (visual) |
+
+## Plazma Burst 2
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| PB-01 | Game page: title, heading, three tabs, tournament cards | roles | v5.0 plazmaburst-game-page, WL1-B9 | automated (plazmaburst.spec.ts) |
+| PB-02 | Background is a fixed cover image that loads | computed style, GET image | W1, #153 | automated (plazmaburst.spec.ts) |
+| PB-03 | Rules page renders | h1 | v5.0 plazmaburst-game-page | automated (plazmaburst.spec.ts) |
+| PB-04 | Phone: game page does not scroll sideways | overflow | v5.5 tournament-search | automated (plazmaburst.spec.ts) |
+| PB-05 | Tournament: title, h1, rules link, four tabs | roles | v5.10 WL2d | automated (plazmaburst.spec.ts) |
+| PB-06 | Teams tab lists teams with [TAG] headings | heading text | v5.0 plazmaburst-group-stage | automated (plazmaburst.spec.ts) |
+| PB-07 | Result tab: Group Stage / Playoffs switch and bracket round names; no Coming Soon | click Playoffs | v5.0 plazmaburst-playoffs | automated (plazmaburst.spec.ts) |
+| PB-08 | Stats tab: three podium radars and the player table | canvas, headers | v5.0 plazmaburst-player-stats, v5.5 mahjong-playstyle-stats | automated (plazmaburst.spec.ts) |
+| PB-09 | Phone: every tab fits 375 | overflow on each tab | W3, #155 | automated (plazmaburst.spec.ts) |
+| PB-10 | Match page: title pattern, both teams, two tables, no overflow | title regex, heading count | v5.12 fix-pb2-match-overflow, #305 | automated (plazmaburst.spec.ts) |
+| PB-11 | Phone: match page stays inside 375 | overflow | #305, #304 | automated (plazmaburst.spec.ts) |
+| PB-12 | Unknown match id answers 404 and the page shows Match Not Found | GET API | v5.12 fix-site-consistency | fixme (FINDING F-01: API answers 500) |
+| PB-13 | Walkover notice (EGG vs ALM) and playoff match title | read live bracket | v5.0 plazmaburst-playoffs | manual (live data) |
+| PB-14 | Match page has no overflow at 768, 1024 and 1280 in light and dark | resize loop | v5.12 fix-pb2-match-overflow | manual (fixtures are live data; 375 and 1280 are PB-10/11) |
+| PB-15 | Active map tab equals the primary token; VS label readable | computed colour | v5.12 fix-site-consistency, fix-audit-contrast | manual (token lookup) |
+| PB-16 | Result of an ended season is within reach on a phone | scroll position at 375x812 | v5.12 fix-tournament-phone-result, #304 | manual (layout judgement) |
+
+## Gartic Phone
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| GP-01 | Server HTML lists the sessions without JS; no LOADING ARCHIVES; 動畫接力 not 动画接力 | GET html | v5.13 fix-gartic-list-ssr, fix-gartic-mode-traditional, #167 | automated (garticphone.spec.ts) |
+| GP-02 | List: heading, newest first, no `/data/index.json` request | request listener | v5.13 fix-gartic-list-ssr | automated (garticphone.spec.ts) |
+| GP-03 | Cards use at most three font sizes; no overflow | computed styles | WL1-B12 | automated (garticphone.spec.ts) |
+| GP-04 | `/data/index.json` is served as a list of sessions | GET JSON | v5.5 gartic-phone-page, W46 | automated (garticphone.spec.ts) |
+| GP-05 | Replay page: title carries the round; cover shows; arrows start at the first slide | title regex, button states | W16, #168 | automated (garticphone.spec.ts) |
+| GP-06 | Down moves from the cover to the first drawing; Down disables at the last frame | click arrows | v5.5 gartic-replay-controls | automated (garticphone.spec.ts) |
+| GP-07 | Keyboard arrows move slides | press ArrowDown | v5.5 gartic-replay-controls | manual (key handler needs deck focus; unreliable headless) |
+| GP-08 | Unknown and legacy ids show 找不到這場對局 with the generic title; legacy json 404 | open the ids | W15 | automated (garticphone.spec.ts) |
+| GP-09 | Unknown session id answers HTTP 404 | GET status | W15, SEO | fixme (FINDING F-02: soft 404, answers 200) |
+| GP-10 | Phone: list and replay fit 375; replay card stays in the viewport | bounding box | WL1-F3 | automated (garticphone.spec.ts) |
+| GP-11 | Album hold opens after about 260 ms; effects paint | touch hold timing | v5.18 garticphone-sakuga-fx | manual (touch timing) |
+| GP-12 | Overview: arrows and keys move selection; all slide thumbnails visible | overview mode | v5.18 garticphone-overview-and-handoff | manual (effect box geometry) |
+| GP-13 | Phone swipes land on the expected slides at 412x915 and 375x667 | CDP touch swipes | v5.18 garticphone-phone-slides | manual (touch gestures) |
+| GP-14 | Reduced motion: no canvas effects, opens without the core | emulate reduced motion | v5.18 garticphone-sakuga-fx | manual (effect internals) |
+| GP-15 | List-to-album handoff has no flash | frame recorder | v5.18 garticphone-overview-and-handoff | manual (visual timing) |
+| GP-16 | Session meta description reads 動畫接力 · 7 條故事鏈 | read meta of a chosen session | v5.13 fix-gartic-mode-traditional | manual (data-dependent session) |
+| GP-17 | Arrow pad is enabled / disabled correctly at the edges on phone | tap pad | v5.18 garticphone-phone-slides | manual (touch) |
+
+## Minecraft SMP
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| SMP-01 | Page renders; three season links go to their pages.dev sites in new tabs | href and target | v5.5 minecraft-smp-page, smp-season-sites | automated (smp.spec.ts) |
+| SMP-02 | Coming Soon button changes text; clipboard stub receives nothing | stub clipboard, click | W13, #165 | automated (smp.spec.ts) |
+| SMP-03 | Video does not preload fully, served as mp4; still image served | attribute, HEAD | W14, #166 | automated (smp.spec.ts) |
+| SMP-04 | Reduced motion: still image and no video element | emulate reduced motion | W14 | automated (smp.spec.ts) |
+| SMP-05 | No horizontal overflow | overflow check | v5.5 minecraft-smp-page | automated (smp.spec.ts) |
+| SMP-06 | Transfer size on first visit stays small | network panel | #166 | manual (needs a transfer-size budget) |
+
+## CTF terminal
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| CTF-01 | Terminal page: title, site header and footer, EXIT SESSION, boot text | roles | v5.14 ctf-activity-page, v5.7 ctf-scoring | automated (ctf.spec.ts) |
+| CTF-02 | help lists login, logout and the whois quoting hint; whoami says guest | type commands | v5.14 ctf-activity-page, v5.14.1 ctf-whois-spaces | automated (ctf.spec.ts) |
+| CTF-03 | ls shows the challenge directory; ls challenges lists weeks and welcome-root | type commands | v5.7 ctf-terminal | automated (ctf.spec.ts) |
+| CTF-04 | cat .flag_sample.txt prints the public sample flag | type command | v5.7 ctf-terminal | automated (ctf.spec.ts) |
+| CTF-05 | scoreboard prints ranked rows; unknown command is rejected | type commands | v5.7 ctf-scoring | automated (ctf.spec.ts) |
+| CTF-06 | Read-only session sends no non-GET request, no Authorization header, no console errors | request listener | v5.14 ctf-activity-page | automated (ctf.spec.ts) |
+| CTF-07 | Phone: mobile banner shows and [ACK/OK] dismisses it | tap button | v5.14 ctf-activity-page | automated (ctf.spec.ts) |
+| CTF-08 | whois with spaces (unquoted, double, single, extra spaces, single word) sends the full name | route-mocked whois API | v5.14.1 ctf-whois-spaces | automated (ctf.spec.ts) |
+| CTF-09 | whois with only quotes falls back to the default target | route-mocked whois API | v5.14.1 ctf-whois-spaces | automated (ctf.spec.ts) |
+| CTF-10 | Leaderboard API returns ranked rows | GET JSON | v5.7 ctf-scoring | automated (ctf.spec.ts) |
+| CTF-11 | Guest challenge list has the right shape and ignores an operator parameter | GET twice, compare | v5.13 fix-ctf-server-session-full | automated (ctf.spec.ts) |
+| CTF-12 | whois answers 200 not-found for an unknown name and a numeric id | GET | W47 | automated (ctf.spec.ts) |
+| CTF-13 | Submitting a flag records a solve | `submit <flag>` while logged in | v5.7 ctf-terminal | manual (writes to the database) |
+| CTF-14 | login and logout commands work | OAuth round trip | v5.14 ctf-activity-page | manual (OAuth login) |
+| CTF-15 | Signed-out list excludes prerequisite-locked challenges | compare with a logged-in list | v5.13 fix-ctf-server-session | manual (needs a login and data) |
+| CTF-16 | Members-only submit fails closed when the membership check cannot run | break the bot token | W26, #178 | manual (needs bot-token control) |
+| CTF-17 | whois nickname fallback finds a player | known operator name | W47, #199 | manual (needs known database rows) |
+| CTF-18 | Expired or no-expiry signed token gives signed out | forge a signed token | v5.14 ctf-session-helper | manual (needs the signing secret) |
+
+## Discord Activities (CTF host and launch)
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| ACT-01 | `/activities/*` send the Discord frame-ancestors CSP and no X-Frame-Options | response headers | W33, #185 | automated (ctf.spec.ts) |
+| ACT-02 | `/activities/ctf` without a query goes to `/games/ctf` | navigate | v5.14 ctf-activity-page | automated (ctf.spec.ts) |
+| ACT-03 | Launch URL makes exactly one document request and one load, ends on `/activities/ctf` with params intact | request and load counters | v5.14.2 activity-launch-no-reload | automated (ctf.spec.ts) |
+| ACT-04 | Plain `/` and `/?foo=frame_id` stay on home | navigate | v5.14 ctf-activity-entry | automated (ctf.spec.ts) |
+| ACT-05 | frame_id only: server HTML says signing in; no site chrome; only the expected auth console error | GET, console | v5.14 ctf-activity-page | automated (ctf.spec.ts) |
+| ACT-06 | Small-window overlay: shown at 340x190 and 340x329, hidden at 340x330 | resize | v5.14.1 ctf-activity-small-window | automated (ctf.spec.ts) |
+| ACT-07 | Overlay hidden at 1280x800; its text is at least 12px at 340x190 | font-size | v5.14.1 ctf-activity-small-window | automated (ctf.spec.ts) |
+| ACT-08 | Real launch inside the Discord client signs in and shows the terminal | launch the Activity in Discord | v5.14 ctf-activity-entry | manual (real Discord Activity) |
+| ACT-09 | Values set on the launch page survive the redirect | needs the Discord SDK | v5.14.2 activity-launch-no-reload | manual (real Discord Activity) |
+
+## Skill-test activity (guest only)
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| SKT-01 | Hub answers 200 with and without a debug query; title, heading, 10 slots, guest label | GET, text | v5.14 skill-test-browser, v5.7 skill-test-activity, v5.11 precision-title | automated (brand-tools.spec.ts) |
+| SKT-02 | Hub load only reads the leaderboard (GET); no write; no console errors | request listener | v5.14 skill-test-browser, #184 | automated (brand-tools.spec.ts) |
+| SKT-03 | Trial card artwork loads (6 images) | naturalWidth | v5.10 WL13, #248 | automated (brand-tools.spec.ts) |
+| SKT-04 | Hub has no text under 12px and no sideways scroll | font-size scan | WL1-B6b | automated (brand-tools.spec.ts) |
+| SKT-05 | Phone 375: hub fits and lists all slots | overflow | WL1-B6b, v5.14 skill-test-browser | automated (brand-tools.spec.ts) |
+| SKT-06 | Timers stay at start value until the first action (PIANO CADENCE, modules) | open a round, read the timer | WL8, W34, #186, #234 | manual (canvas-only; starting a round risks a score write) |
+| SKT-07 | A finished round shows the result and (in Discord) submits the score | play a full round | v5.7 skill-test-modules | manual (writes a score) |
+| SKT-08 | Scoreboard popup shows live rankings; empty board reads STANDBY // NO_DATA | open the popup in a round | v5.7 skill-test-scoreboard, W34 | manual (needs a round) |
+| SKT-09 | PIANO CADENCE draws four lanes; APEX TRACK overlay readable at 375 and Esc returns | open each round | v5.7 skill-test-tiles, WL8 | manual (canvas-only) |
+| SKT-10 | Module canvas text fits the stage at 375x812 | scripted clicks | v5.11 skill-test-phone-text | manual (canvas-only) |
+| SKT-11 | Briefing descriptions are 14px; module 1 title reads 準度 | open a briefing | v5.11 precision-title, WL1-B6b | manual (inside a round) |
+| SKT-12 | Characters on trial cards are the intended art (no Minecraft characters) | look at the cards | #248 | manual (visual) |
+
+## Brand
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| BRAND-01 | Brand page: title, h1 and the colour / logo / type sections | roles | v5.7 brand-resource-center | automated (brand-tools.spec.ts) |
+| BRAND-02 | ZIP link; guidelines file; six logo SVGs served as svg; ZIP served | GET each | v5.7 brand-resource-center, W37, #189 | automated (brand-tools.spec.ts) |
+| BRAND-03 | Brand page fits the viewport | overflow | WL1-B11 | automated (brand-tools.spec.ts) |
+| BRAND-04 | No hot-linked images on the brand page | img hosts | #173, W21 | automated (brand-tools.spec.ts) |
+| BRAND-05 | Dark mode eyebrows compute to amber-600 (#D97706) | computed colour | WL1-F2 | manual (token lookup) |
+| BRAND-06 | Heading gaps follow the rule (0 gaps under the rule) | measure gaps | WL1-B1, WL1-B11 | manual (layout rule) |
+| BRAND-07 | Each card uses at most three font sizes on /brand | computed styles | WL1-B12 | manual (card selector unstable; Gartic cards are GP-03) |
+
+## Giveaway
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| TOOLS-01 | Traditional heading, URL box, pull button disabled until a list is fetched; no Simplified strings | text, disabled | W31, #183 | automated (brand-tools.spec.ts) |
+| TOOLS-02 | Page load makes no write requests and no console errors | request listener | v5.7 giveaway-wheel | automated (brand-tools.spec.ts) |
+| TOOLS-03 | Fits the viewport and has no text under 12px | scans | WL1-B6a | automated (brand-tools.spec.ts) |
+| TOOLS-04 | Pulling a new list clears history and the pending winner | pull with a stubbed API | W30, #182 | manual (pull requires owner login; write path) |
+| TOOLS-05 | Pasting a channels URL with a fragment sends the answer id | fetch stub | W31, #183 | manual (page only enables after a real list fetch) |
+| TOOLS-06 | Owner can pull winners | real pull | W29, #181 | manual (needs owner login and the bot) |
+
+## SEO
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| SEO-01 | robots.txt has a Sitemap line, blocks /api/, lets Gartic /data json through | GET text | W46, #198 | automated (seo-api.spec.ts) |
+| SEO-02 | Sitemap lists static pages, tournaments and Gartic replays at real URLs | parse XML | v5.7 sitemap, W35, #187 | automated (seo-api.spec.ts) |
+| SEO-03 | A sample of sitemap URLs answers 200 | GET each | #187 | automated (seo-api.spec.ts) |
+| SEO-04 | Each page has one og:url and one canonical, equal and matching its path | parse head | W5, #157 | automated (seo-api.spec.ts) |
+| SEO-05 | A stray query string is not in the canonical URL | `?tab=x` | W5 | automated (seo-api.spec.ts) |
+| SEO-06 | Share image of each page loads as an image; CTF has its own image | GET each | W27, #156, #179 | automated (seo-api.spec.ts) |
+| SEO-07 | Home has twitter card, theme colour, og title and description | parse head | v5.5 share-previews | automated (seo-api.spec.ts) |
+| SEO-08 | Icons, manifest and share images are served with the right types | GET each | v5.0 site-icons | automated (seo-api.spec.ts) |
+| SEO-09 | Pages carry no hot-linked images from imgur, yo-star or fandom | regex on html | W21, #173 | automated (seo-api.spec.ts) |
+| SEO-10 | Vercel analytics and speed-insights scripts are served | GET each | v5.5 header-and-home-cards, #171 | automated (seo-api.spec.ts) |
+| SEO-11 | Each page has its own title | compare titles | v5.5 page-seo, #168 | automated (seo-api.spec.ts) |
+| SEO-12 | Home head has og:type and og:site_name | parse head | v5.5 share-previews | fixme (FINDING F-03) |
+| SEO-13 | Home head links the web manifest and icons | parse head | v5.0 site-icons | fixme (FINDING F-04) |
+| SEO-14 | Preview builds send X-Robots-Tag noindex; production does not | check a preview deployment | W41, #193 | manual (needs a preview or staging URL) |
+| SEO-15 | Discord invite links resolve to a valid server | GET external invites | #162 | manual (external host; not part of a read-only run of our site) |
+
+## Redirects
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| RED-01 | Legacy URLs answer 301 (302 for event_week) to their new pages; old brand SVG names 301 to white/black | GET with no redirect following | v5.5 legacy-redirects, W36, W37, #188 | automated (seo-api.spec.ts) |
+| RED-02 | Redirect targets answer 200 | follow once | v5.5 legacy-redirects | automated (seo-api.spec.ts) |
+
+## Auth and API guards (no cookie, nothing is written)
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| AUTH-01 | Login answers 302 to Discord with a 32-char state matching an HttpOnly cookie | headers | W24, #176 | automated (seo-api.spec.ts) |
+| AUTH-02 | Safe return paths are kept in the state cookie | decode cookie | W23, W45 | automated (seo-api.spec.ts) |
+| AUTH-03 | No redirect, `//evil.com`, `/%5Cevil.com`, absolute URL fall back to `/` | decode cookie | W23, W45, #197 | automated (seo-api.spec.ts) |
+| AUTH-04 | Callback without the state cookie returns to login | headers | W24, #176 | automated (seo-api.spec.ts) |
+| AUTH-05 | GET /api/auth/logout is 404 | GET | W25, #177 | automated (seo-api.spec.ts) |
+| AUTH-06 | POST /api/giveaway/pull with no login is 401 | POST empty body | W29, #181 | automated (seo-api.spec.ts) |
+| AUTH-07 | POST /api/ctf/submit with no login is 401 | POST empty body | W26, #178 | automated (seo-api.spec.ts) |
+| AUTH-08 | POST /api/activities/submit with an empty body is rejected (4xx) | POST empty body | W32, #184 | automated (seo-api.spec.ts) |
+| AUTH-09 | /api/mahjong/me and /api/auth/me report logged out for no, forged and unsigned cookies | GET with cookies | W28, #180 | automated (seo-api.spec.ts) |
+| AUTH-10 | Malformed session cookies never give a 500 on pages or API | GET with cookies | W39, #191 | automated (seo-api.spec.ts) |
+| AUTH-11 | Cron endpoint without the secret is 401 | GET | W38, #190 | automated (seo-api.spec.ts) |
+| AUTH-12 | Skill-test leaderboard: valid module returns rows, invalid module is 400 | GET | v5.7 skill-test-scoreboard | automated (seo-api.spec.ts) |
+| AUTH-13 | Unknown API route is a JSON 404 | GET | v5.7.1 hardening | automated (seo-api.spec.ts) |
+| AUTH-14 | OAuth callback verifies state; second host keeps state; Referer fallback ignored | real OAuth flow | #175, #176, #192 | manual (OAuth flow) |
+| AUTH-15 | POST /api/auth/logout logs out | POST with a session | W25, #177 | manual (needs a session) |
+| AUTH-16 | Login updates name and avatar in the database | log in, read the row | #341 | manual (OAuth + database read) |
+| AUTH-17 | POST /api/activities/submit with a forged discordId and no ticket is 401 | valid-body POST | W32, #184 | manual (the check runs after body validation; a valid body would be a write if it regressed) |
+| AUTH-18 | Cron with the right secret syncs curse data | call with the secret | W38, #190 | manual (secret write) |
+
+## Discord bot (out of scope for the browser suite)
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| BOT-01 | Dice commands (/roll_adv, /sc) compute and format correctly | run in Discord | #202, #204, #220 | manual (Discord bot) |
+| BOT-02 | /ping, /room, /dump_ids, /pages, /quaso, /mahjong_pair behave | run in Discord | #203, #222, #218, #206, #216, #205 | manual (Discord bot) |
+| BOT-03 | Curse word list, sync cursor and leaderboard stay current | watch a chat | #215, #223, #353 | manual (Discord bot and database) |
+| BOT-04 | Answer book and tarot content are acceptable | read the content | #208, #212 | manual (content judgement) |
+
+## Accessibility (axe, desktop)
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| A11Y-01 | Home: no serious or critical axe violations | axe | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-02 | /brand: none beyond the recorded findings | axe | #306 | automated (a11y-axe.spec.ts) |
+| A11Y-03 | /tools/giveaway: none beyond the recorded findings | axe | #306 | automated (a11y-axe.spec.ts) |
+| A11Y-04 | /games/ctf: none beyond the recorded findings | axe | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-05 | /games/garticphone: none beyond the recorded findings | axe | #306 | automated (a11y-axe.spec.ts) |
+| A11Y-06 | /games/minecraftsmp: no violations | axe | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-07 | /games/mahjongsoul: none beyond the recorded findings | axe | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-08 | Mahjong rules page: none beyond the recorded findings | axe | v5.12 fix-audit-contrast | automated (a11y-axe.spec.ts) |
+| A11Y-09 | Mahjong how-to page: none beyond the recorded findings | axe | v5.12 fix-audit-contrast | automated (a11y-axe.spec.ts) |
+| A11Y-10 | Sanma stats: none beyond the recorded findings | axe | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-11 | /games/plazmaburst: none beyond the recorded findings | axe | #306 | automated (a11y-axe.spec.ts) |
+| A11Y-12 | PB2 rules page: none beyond the recorded findings | axe | v5.12 fix-audit-contrast | automated (a11y-axe.spec.ts) |
+| A11Y-13 | Skill-test hub: none beyond the recorded findings | axe | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-14 | Mahjong tournament tabs (info, result, stats) and PB2 result and stats tabs | axe | v5.12 fix-contrast-muted-medals, #306 | automated (a11y-axe.spec.ts) |
+| A11Y-15 | Gartic replay page | axe | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-16 | Dark mode: home | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
+| A11Y-17 | Dark mode: Mahjong list | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
+| A11Y-18 | Dark mode: PB2 list | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
+| A11Y-19 | Dark mode: brand | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
+| A11Y-F1 | Every page sets `<html lang>` | axe html-has-lang | axe | fixme (FINDING F-05) |
+| A11Y-F2 | Colour contrast meets AA on brand, ctf, gartic, game lists, rules, how-to, skill-test | axe color-contrast | #306 | fixme (FINDING F-06) |
+| A11Y-F3 | Giveaway buttons have an accessible name | axe button-name | axe | fixme (FINDING F-07) |
+| A11Y-F4 | CTF terminal input and sanma month inputs have labels | axe label | #309 | fixme (FINDING F-08) |
+| A11Y-F5 | Icon-only links on Mahjong and PB2 list pages have names | axe link-name | axe | fixme (FINDING F-09) |
+| A11Y-F6 | Sanma opponent buttons and a skill-test link names contain their visible text | axe label-content-name-mismatch | #309 | fixme (FINDING F-10) |
+| A11Y-F7 | PB2 Teams tab images have alt text and AA contrast | axe image-alt, color-contrast | axe | fixme (FINDING F-11) |
+| A11Y-20 | Keyboard focus ring is visible on every interactive control | Tab through pages | #309 | manual (visual) |
+| A11Y-21 | Screen-reader reading order of tournament tabs and tables | NVDA / VoiceOver | #309 | manual (assistive technology) |
+
+## Findings recorded by this suite
+
+| Finding | Where | Evidence | Test |
+|---|---|---|---|
+| F-01 | `server/api/plazmaburst/tournaments/[id]/matches/[matchId].get.ts:52` | unknown or malformed match id returns 500 "Failed to fetch match details"; page shows 加載失敗 | PB-12 |
+| F-02 | `app/pages/games/garticphone/[id].vue` | unknown session id renders not-found text with HTTP 200 (soft 404) | GP-09 |
+| F-03 | `app/app.vue` | home head has no `og:type` or `og:site_name` | SEO-12 |
+| F-04 | `app/app.vue` / `nuxt.config.ts` | no `<link rel="manifest">` or icon links in the head | SEO-13 |
+| F-05 | `app/app.vue` | `<html>` has no `lang` on every page (axe html-has-lang) | A11Y-F1 |
+| F-06 | brand, ctf, gartic list, game lists, rules, how-to, skill-test | axe color-contrast | A11Y-F2 |
+| F-07 | `/tools/giveaway` | button without a name | A11Y-F3 |
+| F-08 | `/games/ctf`, sanma | inputs without labels | A11Y-F4 |
+| F-09 | `/games/mahjongsoul`, `/games/plazmaburst` | icon-only links without names | A11Y-F5 |
+| F-10 | sanma, skill-test | label-content-name-mismatch | A11Y-F6 |
+| F-11 | PB2 tournament Teams tab | team logos without alt; low contrast | A11Y-F7 |
+
+## How to run
+
+```
+pnpm install
+pnpm exec playwright install chromium
+
+BASE_URL=https://forestwork.vercel.app pnpm e2e                 # both projects
+BASE_URL=https://forestwork.vercel.app pnpm e2e --project=desktop
+BASE_URL=https://forestwork.vercel.app pnpm e2e -g "HOME-02"    # one case by ID
+```
+
+`BASE_URL` defaults to `http://localhost:3000`. Do not point a local dev server at production data with a service-role
+key; use a preview deployment or production itself. Reports and traces land in `test-results/` and `playwright-report/`
+(both git-ignored). Retries are off on purpose: a failure is a real failure.
+
+## Read-only guarantee
+
+- Pages are loaded and read; the only non-GET requests are the unauthenticated rejected-by-auth probes in `seo-api.spec.ts`
+  (POST with no cookie and an empty body: AUTH-06, AUTH-07, AUTH-08). They are expected to answer 401 or 4xx and cannot write.
+- No login, no CTF `submit`, no giveaway pull, no skill-test round or score submit, no form submit.
+- The CTF whois tests mock the API with `page.route`; nothing is sent to production for them.
+- `navigator.clipboard.writeText` is stubbed before any copy-style click (SMP button). Every test gets a fresh browser
+  context, so viewport, colour scheme and storage never leak.
+- Tournaments and matches are discovered from the pages, never hard-coded, and counts are lower bounds only.
+- Nothing under `scripts/` is run, and the dev server is never started by the suite.
+
+## How to add a case
+
+1. Add a row to the right table here with the next free ID in its prefix, a Source (PR slug or issue number) and a Status.
+2. Add `test('PREFIX-NN what it checks', ...)` to the spec for that page. The title must start with the ID.
+3. Use `e2e/helpers.ts` (`get`, `html`, `firstTournament`, `noHScroll`, `stubClipboard`, `watchErrors`). Use web-first
+   assertions; avoid `waitForTimeout`. Phone-only or desktop-only: `test.skip(!isMobile, 'phone project only')`.
+4. If the assertion fails on production, decide: wrong test (fix it) or app bug (keep it as `test.fixme` with a
+   `// FINDING:` comment and add a row to the findings table). Never loosen a check to make it pass.
+5. For a new axe finding, add the rule id to `KNOWN_*` in `a11y-axe.spec.ts` and an `A11Y-F*` fixme that targets that rule.

@@ -1,0 +1,77 @@
+// Shared helpers. READ-ONLY suite: nothing here may POST, log in or submit anything.
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
+
+export const DISCORD_SERVER = 'discord.com/servers/510192195509157909'
+// Vercel analytics scripts only load on Vercel; local/preview builds 404 them. Unrelated to the page under test.
+const analytics = /_vercel\/(insights|speed-insights)/
+
+/** Replace clipboard.writeText before the page runs, so no copy button can touch the real clipboard. */
+export async function stubClipboard(page: Page) {
+  await page.addInitScript(() => {
+    ;(window as any).__copied = []
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (t: string) => { (window as any).__copied.push(t) } },
+    })
+  })
+}
+
+/** Collects uncaught errors and console errors (analytics noise skipped). */
+export function watchErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('console', (m) => {
+    if (m.type() !== 'error' || analytics.test(m.text()) || analytics.test(m.location().url)) return
+    errors.push(`console: ${m.text()}`)
+  })
+  return errors
+}
+
+export async function noHScroll(page: Page) {
+  const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }))
+  expect(m.sw, `scrollWidth ${m.sw} vs innerWidth ${m.iw}`).toBeLessThanOrEqual(m.iw)
+}
+
+type GetOpts = Parameters<APIRequestContext['get']>[1]
+/** GET that retries only on socket-level errors (connect timeouts); HTTP statuses are never retried. */
+export async function get(request: APIRequestContext, path: string, opts?: GetOpts) {
+  for (let i = 0; ; i++) {
+    try { return await request.get(path, opts) } catch (e) { if (i >= 2) throw e }
+  }
+}
+
+/** Server-rendered HTML of a path (plain GET). */
+export async function html(request: APIRequestContext, path: string) {
+  const res = await get(request, path)
+  expect(res.status(), path).toBe(200)
+  return res.text()
+}
+
+/** First tournament (newest) listed on a game page, read from the SSR HTML so no IDs are hard-coded. */
+export async function firstTournament(request: APIRequestContext, game: 'mahjongsoul' | 'plazmaburst') {
+  const m = (await html(request, `/games/${game}`)).match(new RegExp(`/games/${game}/tournaments/[0-9a-f-]{36}`))
+  expect(m, `no tournament link on /games/${game}`).toBeTruthy()
+  return m![0]
+}
+
+/** First PB2 match link found on the tournament's Result tab. */
+export async function firstPb2Match(page: Page) {
+  const t = await firstTournament(page.request, 'plazmaburst')
+  await page.goto(`${t}?tab=result`)
+  const a = page.locator('a[href*="/matches/"]').first()
+  await expect(a).toBeVisible()
+  return (await a.getAttribute('href'))!
+}
+
+/** All <loc> paths in the sitemap. */
+export async function sitemapPaths(request: APIRequestContext) {
+  const xml = await (await get(request, '/sitemap.xml')).text()
+  return [...xml.matchAll(/<loc>https?:\/\/[^/]+([^<]*)<\/loc>/g)].map((m) => m[1] || '/')
+}
+
+/** Pages every sweep visits. Paths only; never an ID. */
+export const PUBLIC_PAGES = [
+  '/', '/brand', '/tools/giveaway', '/games/ctf', '/games/garticphone', '/games/minecraftsmp',
+  '/games/mahjongsoul', '/games/mahjongsoul/rules', '/games/mahjongsoul/how-to', '/games/mahjongsoul/players/sanma',
+  '/games/plazmaburst', '/games/plazmaburst/rules', '/activities/skill-test',
+]
