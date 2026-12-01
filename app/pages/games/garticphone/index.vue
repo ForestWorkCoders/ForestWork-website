@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import sessionIndex from '~~/public/data/index.json'
-import { full, isCalm, preload } from '~/composables/useSakugaFx'
+import { clear, full, isCalm, preload } from '~/composables/useSakugaFx'
 
 // Bundled like [id].vue does, so the list is in the server HTML: no fetch, no loading or error state.
 // Newest first; ids are YYYY-MM-phase_N, so string order is date order.
@@ -36,6 +36,7 @@ function onCardClick(event: MouseEvent, url: string) {
   full(event.currentTarget as Element)
   holdTimer = setTimeout(async () => {
     try {
+      clear()
       await navigateTo(url)
     } finally {
       navigating = false
