@@ -1,4 +1,4 @@
-// scripts/recalculate-mr.ts
+// scripts/mahjongSoul-recalculate-mr.ts
 import { createClient } from '@supabase/supabase-js'
 
 // ★ 核心修復：使用 Node.js 原生內建方法加載 .env，徹底揚掉 dotenv！
@@ -8,16 +8,16 @@ try {
   // 若已通過命令行注入或不存在 .env 則靜默放行
 }
 
-const SUPABASE_URL = process.env.SUPABASE_URL || ''
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || ''
+// The archive upsert is a write, and API roles are read-only on mahjong, so only the service role works.
+const SUPABASE_URL = process.env.SUPABASE_URL
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-if (!SUPABASE_URL || !SUPABASE_KEY) {
-  console.error('缺少 SUPABASE 環境變數！')
+if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+  console.error('缺少 SUPABASE_URL 或 SUPABASE_SERVICE_ROLE_KEY 環境變數！')
   process.exit(1)
 }
 
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY
-const supabase = createClient(process.env.SUPABASE_URL!, supabaseKey!)
+const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
 // ==========================================
 // 1. 三麻天鳳桌均 Elo 核心算子
