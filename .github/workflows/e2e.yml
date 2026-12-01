@@ -1,0 +1,79 @@
+# Read-only Playwright regression suite (e2e/, see README "Tests"). Informational: never a required check.
+# Runs against a deployed site, never against a build made here, so it needs no Supabase secrets.
+#   - after every Vercel deploy that succeeds: Preview (staging pushes) and Production (main)
+#   - nightly on production (scheduled workflows only run from the default branch, i.e. after the next release)
+#   - by hand, optionally against another URL
+# Like every workflow trigger on `deployment_status`/`schedule`, it only fires once this file is on the default branch
+# (main); until the next release, test it with workflow_dispatch from a branch.
+# Optional secret VERCEL_AUTOMATION_BYPASS_SECRET ("Protection Bypass for Automation"): only needed if
+# Deployment Protection is ever switched on for previews; unset today.
+name: E2E
+
+on:
+  deployment_status:
+  schedule:
+    - cron: '23 3 * * *' # nightly, 03:23 UTC; the sync crons in cron.yml use minutes 17 and 47
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Site to test (default production)
+        type: string
+        default: https://forestwork.vercel.app
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: e2e
+    # Vercel's deployment records carry the commit SHA as ref, so match on creator + environment, not on the branch.
+    # The creator check also skips the records GitHub makes for cron.yml's `environment: production` (no URL).
+    if: >-
+      github.event_name != 'deployment_status' || (
+        github.event.deployment_status.state == 'success' &&
+        github.event.deployment.creator.login == 'vercel[bot]' &&
+        (startsWith(github.event.deployment.environment, 'Preview') || startsWith(github.event.deployment.environment, 'Production'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Job level, so a skipped event (a pending/in_progress deployment_status) never cancels a running suite.
+    # A newer staging deploy replaces the run of the previous one; Preview, Production, nightly and manual runs don't cancel each other.
+    concurrency:
+      group: e2e-${{ github.event_name }}-${{ github.event.deployment.environment }}
+      cancel-in-progress: true
+    env:
+      # Pick the target. Kept out of `run:` scripts as an env var so a URL can never be parsed as shell.
+      BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url || inputs.base_url || 'https://forestwork.vercel.app' }}
+    steps:
+      - name: Check target URL
+        run: |
+          case "$BASE_URL" in
+            https://*) echo "Testing $BASE_URL" ;;
+            *) echo "::error::BASE_URL must be an https:// URL, got '$BASE_URL'"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v5
+        with:
+          # Test with the suite that shipped with the deployed commit (deployment events default to the default branch).
+          ref: ${{ github.event.deployment.sha || github.sha }}
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Run the suite
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }} # only this step, not the install scripts
+        run: pnpm e2e
+      - name: Scoreboard
+        if: always()
+        run: node scripts/e2e-summary.mjs
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
