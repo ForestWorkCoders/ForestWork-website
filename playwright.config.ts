@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test'
 //   BASE_URL=https://forestwork.vercel.app pnpm e2e
 // Default is the local dev server (which reads whatever Supabase .env points at: never write from tests).
 const baseURL = process.env.BASE_URL || 'http://localhost:3000'
+const BYPASS_STATE = 'node_modules/.cache/e2e-bypass-state.json'
 
 export default defineConfig({
   testDir: './e2e',
@@ -13,12 +14,20 @@ export default defineConfig({
   workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : 4,
   timeout: 45_000,
   expect: { timeout: 10_000 },
-  reporter: [['list']],
+  // CI: annotations on the PR/commit, an HTML report (uploaded as an artifact) and a JSON file for scripts/e2e-summary.mjs.
+  reporter: process.env.CI
+    ? [['list'], ['github'], ['html', { open: 'never' }], ['json', { outputFile: 'test-results/report.json' }]]
+    : [['list']],
+  globalSetup: './e2e/global-setup.ts',
   use: {
     baseURL,
     trace: 'retain-on-failure',
-    // Block the browser from posting analytics so a run never pollutes Vercel stats.
+    // The app registers no service worker we test against; blocking keeps runs deterministic.
+    // (Analytics: Vercel scripts only load on Vercel and the suite never POSTs; a prod page sends no
+    // non-GET or /_vercel request of its own, so there is nothing to stub.)
     serviceWorkers: 'block',
+    // Cookie from e2e/global-setup.ts, only when the Vercel protection-bypass secret is set.
+    storageState: process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? BYPASS_STATE : undefined,
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
