@@ -1,5 +1,6 @@
 -- Per-object fingerprints (kind, name, md5 of the definition) of the schema, for comparing production with a database loaded from baseline.sql.
 -- Grantors are left out (they differ between Supabase and a local load); everything else is compared.
+-- Function bodies drop \r: some old production bodies were saved with CRLF, and git stores the baseline with LF.
 set search_path = '';
 with sch as (select oid, nspname from pg_namespace where nspname in ('public','mahjong','ctf','trpg','smp','plazmaburst')),
 items(kind, name, def) as (
@@ -14,7 +15,7 @@ items(kind, name, def) as (
   from pg_index i join pg_class ic on ic.oid=i.indexrelid join sch s on s.oid=ic.relnamespace
   union all select 'sequence', s.nspname||'.'||c.relname, format_type(q.seqtypid,null)||q.seqstart||'/'||q.seqincrement||'/'||q.seqmin||'/'||q.seqmax||'/'||q.seqcache||q.seqcycle
   from pg_class c join sch s on s.oid=c.relnamespace join pg_sequence q on q.seqrelid=c.oid
-  union all select 'function', s.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')', pg_get_functiondef(p.oid)
+  union all select 'function', s.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')', replace(pg_get_functiondef(p.oid), E'\r', '')
   from pg_proc p join sch s on s.oid=p.pronamespace
   union all select 'view', s.nspname||'.'||c.relname, coalesce(array_to_string(c.reloptions,','),'')||pg_get_viewdef(c.oid)
   from pg_class c join sch s on s.oid=c.relnamespace where c.relkind='v'
@@ -35,8 +36,9 @@ items(kind, name, def) as (
   union all select 'acl_schema', s.nspname,
     coalesce(nullif(array_to_string(array(select distinct lower((case when a.grantee=0 then 'PUBLIC' else pg_get_userbyid(a.grantee) end)||':'||a.privilege_type) from aclexplode(n.nspacl) a where a.grantee <> n.nspowner order by 1), ','), ''), '')
   from pg_namespace n join sch s on s.oid=n.oid
-  union all select 'acl_default', pg_get_userbyid(d.defaclrole)||'.'||s.nspname||'.'||d.defaclobjtype::text,
+  union all select 'acl_default', pg_get_userbyid(d.defaclrole)||'.'||coalesce(s.nspname,'<global>')||'.'||d.defaclobjtype::text,
     array_to_string(array(select distinct lower((case when a.grantee=0 then 'PUBLIC' else pg_get_userbyid(a.grantee) end)||':'||a.privilege_type) from aclexplode(d.defaclacl) a order by 1), ',')
-  from pg_default_acl d join sch s on s.oid=d.defaclnamespace
+  from pg_default_acl d left join sch s on s.oid=d.defaclnamespace
+  where s.oid is not null or (d.defaclnamespace=0 and pg_get_userbyid(d.defaclrole)='postgres')
 )
 select kind, name, md5(coalesce(def,'')) as h from items;
