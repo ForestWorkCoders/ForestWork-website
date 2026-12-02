@@ -53,7 +53,7 @@
     </div>
 
     <div class="max-w-2xl mx-auto mb-16 px-4 flex flex-col gap-2">
-      <UInput v-model="searchQuery" icon="i-lucide-search" size="xl" placeholder="搜尋競賽 · Search circuits" color="neutral"
+      <UInput v-model="searchQuery" icon="i-lucide-search" size="xl" aria-label="搜尋競賽 · Search circuits" placeholder="搜尋競賽 · Search circuits" color="neutral"
         variant="outline" class="shadow-sm transition-all focus-within:ring-2 focus-within:ring-primary/50" :ui="{
           base: 'py-4 rounded-full'
         }" />

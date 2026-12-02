@@ -64,7 +64,7 @@ defineProps({
       variant="ghost"
       trailing-icon="i-lucide-chevron-right"
       class="shrink-0 font-bold text-xs tracking-wider sm:tracking-widest text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors px-2 sm:px-3"
-      :to="`/games/${gameSlug}/tournaments/${tourney.id}`"
+      :to="`/games/${gameSlug}/tournaments/${tourney.id}`" :aria-label="`${tourney.title} DETAILS`"
     >
       <span class="hidden sm:inline">DETAILS</span>
     </UButton>

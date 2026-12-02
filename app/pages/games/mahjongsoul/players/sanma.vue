@@ -585,11 +585,11 @@ const dealInTargetOption = computed(() => {
 
                     <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
                         <span class="text-muted">自訂月份:</span>
-                        <input v-model="dateRange.start" type="month" :min="careerBounds.start"
+                        <input v-model="dateRange.start" type="month" aria-label="起始月份" :min="careerBounds.start"
                             :max="dateRange.end || careerBounds.end"
                             class="bg-transparent border border-gray-300 dark:border-default rounded px-2 py-1 text-gray-900 dark:text-white focus:outline-none focus:border-primary" />
                         <span class="text-muted">至</span>
-                        <input v-model="dateRange.end" type="month" :min="dateRange.start || careerBounds.start"
+                        <input v-model="dateRange.end" type="month" aria-label="結束月份" :min="dateRange.start || careerBounds.start"
                             :max="careerBounds.end"
                             class="bg-transparent border border-gray-300 dark:border-default rounded px-2 py-1 text-gray-900 dark:text-white focus:outline-none focus:border-primary" />
                     </div>
@@ -762,7 +762,6 @@ const dealInTargetOption = computed(() => {
                 class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 font-mono">
                 <button v-for="opp in frequentOpponents" :key="opp.accountId" type="button"
                     class="w-full text-left flex items-center justify-between p-2.5 rounded-lg bg-gray-50 dark:bg-accented border border-gray-100 dark:border-default hover:border-primary/50 hover:bg-primary/5 transition-all group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    :aria-label="`${opp.nickname}，同桌 ${opp.rate}% (${opp.count})，切換至該選手數據 · View ${opp.nickname}'s stats`"
                     @click="inspectOpponent(opp.accountId)">
                     <div class="flex items-center gap-2 min-w-0 pr-2">
                         <span
@@ -774,6 +773,7 @@ const dealInTargetOption = computed(() => {
                         <span class="font-bold text-gray-900 dark:text-white">{{ opp.rate }}%</span>
                         <span class="text-xs text-muted ml-1">({{ opp.count }})</span>
                     </div>
+                    <span class="sr-only">，同桌，切換至該選手數據</span>
                 </button>
             </div>
 

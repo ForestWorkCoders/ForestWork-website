@@ -78,7 +78,7 @@ const roleColor = {
           <div class="flex items-center gap-4">
             <div class="absolute top-0 right-0 w-32 h-32 opacity-10 blur-2xl rounded-full"
                         :style="{ backgroundColor: team.colour || 'transparent' }"></div>
-            <UAvatar :src="team.logo || '/default-team-logo.png'" size="lg" class="bg-white" :ui="{ rounded: 'rounded-lg' }" />
+            <UAvatar :src="team.logo || '/default-team-logo.png'" alt="" size="lg" class="bg-white" :ui="{ rounded: 'rounded-lg' }" />
             <div class="flex flex-col">
               <h3 class="text-lg md:text-xl font-extrabold text-gray-900 dark:text-white flex items-baseline gap-2">
                 <span v-if="team.short_sign" class="text-sm font-bold opacity-70" :style="{ color: team.colour }">[{{ team.short_sign }}]</span>
