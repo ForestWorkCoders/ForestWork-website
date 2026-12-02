@@ -85,6 +85,14 @@ if (match.value) {
     twitterCard: 'summary_large_image',
     // ogImage: 'https://your-domain.com/default-match-banner.jpg' // 如果你有动态生成的封面图，放这里
   })
+
+  // The card adds the score line to the same title and description.
+  const { red, blue } = match.value.score ?? {}
+  const scoreLine = typeof red === 'number' && typeof blue === 'number'
+    ? `
+${match.value.redTeam.name || 'Unknown'} **${red} : ${blue}** ${match.value.blueTeam.name || 'Unknown'}`
+    : ''
+  useDiscordPageEmbed({ title, description: description + scoreLine, label: '查看對戰', emoji: '⚔️' })
 } else {
   // 找不到比赛时的后备方案，Never break userspace
   useSeoMeta({

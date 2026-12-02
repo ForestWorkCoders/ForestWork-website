@@ -5,7 +5,7 @@ Every automated test title starts with its case ID (`HOME-02 ...`), so a row map
 Source is the PR slug (or `W`/`WL` number) from the PR notes, and/or the closed issue number.
 
 Projects: `desktop` (Chromium 1280x800) and `phone` (Pixel 7, touch). Rows marked "phone" run only in the phone
-project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
+project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in desktop.
 
 ## Global header, footer, fonts
 
@@ -216,6 +216,23 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | TOOLS-04 | Pulling a new list clears history and the pending winner | pull with a stubbed API | W30, #182 | manual (pull requires owner login; write path) |
 | TOOLS-05 | Pasting a channels URL with a fragment sends the answer id | fetch stub | W31, #183 | manual (page only enables after a real list fetch) |
 | TOOLS-06 | Owner can pull winners | real pull | W29, #181 | manual (needs owner login and the bot) |
+
+## Discord link previews
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| DC-01 | Home, CTF and a Mahjong tournament keep their own cards (title, banner or thumbnail, buttons) | GET html, parse the embed JSON | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-02 | Gartic Phone list has its own card, titled like the page | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-03 | A Gartic Phone album card names the album and links back to it | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-04 | Minecraft SMP has its own card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-05 | PB2 index has its own card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-06 | A PB2 tournament card names the tournament | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-07 | A PB2 match card names the tournament, both teams and the score | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-08 | Mahjong index has its own card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-09 | Sanma player stats has its own card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-10 | Unknown ids (album, Mahjong tournament, PB2 tournament, PB2 match) keep the default card | GET html of a zero id | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-11 | Rules and how-to pages keep the default card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-12 | Pasting a link into Discord shows the card (Discord caches previews: add a `?v=` query) | paste in a test channel | WL24, #375 | manual (Discord renders the card; the crawler is not ours to call) |
 
 ## SEO
 

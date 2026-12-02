@@ -92,6 +92,12 @@ const pageTitle = computed(() => currentPlayer.value?.label
   ? `${currentPlayer.value.label} · 三麻選手數據 · ForestWork`
   : '三麻選手數據 · Sanma Player Stats · ForestWork')
 useSeoMeta({ title: pageTitle, ogTitle: pageTitle })
+useDiscordPageEmbed(() => ({
+  title: pageTitle.value,
+  description: '查看雀魂三麻選手的生涯戰績與對局數據。',
+  label: '選手數據',
+  emoji: '📊'
+}))
 
 // ==========================================
 // 3. 時間範圍狀態機與巨集預設

@@ -47,10 +47,10 @@ onBeforeUnmount(() => clearTimeout(holdTimer))
 
 onMounted(preload)
 
-useSeoMeta({
-  title: '林間靈魂繪師 · ForestWork',
-  description: '選擇一個歷史對局，見證人類想像力的崩壞。'
-})
+const pageTitle = '林間靈魂繪師 · ForestWork'
+const pageDescription = '選擇一個歷史對局，見證人類想像力的崩壞。'
+useSeoMeta({ title: pageTitle, description: pageDescription })
+useDiscordPageEmbed({ title: pageTitle, description: pageDescription, label: '瀏覽對局', emoji: '🎨' })
 </script>
 
 <template>

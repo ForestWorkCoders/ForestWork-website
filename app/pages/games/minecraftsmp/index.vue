@@ -9,13 +9,16 @@ onMounted(() => {
 })
 
 // 1. SEO 元数据
+const pageTitle = '林間SMP · ForestWork'
+const pageDescription = '林間小鎮多元化SMP多人生存伺服器 ⎯ 只供受邀請成員與實況主遊玩、交流。'
 useSeoMeta({
-    title: '林間SMP · ForestWork',
-    ogTitle: '林間SMP · ForestWork',
-    description: '林間小鎮多元化SMP多人生存伺服器 ⎯ 只供受邀請成員與實況主遊玩、交流。',
-    ogDescription: '林間小鎮多元化SMP多人生存伺服器 ⎯ 只供受邀請成員與實況主遊玩、交流。',
+  title: pageTitle,
+  ogTitle: pageTitle,
+  description: pageDescription,
+  ogDescription: pageDescription,
     ogImage: SHARE_IMAGE_URL
 })
+useDiscordPageEmbed({ title: pageTitle, description: pageDescription, image: SHARE_IMAGE_URL, label: '林間SMP', emoji: '⛏️' })
 
 // 2. 原生剪贴板逻辑
 // The server address. Empty until the server opens: the button then shows "Coming Soon"

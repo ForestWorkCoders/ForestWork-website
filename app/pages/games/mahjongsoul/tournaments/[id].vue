@@ -52,7 +52,9 @@ useSeoMeta({
 })
 
 // 2. 动态组件树计算
+// Unknown tournament: no card (the default stays), not one built from the fallback title.
 const embedPayload = computed(() => {
+  if (!tourney.value) return null
     const title = tourney.value?.title || '林間小鎮賽事'
     const targetUrl = `https://forestwork.vercel.app/games/mahjongsoul/tournaments/${route.params.id}`
     const image = tourney.value?.imageUrl || SHARE_IMAGE_URL
