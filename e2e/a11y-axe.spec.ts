@@ -11,20 +11,16 @@ import { PUBLIC_PAGES, firstTournament } from './helpers'
 const LANG = 'html-has-lang' // A11Y-F1, every page
 const KNOWN_LIGHT: Record<string, string[]> = {
   '/brand': ['color-contrast'], // F2
-  '/tools/giveaway': ['button-name'], // F3
-  '/games/ctf': ['color-contrast', 'label'], // F2, F4
+  '/games/ctf': ['color-contrast'], // F2
   '/games/garticphone': ['color-contrast'], // F2
-  '/games/mahjongsoul': ['color-contrast', 'link-name'], // F2, F5
+  '/games/mahjongsoul': ['color-contrast'], // F2
   '/games/mahjongsoul/rules': ['color-contrast'], // F2
   '/games/mahjongsoul/how-to': ['color-contrast'], // F2
-  '/games/mahjongsoul/players/sanma': ['label', 'label-content-name-mismatch'], // F4, F6
-  '/games/plazmaburst': ['color-contrast', 'link-name'], // F2, F5
+  '/games/plazmaburst': ['color-contrast'], // F2
   '/games/plazmaburst/rules': ['color-contrast'], // F2
-  '/activities/skill-test': ['color-contrast', 'label-content-name-mismatch'], // F2, F6
+  '/activities/skill-test': ['color-contrast'], // F2
 }
 const KNOWN_DARK: Record<string, string[]> = {
-  '/games/mahjongsoul': ['link-name'], // F5
-  '/games/plazmaburst': ['link-name'], // F5
   '/brand': ['color-contrast'], // F2
 }
 
@@ -93,18 +89,19 @@ test.describe('known accessibility findings', () => {
   test('A11Y-F1 every page sets <html lang>', sweep(LANG, PUBLIC_PAGES))
   // FINDING: low-contrast text (brand eyebrows/code, ctf h1, gartic cards, status-tab sublabels, rules eyebrows, skill-test cards).
   test.fixme('A11Y-F2 colour contrast meets WCAG AA on the listed pages', sweep('color-contrast', lightPages('color-contrast')))
-  // FINDING: an icon-only button on /tools/giveaway has no accessible name.
-  test.fixme('A11Y-F3 giveaway buttons have an accessible name', sweep('button-name', ['/tools/giveaway']))
-  // FINDING: form inputs without labels: the CTF terminal input and the two month inputs on the sanma page.
-  test.fixme('A11Y-F4 form inputs have labels', sweep('label', ['/games/ctf', '/games/mahjongsoul/players/sanma']))
-  // FINDING: icon-only external links on the Mahjong and PB2 game pages have no accessible name.
-  test.fixme('A11Y-F5 icon-only links have a name', sweep('link-name', ['/games/mahjongsoul', '/games/plazmaburst']))
-  // FINDING: accessible name does not contain the visible text (sanma opponent buttons, a skill-test link).
-  // FINDING: PB2 Teams tab: team logo images have no alt text (image-alt, critical) and the team-tag suffix has low contrast.
-  test.fixme('A11Y-F7 PB2 Teams tab images have alt text and AA contrast', async ({ page, request }) => {
+  test('A11Y-F3 giveaway buttons have an accessible name', sweep('button-name', ['/tools/giveaway']))
+  test('A11Y-F4 form inputs have labels', sweep('label', ['/games/ctf', '/games/mahjongsoul/players/sanma']))
+  test('A11Y-F5 icon-only links have a name', sweep('link-name', ['/games/mahjongsoul', '/games/plazmaburst']))
+  test('A11Y-F7 PB2 Teams tab images have alt text', async ({ page, request }) => {
     await page.goto(`${await firstTournament(request, 'plazmaburst')}?tab=teams`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    expect(await violations(page, [], ['image-alt', 'color-contrast'])).toEqual([])
+    expect(await violations(page, [], ['image-alt'])).toEqual([])
   })
-  test.fixme('A11Y-F6 accessible names contain the visible label', sweep('label-content-name-mismatch', ['/games/mahjongsoul/players/sanma', '/activities/skill-test']))
+  // FINDING: PB2 Teams tab: the team-tag suffix has low contrast (D-02, a design change).
+  test.fixme('A11Y-F7b PB2 Teams tab meets AA contrast', async ({ page, request }) => {
+    await page.goto(`${await firstTournament(request, 'plazmaburst')}?tab=teams`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await violations(page, [], ['color-contrast'])).toEqual([])
+  })
+  test('A11Y-F6 accessible names contain the visible label', sweep('label-content-name-mismatch', ['/games/mahjongsoul/players/sanma', '/activities/skill-test']))
 })

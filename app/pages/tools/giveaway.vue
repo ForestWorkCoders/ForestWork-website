@@ -222,7 +222,7 @@ const commitAndRemoveWinner = () => {
         <UInput
           v-model="pollUrl"
           class="flex-1"
-          placeholder="https://discord.com/channels/.../.../..."
+          aria-label="Discord 投票訊息連結" placeholder="https://discord.com/channels/.../.../..."
           icon="i-heroicons-link"
           :disabled="isSpinning || loading"
         />
@@ -242,7 +242,7 @@ const commitAndRemoveWinner = () => {
             { label: '選項 9', value: 9 },
             { label: '選項 10', value: 10 }
           ]"
-          class="w-36"
+          class="w-36" aria-label="選擇投票選項"
           :disabled="isSpinning || loading"
         />
 

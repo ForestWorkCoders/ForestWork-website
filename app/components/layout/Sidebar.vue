@@ -59,6 +59,7 @@ defineProps({
           v-for="(link, index) in links" 
           :key="index"
           :to="link.url"
+          :aria-label="link.label"
           target="_blank"
           :icon="link.icon"
           color="neutral"

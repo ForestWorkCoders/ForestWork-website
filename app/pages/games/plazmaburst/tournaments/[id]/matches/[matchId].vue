@@ -252,7 +252,7 @@ const abnormalMatchMessage = computed(() => {
               :style="{ color: match.redTeam.colour || '#ef4444' }">
               {{ displayData.scoreRed ?? '-' }}
             </div>
-            <UAvatar :src="match.redTeam.logo" size="lg" class="hidden md:block shrink-0 bg-white shadow-sm"
+            <UAvatar :src="match.redTeam.logo" alt="" size="lg" class="hidden md:block shrink-0 bg-white shadow-sm"
               :ui="{ rounded: 'rounded-md' }" />
             <div :title="match.redTeam.name"
               class="min-w-0 font-extrabold text-lg md:text-3xl leading-tight tracking-tight text-gray-900 dark:text-white line-clamp-2 break-words md:line-clamp-1">
@@ -269,7 +269,7 @@ const abnormalMatchMessage = computed(() => {
               class="min-w-0 font-extrabold text-lg md:text-3xl leading-tight tracking-tight text-gray-900 dark:text-white line-clamp-2 break-words md:line-clamp-1 text-right">
               {{ match.blueTeam.name }}
             </div>
-            <UAvatar :src="match.blueTeam.logo" size="lg" class="hidden md:block shrink-0 bg-white shadow-sm"
+            <UAvatar :src="match.blueTeam.logo" alt="" size="lg" class="hidden md:block shrink-0 bg-white shadow-sm"
               :ui="{ rounded: 'rounded-md' }" />
             <div class="text-4xl md:text-5xl font-extrabold w-10 md:w-12 shrink-0 text-center"
               :class="teamEdge(match.blueTeam.colour)"
