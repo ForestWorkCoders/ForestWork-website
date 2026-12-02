@@ -36,6 +36,6 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     // Chromium with a phone viewport + touch; avoids needing WebKit.
     // HTTP-only and axe sweeps do not depend on the viewport, so they run once (desktop).
-    { name: 'phone', use: { ...devices['Pixel 7'] }, testIgnore: ['**/seo-api.spec.ts', '**/a11y-axe.spec.ts'] },
+    { name: 'phone', use: { ...devices['Pixel 7'] }, testIgnore: ['**/seo-api.spec.ts', '**/a11y-axe.spec.ts', '**/discord-embeds.spec.ts'] },
   ],
 })

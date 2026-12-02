@@ -52,7 +52,9 @@ useSeoMeta({
 })
 
 // 2. 动态组件树计算
+// Unknown tournament: no card (the default stays), not one built from the fallback title.
 const embedPayload = computed(() => {
+  if (!tourney.value) return null
     const title = tourney.value?.title || '林間小鎮賽事'
     const targetUrl = `https://forestwork.vercel.app/games/mahjongsoul/tournaments/${route.params.id}`
     const image = tourney.value?.imageUrl || SHARE_IMAGE_URL
@@ -78,17 +80,8 @@ const embedPayload = computed(() => {
     })
 })
 
-// 3. 核心：带上相同的 key 实施强力覆盖！
-useHead({
-    script: [
-        {
-            key: 'discord:component-embed',
-            id: 'discord:component-embed',
-            type: 'application/json',
-            innerHTML: () => JSON.stringify(embedPayload.value).replace(/</g, '\\u003c')
-        }
-    ]
-})
+// 3. 核心：带上相同的 key 实施强力覆盖！(utils/discordEmbed.ts)
+useDiscordEmbed(embedPayload)
 </script>
 
 <template>

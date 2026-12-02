@@ -28,6 +28,8 @@ useSeoMeta({
     description: pageDescription,
     ogDescription: pageDescription
 })
+// Unknown id: no card (the default stays), same as the 404 above.
+useDiscordPageEmbed(() => indexEntry ? { title: pageTitle, description: pageDescription, label: '觀看回放', emoji: '🎨' } : null)
 
 useHead({
     link: [

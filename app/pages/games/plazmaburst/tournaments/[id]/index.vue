@@ -21,15 +21,23 @@ const TABS = [
     { label: '直播記錄 · VODs', slot: 'vods', hidden: true }
 ]
 
+const pageTitle = computed(() => tourney.value?.title
+  ? `${tourney.value.title} · Plazma League`
+  : 'Match Details · Plazma League')
+const pageDescription = computed(() => `查看 ${tourney.value?.title ?? '賽事'} 的即時戰況、積分排行榜與對局紀錄。`)
+const pageImage = computed(() => tourney.value?.imageUrl ?? 'https://efsheupssjxlmrfgmxwp.supabase.co/storage/v1/object/public/Mahjong/tournament_logo/forestwork.png')
+
 useSeoMeta({
-  title: () => tourney.value?.title 
-    ? `${tourney.value.title} · Plazma League` 
-    : 'Match Details · Plazma League',
+  title: pageTitle,
   ogTitle: () => tourney.value?.title ?? 'Plazma League Tournament',
-  description: () => `查看 ${tourney.value?.title ?? '賽事'} 的即時戰況、積分排行榜與對局紀錄。`,
-  ogDescription: () => `查看 ${tourney.value?.title ?? '賽事'} 的即時戰況、積分排行榜與對局紀錄。`,
-  ogImage: () => tourney.value?.imageUrl ?? 'https://efsheupssjxlmrfgmxwp.supabase.co/storage/v1/object/public/Mahjong/tournament_logo/forestwork.png'
+  description: pageDescription,
+  ogDescription: pageDescription,
+  ogImage: pageImage
 })
+// Unknown tournament: no card (the default stays).
+useDiscordPageEmbed(() => tourney.value
+  ? { title: pageTitle.value, description: pageDescription.value, image: pageImage.value, label: '查看賽事', emoji: '🏆' }
+  : null)
 </script>
 
 <template>
