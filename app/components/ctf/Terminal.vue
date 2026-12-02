@@ -1031,7 +1031,7 @@ function dismissMobileWarning() {
                 <span class="text-emerald-400 font-bold text-xs sm:text-sm whitespace-nowrap select-none">
                     {{ promptPrefix }}
                 </span>
-                <input ref="inputRef" v-model="inputCmd" @keydown.enter="handleExecute"
+                <input ref="inputRef" v-model="inputCmd" aria-label="終端機指令輸入" @keydown.enter="handleExecute"
                     @keydown.tab.prevent="handleTabComplete" @keydown.up.prevent="handleHistoryUp"
                     @keydown.down.prevent="handleHistoryDown" type="text" autofocus spellcheck="false"
                     autocomplete="off"

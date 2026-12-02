@@ -82,7 +82,7 @@ const items = computed<NavigationMenuItem[]>(() => [
 </script>
 
 <template>
-  <UHeader>
+  <UHeader title="ForestWork">
     <!-- 🟢 1. 消除 <a> 套 <a> 的致命 Bug，并将 PNG 替换为矢量 SVG -->
     <template #title>
       <div class="flex-shrink-0 flex items-center gap-2">

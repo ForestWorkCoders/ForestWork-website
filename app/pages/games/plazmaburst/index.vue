@@ -9,12 +9,11 @@ const plazmaBurstSidebarData = {
         '《超時空戰士2》是一款由Eric Gurt所製作的橫向2D射擊遊戲。從2012年開始開發到現在。期間社區辦了大大小小的比賽。'
     ],
     socialLinks: [
-        { icon: 'i-lucide-globe', url: 'https://www.plazmaburst2.com/' }, // 官網
-        { icon: 'i-simple-icons-x', url: 'https://x.com/Eric_Gurt' },   // Twitter (X)
-        { icon: 'i-simple-icons-discord', url: 'https://discord.gg/plazmaburst' },  // Discord
-        { icon: 'i-simple-icons-discord', url: 'https://discord.gg/2cHPEGGRfu' },  // Discord
-        { icon: 'i-lucide-scale', url: '/games/plazmaburst/rules' }, // Rules
-        { icon: 'i-lucide-badge-question-mark', url: '/games/plazmaburst/how-to' } // How-To
+        { icon: 'i-lucide-globe', url: 'https://www.plazmaburst2.com/', label: '官方網站' }, // 官網
+        { icon: 'i-simple-icons-x', url: 'https://x.com/Eric_Gurt', label: 'X (Twitter)' },   // Twitter (X)
+        { icon: 'i-simple-icons-discord', url: 'https://discord.gg/plazmaburst', label: 'Plazma Burst Discord' },  // Discord
+        { icon: 'i-simple-icons-discord', url: 'https://discord.gg/2cHPEGGRfu', label: 'Discord 伺服器（第二個邀請連結）' },  // Discord
+        { icon: 'i-lucide-scale', url: '/games/plazmaburst/rules', label: '規則' } // Rules
     ]
 }
 

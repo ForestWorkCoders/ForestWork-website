@@ -65,7 +65,7 @@ const shown = (key: Key) => key === 'past'
 
     <template v-for="tab in TABS" :key="tab.slot" #[tab.slot]>
       <div class="mt-2 space-y-4">
-        <UInput v-model="query" icon="i-lucide-search" :placeholder="tab.placeholder" color="info" variant="outline"
+        <UInput v-model="query" icon="i-lucide-search" :placeholder="tab.placeholder" :aria-label="tab.placeholder" color="info" variant="outline"
           class="w-full" :ui="{
             base: 'bg-white dark:bg-default border-gray-200 dark:border-default text-gray-900 dark:text-white transition-colors duration-200',
             leadingIcon: 'text-dimmed transition-colors'

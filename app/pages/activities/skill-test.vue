@@ -725,7 +725,7 @@ onUnmounted(() => {
             <a href="https://forestwork.vercel.app/" target="_blank" rel="noopener noreferrer"
               @click.prevent="openExternalUrl('https://forestwork.vercel.app/')"
               class="group flex items-center gap-2 bg-[#161B22] hover:bg-[#21262D] border border-[#30363D] hover:border-emerald-500 px-3 py-1.5 rounded-sm transition-all duration-150 shadow-sm"
-              title="開啟林間小鎮官方網站" aria-label="開啟林間小鎮官方網站">
+              title="開啟林間小鎮官方網站" aria-label="FORESTWORK.OS 開啟林間小鎮官方網站">
               <span
                 class="text-xs font-mono font-bold text-emerald-400 group-hover:-translate-x-0.5 transition-transform">←</span>
               <span
@@ -845,7 +845,7 @@ onUnmounted(() => {
       <header
         class="shrink-0 w-full px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-[#30363D] bg-[#0D1117]/95 backdrop-blur-md">
         <div class="flex min-w-0 items-center gap-3">
-          <button @click="viewMode = 'hub'" title="返回大廳 // HUB" aria-label="返回大廳"
+          <button @click="viewMode = 'hub'" title="返回大廳 // HUB" aria-label="[ESC // HUB] 返回大廳"
             class="group flex items-center gap-1.5 bg-[#161B22] hover:bg-[#21262D] border border-[#30363D] hover:border-emerald-500 px-3 py-1.5 rounded-sm transition-all text-xs font-bold text-zinc-300 hover:text-white">
             <span class="text-emerald-400 group-hover:-translate-x-0.5 transition-transform">←</span>
             <span class="hidden sm:inline">[ESC // HUB]</span>

@@ -101,7 +101,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | PB-09 | Phone: every tab fits 375 | overflow on each tab | W3, #155 | automated (plazmaburst.spec.ts) |
 | PB-10 | Match page: title pattern, both teams, two tables, no overflow | title regex, heading count | v5.12 fix-pb2-match-overflow, #305 | automated (plazmaburst.spec.ts) |
 | PB-11 | Phone: match page stays inside 375 | overflow | #305, #304 | automated (plazmaburst.spec.ts) |
-| PB-12 | Unknown match id answers 404 and the page shows Match Not Found | GET API | v5.12 fix-site-consistency | fixme (FINDING F-01: API answers 500) |
+| PB-12 | Unknown match id: the API and the page both answer 404, and the page shows Match Not Found | GET API + page | v5.12 fix-site-consistency | automated (plazmaburst.spec.ts) |
 | PB-13 | Walkover notice (EGG vs ALM) and playoff match title | read live bracket | v5.0 plazmaburst-playoffs | manual (live data) |
 | PB-14 | Match page has no overflow at 768, 1024 and 1280 in light and dark | resize loop | v5.12 fix-pb2-match-overflow | manual (fixtures are live data; 375 and 1280 are PB-10/11) |
 | PB-15 | Active map tab equals the primary token; VS label readable | computed colour | v5.12 fix-site-consistency, fix-audit-contrast | manual (token lookup) |
@@ -119,7 +119,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | GP-06 | Down moves from the cover to the first drawing; Down disables at the last frame | click arrows | v5.5 gartic-replay-controls | automated (garticphone.spec.ts) |
 | GP-07 | Keyboard arrows move slides | press ArrowDown | v5.5 gartic-replay-controls | manual (key handler needs deck focus; unreliable headless) |
 | GP-08 | Unknown and legacy ids show 找不到這場對局 with the generic title; legacy json 404 | open the ids | W15 | automated (garticphone.spec.ts) |
-| GP-09 | Unknown session id answers HTTP 404 | GET status | W15, SEO | fixme (FINDING F-02: soft 404, answers 200) |
+| GP-09 | Unknown session id answers HTTP 404 | GET status | W15, SEO | automated (garticphone.spec.ts) |
 | GP-10 | Phone: list and replay fit 375; replay card stays in the viewport | bounding box | WL1-F3 | automated (garticphone.spec.ts) |
 | GP-11 | Album hold opens after about 260 ms; effects paint | touch hold timing | v5.18 garticphone-sakuga-fx | manual (touch timing) |
 | GP-12 | Overview: arrows and keys move selection; all slide thumbnails visible | overview mode | v5.18 garticphone-overview-and-handoff | manual (effect box geometry) |
@@ -232,7 +232,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | SEO-09 | Pages carry no hot-linked images from imgur, yo-star or fandom | regex on html | W21, #173 | automated (seo-api.spec.ts) |
 | SEO-10 | Vercel analytics and speed-insights scripts are served | GET each | v5.5 header-and-home-cards, #171 | automated (seo-api.spec.ts) |
 | SEO-11 | Each page has its own title | compare titles | v5.5 page-seo, #168 | automated (seo-api.spec.ts) |
-| SEO-12 | Home head has og:type and og:site_name | parse head | v5.5 share-previews | fixme (FINDING F-03) |
+| SEO-12 | Home head has og:type and og:site_name | parse head | v5.5 share-previews | automated (seo-api.spec.ts) |
 | SEO-13 | Home head links the web manifest and icons | parse head | v5.0 site-icons | fixme (FINDING F-04) |
 | SEO-14 | Preview builds send X-Robots-Tag noindex; production does not | check a preview deployment | W41, #193 | manual (needs a preview or staging URL) |
 | SEO-15 | Discord invite links resolve to a valid server | GET external invites | #162 | manual (external host; not part of a read-only run of our site) |
@@ -299,13 +299,14 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | A11Y-17 | Dark mode: Mahjong list | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
 | A11Y-18 | Dark mode: PB2 list | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
 | A11Y-19 | Dark mode: brand | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
-| A11Y-F1 | Every page sets `<html lang>` | axe html-has-lang | axe | fixme (FINDING F-05) |
+| A11Y-F1 | Every page sets `<html lang>` | axe html-has-lang | axe | automated (a11y-axe.spec.ts) |
 | A11Y-F2 | Colour contrast meets AA on brand, ctf, gartic, game lists, rules, how-to, skill-test | axe color-contrast | #306 | fixme (FINDING F-06) |
-| A11Y-F3 | Giveaway buttons have an accessible name | axe button-name | axe | fixme (FINDING F-07) |
-| A11Y-F4 | CTF terminal input and sanma month inputs have labels | axe label | #309 | fixme (FINDING F-08) |
-| A11Y-F5 | Icon-only links on Mahjong and PB2 list pages have names | axe link-name | axe | fixme (FINDING F-09) |
-| A11Y-F6 | Sanma opponent buttons and a skill-test link names contain their visible text | axe label-content-name-mismatch | #309 | fixme (FINDING F-10) |
-| A11Y-F7 | PB2 Teams tab images have alt text and AA contrast | axe image-alt, color-contrast | axe | fixme (FINDING F-11) |
+| A11Y-F3 | Giveaway buttons have an accessible name | axe button-name | axe | automated (a11y-axe.spec.ts) |
+| A11Y-F4 | CTF terminal input and sanma month inputs have labels | axe label | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-F5 | Icon-only links on Mahjong and PB2 list pages have names | axe link-name | axe | automated (a11y-axe.spec.ts) |
+| A11Y-F6 | Sanma opponent buttons and a skill-test link names contain their visible text | axe label-content-name-mismatch | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-F7 | PB2 Teams tab images have alt text | axe image-alt | axe | automated (a11y-axe.spec.ts) |
+| A11Y-F7b | PB2 Teams tab team-tag text meets AA contrast | axe color-contrast | axe | fixme (FINDING F-11: low contrast) |
 | A11Y-20 | Keyboard focus ring is visible on every interactive control | Tab through pages | #309 | manual (visual) |
 | A11Y-21 | Screen-reader reading order of tournament tabs and tables | NVDA / VoiceOver | #309 | manual (assistive technology) |
 
