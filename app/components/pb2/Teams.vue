@@ -81,7 +81,7 @@ const roleColor = {
             <UAvatar :src="team.logo || '/default-team-logo.png'" alt="" size="lg" class="bg-white" :ui="{ rounded: 'rounded-lg' }" />
             <div class="flex flex-col">
               <h3 class="text-lg md:text-xl font-extrabold text-gray-900 dark:text-white flex items-baseline gap-2">
-                <span v-if="team.short_sign" class="text-sm font-bold opacity-70" :style="{ color: team.colour }">[{{ team.short_sign }}]</span>
+                <span v-if="team.short_sign" class="text-sm font-bold text-muted">[{{ team.short_sign }}]</span>
                 {{ team.name }}
               </h3>
             </div>

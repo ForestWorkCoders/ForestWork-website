@@ -97,8 +97,8 @@ test.describe('known accessibility findings', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(await violations(page, [], ['image-alt'])).toEqual([])
   })
-  // FINDING: PB2 Teams tab: the team-tag suffix has low contrast (D-02, a design change).
-  test.fixme('A11Y-F7b PB2 Teams tab meets AA contrast', async ({ page, request }) => {
+  // Team tags are neutral text; the team colour stays in the card's left border (decided 2026-12-02).
+  test('A11Y-F7b PB2 Teams tab meets AA contrast', async ({ page, request }) => {
     await page.goto(`${await firstTournament(request, 'plazmaburst')}?tab=teams`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(await violations(page, [], ['color-contrast'])).toEqual([])
