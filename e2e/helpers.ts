@@ -1,5 +1,5 @@
 // Shared helpers. READ-ONLY suite: nothing here may POST, log in or submit anything.
-import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
 export const DISCORD_SERVER = 'discord.com/servers/510192195509157909'
 // Vercel analytics scripts only load on Vercel; local/preview builds 404 them. Unrelated to the page under test.
@@ -25,6 +25,22 @@ export function watchErrors(page: Page) {
     errors.push(`console: ${m.text()}`)
   })
   return errors
+}
+
+/** Non-GET/HEAD requests the page sends to the site under test. Third-party hosts are not ours to judge (Vercel's preview toolbar POSTs to vercel.live). */
+export function watchWrites(page: Page) {
+  const own = new URL(test.info().project.use.baseURL!).origin
+  const writes: string[] = []
+  page.on('request', (r) => {
+    const u = new URL(r.url())
+    if (u.origin === own && r.method() !== 'GET' && r.method() !== 'HEAD') writes.push(`${r.method()} ${u.pathname}`)
+  })
+  return writes
+}
+
+/** True on Vercel preview/staging deployments, which are noindex and so serve an empty sitemap. Production is forestwork.vercel.app (site.url in nuxt.config.ts). */
+export function isPreview() {
+  return new URL(test.info().project.use.baseURL!).host !== 'forestwork.vercel.app'
 }
 
 export async function noHScroll(page: Page) {
