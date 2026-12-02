@@ -93,7 +93,7 @@ pnpm e2e -g PB-12                                     # one case, by its ID
 
 Without `BASE_URL` it tests <http://localhost:3000>, so start `pnpm dev` first. The dev server reads production data through `.env`. The suite only reads, but be aware of it.
 
-CI (`.github/workflows/e2e.yml`) runs the suite after every successful Vercel deploy (Preview and Production), nightly on production, and on demand from the Actions tab (optional `base_url`). It is informational and not a required check. GitHub only fires the deploy and nightly triggers (and fills the badge) from the workflow file on `main`, so before the next release start it by hand. Each run writes a scoreboard to the job summary and uploads the HTML report as an artifact for 14 days. The badge at the top shows the nightly production run.
+CI (`.github/workflows/e2e.yml`) runs the suite on pull requests into `main` (the release PR: it waits for the Vercel Preview deployment of the PR head commit, then tests that), after every successful Production deploy, nightly on production, and on demand from the Actions tab (optional `base_url`). It is informational and not a required check. Staging merges alone do not run it. GitHub only fires the deploy and nightly triggers (and fills the badge) from the workflow file on `main`, so before the next release start it by hand. Each run writes a scoreboard to the job summary and uploads the HTML report as an artifact for 14 days. The badge at the top shows the nightly production run.
 
 ## Branches and releases
 
