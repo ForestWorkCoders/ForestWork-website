@@ -17,6 +17,8 @@ const indexEntry = sessionIndex.find(s => s.id === sessionId)
 const pageTitle = indexEntry
     ? `${indexEntry.year}/${indexEntry.month} ${indexEntry.title} · 林間靈魂繪師 · ForestWork`
     : '林間靈魂繪師 · ForestWork'
+// Unknown id: keep the in-page message below, but answer 404 so crawlers don't index it as a soft 404.
+if (!indexEntry && import.meta.server) setResponseStatus(useRequestEvent()!, 404)
 const pageDescription = indexEntry
     ? `${indexEntry.mode} · ${indexEntry.chainsCount} 條故事鏈`
     : '選擇一個歷史對局，見證人類想像力的崩壞。'

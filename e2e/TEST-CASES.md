@@ -101,7 +101,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | PB-09 | Phone: every tab fits 375 | overflow on each tab | W3, #155 | automated (plazmaburst.spec.ts) |
 | PB-10 | Match page: title pattern, both teams, two tables, no overflow | title regex, heading count | v5.12 fix-pb2-match-overflow, #305 | automated (plazmaburst.spec.ts) |
 | PB-11 | Phone: match page stays inside 375 | overflow | #305, #304 | automated (plazmaburst.spec.ts) |
-| PB-12 | Unknown match id answers 404 and the page shows Match Not Found | GET API | v5.12 fix-site-consistency | fixme (FINDING F-01: API answers 500) |
+| PB-12 | Unknown match id answers 404 and the page shows Match Not Found | GET API | v5.12 fix-site-consistency | automated (plazmaburst.spec.ts) |
 | PB-13 | Walkover notice (EGG vs ALM) and playoff match title | read live bracket | v5.0 plazmaburst-playoffs | manual (live data) |
 | PB-14 | Match page has no overflow at 768, 1024 and 1280 in light and dark | resize loop | v5.12 fix-pb2-match-overflow | manual (fixtures are live data; 375 and 1280 are PB-10/11) |
 | PB-15 | Active map tab equals the primary token; VS label readable | computed colour | v5.12 fix-site-consistency, fix-audit-contrast | manual (token lookup) |
@@ -119,7 +119,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | GP-06 | Down moves from the cover to the first drawing; Down disables at the last frame | click arrows | v5.5 gartic-replay-controls | automated (garticphone.spec.ts) |
 | GP-07 | Keyboard arrows move slides | press ArrowDown | v5.5 gartic-replay-controls | manual (key handler needs deck focus; unreliable headless) |
 | GP-08 | Unknown and legacy ids show 找不到這場對局 with the generic title; legacy json 404 | open the ids | W15 | automated (garticphone.spec.ts) |
-| GP-09 | Unknown session id answers HTTP 404 | GET status | W15, SEO | fixme (FINDING F-02: soft 404, answers 200) |
+| GP-09 | Unknown session id answers HTTP 404 | GET status | W15, SEO | automated (garticphone.spec.ts) |
 | GP-10 | Phone: list and replay fit 375; replay card stays in the viewport | bounding box | WL1-F3 | automated (garticphone.spec.ts) |
 | GP-11 | Album hold opens after about 260 ms; effects paint | touch hold timing | v5.18 garticphone-sakuga-fx | manual (touch timing) |
 | GP-12 | Overview: arrows and keys move selection; all slide thumbnails visible | overview mode | v5.18 garticphone-overview-and-handoff | manual (effect box geometry) |
