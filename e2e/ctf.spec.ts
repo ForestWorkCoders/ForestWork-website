@@ -1,7 +1,7 @@
 // CTF terminal (/games/ctf), CTF Discord Activity host (/activities/ctf) and the Activity launch redirect.
 // Read-only: the terminal's `submit`, `login` and `logout` commands are never typed. Fake Discord ids (f1/i1) only.
 import { test, expect, type Page } from '@playwright/test'
-import { get, noHScroll, stubClipboard, watchErrors } from './helpers'
+import { get, noHScroll, stubClipboard, watchErrors, watchWrites } from './helpers'
 
 const CTF = '/games/ctf'
 const LAUNCH = '/?frame_id=f1&instance_id=i1&platform=desktop'
@@ -40,9 +40,12 @@ test.describe('ctf terminal', () => {
 
   test('CTF-03 ls shows the challenge directory; ls challenges lists week folders and welcome-root', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop project only')
+    // The terminal takes input at once but fills challenges/ only after GET /api/ctf/challenges returns (Terminal.vue hydrateChallenges).
+    const hydrated = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/ctf/challenges')
     await openTerminal(page)
     await run(page, 'ls')
     await expect(page.getByText('challenges/  readme.txt')).toBeVisible()
+    await (await hydrated).finished()
     await run(page, 'ls challenges')
     await expect(term(page)).toContainText('week-1/')
     await expect(term(page)).toContainText('welcome-root/')
@@ -67,9 +70,8 @@ test.describe('ctf terminal', () => {
   test('CTF-06 a read-only terminal session sends no non-GET request, no Authorization header, no console errors', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop project only')
     const errors = watchErrors(page)
-    const writes: string[] = []
+    const writes = watchWrites(page)
     page.on('request', (r) => {
-      if (r.method() !== 'GET' && r.method() !== 'HEAD') writes.push(`${r.method()} ${new URL(r.url()).pathname}`)
       if (new URL(r.url()).pathname.startsWith('/api/ctf/') && r.headers()['authorization']) writes.push(`auth header ${new URL(r.url()).pathname}`)
     })
     await openTerminal(page)

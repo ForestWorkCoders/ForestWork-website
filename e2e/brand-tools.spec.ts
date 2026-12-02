@@ -1,6 +1,6 @@
 // Brand resource centre, giveaway tool (read-only: the pull button is never clicked) and skill-test hub (guest, no round played).
 import { test, expect, type Page } from '@playwright/test'
-import { get, noHScroll, watchErrors } from './helpers'
+import { get, noHScroll, watchErrors, watchWrites } from './helpers'
 
 const smallText = (page: Page) =>
   page.evaluate(() =>
@@ -57,8 +57,7 @@ test.describe('giveaway (read-only)', () => {
 
   test('TOOLS-02 page load makes no write requests and no console errors', async ({ page }) => {
     const errors = watchErrors(page)
-    const writes: string[] = []
-    page.on('request', (r) => { if (!['GET', 'HEAD'].includes(r.method())) writes.push(`${r.method()} ${new URL(r.url()).pathname}`) })
+    const writes = watchWrites(page)
     await page.goto('/tools/giveaway', { waitUntil: 'load' })
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(writes).toEqual([])
@@ -92,8 +91,7 @@ test.describe('skill-test hub (guest, no round is played)', () => {
 
   test('SKT-02 hub load reads the leaderboard with GET only; no score is submitted; no console errors', async ({ page }) => {
     const errors = watchErrors(page)
-    const writes: string[] = []
-    page.on('request', (r) => { if (!['GET', 'HEAD'].includes(r.method())) writes.push(`${r.method()} ${new URL(r.url()).pathname}`) })
+    const writes = watchWrites(page)
     const board = page.waitForRequest((r) => r.url().includes('/api/activities/leaderboard'))
     await page.goto(PATH)
     expect((await board).method()).toBe('GET')

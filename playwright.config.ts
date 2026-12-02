@@ -26,6 +26,9 @@ export default defineConfig({
     // (Analytics: Vercel scripts only load on Vercel and the suite never POSTs; a prod page sends no
     // non-GET or /_vercel request of its own, so there is nothing to stub.)
     serviceWorkers: 'block',
+    // Keeps Vercel's preview feedback toolbar (vercel.live) out of preview pages. Not a secret, so unlike the
+    // bypass header in global-setup.ts it is fine to send everywhere. Production ignores it.
+    extraHTTPHeaders: { 'x-vercel-skip-toolbar': '1' },
     // Cookie from e2e/global-setup.ts, only when the Vercel protection-bypass secret is set.
     storageState: process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? BYPASS_STATE : undefined,
   },
