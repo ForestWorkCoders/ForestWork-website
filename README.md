@@ -4,6 +4,8 @@ The website of the ForestWork community: tournament pages and player stats for M
 
 Live site: <https://forestwork.vercel.app>
 
+[![E2E regression (nightly, production)](https://github.com/ForestWorkCoders/ForestWork-website/actions/workflows/e2e.yml/badge.svg?event=schedule)](https://github.com/ForestWorkCoders/ForestWork-website/actions/workflows/e2e.yml)
+
 ## Tech stack
 
 | Part | What |
@@ -78,6 +80,20 @@ The site runs on <http://localhost:3000>. Vercel-only parts (`/_vercel/…` anal
 | `pnpm url:redirects` | checks that the old URLs still redirect correctly |
 
 Scripts that take `--env-file=.env` talk to the real services. Run them only when you mean to.
+
+## Tests
+
+`e2e/` is a read-only Playwright regression suite: it opens pages and calls public endpoints, and never writes. It runs in Chromium as a `desktop` and a `phone` project. The cases are listed in [`e2e/TEST-CASES.md`](e2e/TEST-CASES.md). Known bugs are `test.fixme`, shown as "skipped" until fixed.
+
+```bash
+pnpm exec playwright install chromium                 # once
+BASE_URL=https://forestwork.vercel.app pnpm e2e       # against production
+pnpm e2e -g PB-12                                     # one case, by its ID
+```
+
+Without `BASE_URL` it tests <http://localhost:3000>, so start `pnpm dev` first. The dev server reads production data through `.env`. The suite only reads, but be aware of it.
+
+CI (`.github/workflows/e2e.yml`) runs the suite on pull requests into `main` (the release PR: it waits for the Vercel Preview deployment of the PR head commit, then tests that), after every successful Production deploy, nightly on production, and on demand from the Actions tab (optional `base_url`). It is informational and not a required check. Staging merges alone do not run it. GitHub only fires the deploy and nightly triggers (and fills the badge) from the workflow file on `main`, so before the next release start it by hand. Each run writes a scoreboard to the job summary and uploads the HTML report as an artifact for 14 days. The badge at the top shows the nightly production run.
 
 ## Branches and releases
 
