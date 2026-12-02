@@ -232,7 +232,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | SEO-09 | Pages carry no hot-linked images from imgur, yo-star or fandom | regex on html | W21, #173 | automated (seo-api.spec.ts) |
 | SEO-10 | Vercel analytics and speed-insights scripts are served | GET each | v5.5 header-and-home-cards, #171 | automated (seo-api.spec.ts) |
 | SEO-11 | Each page has its own title | compare titles | v5.5 page-seo, #168 | automated (seo-api.spec.ts) |
-| SEO-12 | Home head has og:type and og:site_name | parse head | v5.5 share-previews | fixme (FINDING F-03) |
+| SEO-12 | Home head has og:type and og:site_name | parse head | v5.5 share-previews | automated (seo-api.spec.ts) |
 | SEO-13 | Home head links the web manifest and icons | parse head | v5.0 site-icons | fixme (FINDING F-04) |
 | SEO-14 | Preview builds send X-Robots-Tag noindex; production does not | check a preview deployment | W41, #193 | manual (needs a preview or staging URL) |
 | SEO-15 | Discord invite links resolve to a valid server | GET external invites | #162 | manual (external host; not part of a read-only run of our site) |
@@ -299,7 +299,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | A11Y-17 | Dark mode: Mahjong list | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
 | A11Y-18 | Dark mode: PB2 list | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
 | A11Y-19 | Dark mode: brand | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
-| A11Y-F1 | Every page sets `<html lang>` | axe html-has-lang | axe | fixme (FINDING F-05) |
+| A11Y-F1 | Every page sets `<html lang>` | axe html-has-lang | axe | automated (a11y-axe.spec.ts) |
 | A11Y-F2 | Colour contrast meets AA on brand, ctf, gartic, game lists, rules, how-to, skill-test | axe color-contrast | #306 | fixme (FINDING F-06) |
 | A11Y-F3 | Giveaway buttons have an accessible name | axe button-name | axe | fixme (FINDING F-07) |
 | A11Y-F4 | CTF terminal input and sanma month inputs have labels | axe label | #309 | fixme (FINDING F-08) |
