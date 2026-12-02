@@ -78,17 +78,8 @@ const embedPayload = computed(() => {
     })
 })
 
-// 3. 核心：带上相同的 key 实施强力覆盖！
-useHead({
-    script: [
-        {
-            key: 'discord:component-embed',
-            id: 'discord:component-embed',
-            type: 'application/json',
-            innerHTML: () => JSON.stringify(embedPayload.value).replace(/</g, '\\u003c')
-        }
-    ]
-})
+// 3. 核心：带上相同的 key 实施强力覆盖！(utils/discordEmbed.ts)
+useDiscordEmbed(embedPayload)
 </script>
 
 <template>
