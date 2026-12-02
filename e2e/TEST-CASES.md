@@ -323,7 +323,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | A11Y-F5 | Icon-only links on Mahjong and PB2 list pages have names | axe link-name | axe | automated (a11y-axe.spec.ts) |
 | A11Y-F6 | Sanma opponent buttons and a skill-test link names contain their visible text | axe label-content-name-mismatch | #309 | automated (a11y-axe.spec.ts) |
 | A11Y-F7 | PB2 Teams tab images have alt text | axe image-alt | axe | automated (a11y-axe.spec.ts) |
-| A11Y-F7b | PB2 Teams tab team-tag text meets AA contrast | axe color-contrast | axe | fixme (FINDING F-11: low contrast) |
+| A11Y-F7b | PB2 Teams tab team-tag text meets AA contrast | axe color-contrast | axe | automated (a11y-axe.spec.ts) |
 | A11Y-20 | Keyboard focus ring is visible on every interactive control | Tab through pages | #309 | manual (visual) |
 | A11Y-21 | Screen-reader reading order of tournament tabs and tables | NVDA / VoiceOver | #309 | manual (assistive technology) |
 
@@ -341,7 +341,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | F-08 | `/games/ctf`, sanma | inputs without labels | A11Y-F4 |
 | F-09 | `/games/mahjongsoul`, `/games/plazmaburst` | icon-only links without names | A11Y-F5 |
 | F-10 | sanma, skill-test | label-content-name-mismatch | A11Y-F6 |
-| F-11 | PB2 tournament Teams tab | team logos without alt; low contrast | A11Y-F7 |
+| F-11 | PB2 tournament Teams tab | team logos without alt; low contrast (both fixed: alt in v5.21, neutral tags 2026-12-02) | A11Y-F7, A11Y-F7b |
 
 ## How to run
 
