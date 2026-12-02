@@ -89,8 +89,7 @@ test.describe('seo', () => {
     }
   })
 
-  // FINDING: the home <head> has no og:type or og:site_name (v5.5 share-previews promised both).
-  test.fixme('SEO-12 home head has og:type and og:site_name', async ({ request }) => {
+  test('SEO-12 home head has og:type and og:site_name', async ({ request }) => {
     const body = await html(request, '/')
     expect(meta(body, 'property', 'og:type')).toHaveLength(1)
     expect(meta(body, 'property', 'og:site_name')).toHaveLength(1)

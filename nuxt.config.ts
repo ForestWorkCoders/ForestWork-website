@@ -15,6 +15,12 @@ export default defineNuxtConfig({
     url: 'https://forestwork.vercel.app'
   },
 
+  app: {
+    head: {
+      htmlAttrs: { lang: 'zh-Hant' }
+    }
+  },
+
   sitemap: {
     // 自动整合 Nitro 动态 URL 来源
     sources: [

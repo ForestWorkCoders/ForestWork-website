@@ -90,8 +90,7 @@ test.describe('known accessibility findings', () => {
   }
   const lightPages = (rule: string) => Object.entries(KNOWN_LIGHT).filter(([, r]) => r.includes(rule)).map(([p]) => p)
 
-  // FINDING: <html> has no lang attribute on any page (set it in app/app.vue via useHead({ htmlAttrs: { lang: 'zh-Hant' } })).
-  test.fixme('A11Y-F1 every page sets <html lang>', sweep(LANG, PUBLIC_PAGES))
+  test('A11Y-F1 every page sets <html lang>', sweep(LANG, PUBLIC_PAGES))
   // FINDING: low-contrast text (brand eyebrows/code, ctf h1, gartic cards, status-tab sublabels, rules eyebrows, skill-test cards).
   test.fixme('A11Y-F2 colour contrast meets WCAG AA on the listed pages', sweep('color-contrast', lightPages('color-contrast')))
   // FINDING: an icon-only button on /tools/giveaway has no accessible name.

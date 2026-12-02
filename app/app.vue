@@ -17,6 +17,8 @@ useSeoMeta({
   ogDescription: '林間小鎮賽事網頁',
   ogImage: SHARE_IMAGE_URL,
   ogUrl: () => pageUrl.value,
+  ogType: 'website',
+  ogSiteName: 'ForestWork',
   twitterCard: 'summary_large_image',
   themeColor: '#4C7766'
 })
