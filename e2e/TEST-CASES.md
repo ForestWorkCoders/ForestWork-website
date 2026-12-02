@@ -301,11 +301,12 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | A11Y-19 | Dark mode: brand | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
 | A11Y-F1 | Every page sets `<html lang>` | axe html-has-lang | axe | automated (a11y-axe.spec.ts) |
 | A11Y-F2 | Colour contrast meets AA on brand, ctf, gartic, game lists, rules, how-to, skill-test | axe color-contrast | #306 | fixme (FINDING F-06) |
-| A11Y-F3 | Giveaway buttons have an accessible name | axe button-name | axe | fixme (FINDING F-07) |
-| A11Y-F4 | CTF terminal input and sanma month inputs have labels | axe label | #309 | fixme (FINDING F-08) |
-| A11Y-F5 | Icon-only links on Mahjong and PB2 list pages have names | axe link-name | axe | fixme (FINDING F-09) |
-| A11Y-F6 | Sanma opponent buttons and a skill-test link names contain their visible text | axe label-content-name-mismatch | #309 | fixme (FINDING F-10) |
-| A11Y-F7 | PB2 Teams tab images have alt text and AA contrast | axe image-alt, color-contrast | axe | fixme (FINDING F-11) |
+| A11Y-F3 | Giveaway buttons have an accessible name | axe button-name | axe | automated (a11y-axe.spec.ts) |
+| A11Y-F4 | CTF terminal input and sanma month inputs have labels | axe label | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-F5 | Icon-only links on Mahjong and PB2 list pages have names | axe link-name | axe | automated (a11y-axe.spec.ts) |
+| A11Y-F6 | Sanma opponent buttons and a skill-test link names contain their visible text | axe label-content-name-mismatch | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-F7 | PB2 Teams tab images have alt text | axe image-alt | axe | automated (a11y-axe.spec.ts) |
+| A11Y-F7b | PB2 Teams tab team-tag text meets AA contrast | axe color-contrast | axe | fixme (FINDING F-11: low contrast) |
 | A11Y-20 | Keyboard focus ring is visible on every interactive control | Tab through pages | #309 | manual (visual) |
 | A11Y-21 | Screen-reader reading order of tournament tabs and tables | NVDA / VoiceOver | #309 | manual (assistive technology) |
 
