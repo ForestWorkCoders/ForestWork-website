@@ -110,9 +110,7 @@ test.describe('plazma burst match page', () => {
     await noHScroll(page)
   })
 
-  // FINDING: server/api/plazmaburst/tournaments/[id]/matches/[matchId].get.ts:52 maps "no row" (and a malformed id)
-  // to a 500 instead of a 404, so the page shows "加載失敗 ... 500" for an unknown match.
-  test.fixme('PB-12 unknown match id answers 404, not 500', async ({ request, page }) => {
+  test('PB-12 unknown match id answers 404, not 500', async ({ request, page }) => {
     const t = await firstTournament(request, 'plazmaburst')
     const res = await get(request, `/api${t.replace('/games', '')}/matches/00000000-0000-0000-0000-000000000000`)
     expect(res.status()).toBe(404)

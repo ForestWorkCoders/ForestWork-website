@@ -49,6 +49,10 @@ export default defineEventHandler(async (event) => {
     .eq('id', matchId)
     .single()
 
+  // PGRST116: no row for this id. 22P02: the id is not a valid uuid. Both mean "not found"; anything else is a real failure.
+  if (error?.code === 'PGRST116' || error?.code === '22P02') {
+    throw createError({ statusCode: 404, statusMessage: 'Match not found' })
+  }
   if (error || !match) {
     console.error('Fetch match detail error:', error)
     throw createError({ statusCode: 500, statusMessage: 'Failed to fetch match details' })

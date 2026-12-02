@@ -79,8 +79,7 @@ test.describe('gartic replay page', () => {
     expect((await get(request, '/data/2022-05-phase-1.json')).status()).toBe(404)
   })
 
-  // FINDING (SEO): an unknown session id renders the not-found message but answers HTTP 200 (soft 404).
-  test.fixme('GP-09 unknown session id answers HTTP 404', async ({ request }) => {
+  test('GP-09 unknown session id answers HTTP 404', async ({ request }) => {
     expect((await get(request, `${LIST}/2022-13-phase_9`)).status()).toBe(404)
   })
 
