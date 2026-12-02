@@ -101,7 +101,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | PB-09 | Phone: every tab fits 375 | overflow on each tab | W3, #155 | automated (plazmaburst.spec.ts) |
 | PB-10 | Match page: title pattern, both teams, two tables, no overflow | title regex, heading count | v5.12 fix-pb2-match-overflow, #305 | automated (plazmaburst.spec.ts) |
 | PB-11 | Phone: match page stays inside 375 | overflow | #305, #304 | automated (plazmaburst.spec.ts) |
-| PB-12 | Unknown match id answers 404 and the page shows Match Not Found | GET API | v5.12 fix-site-consistency | automated (plazmaburst.spec.ts) |
+| PB-12 | Unknown match id: the API and the page both answer 404, and the page shows Match Not Found | GET API + page | v5.12 fix-site-consistency | automated (plazmaburst.spec.ts) |
 | PB-13 | Walkover notice (EGG vs ALM) and playoff match title | read live bracket | v5.0 plazmaburst-playoffs | manual (live data) |
 | PB-14 | Match page has no overflow at 768, 1024 and 1280 in light and dark | resize loop | v5.12 fix-pb2-match-overflow | manual (fixtures are live data; 375 and 1280 are PB-10/11) |
 | PB-15 | Active map tab equals the primary token; VS label readable | computed colour | v5.12 fix-site-consistency, fix-audit-contrast | manual (token lookup) |

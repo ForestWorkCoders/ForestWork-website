@@ -7,6 +7,8 @@ const matchId = route.params.matchId
 
 // 調用我們剛剛寫好的極致 API
 const { data: match, pending, error } = await useFetch(`/api/plazmaburst/tournaments/${tournamentId}/matches/${matchId}`)
+// Unknown match: keep the in-page message below, but answer 404 so crawlers don't index it as a soft 404.
+if (error.value?.statusCode === 404 && import.meta.server) setResponseStatus(useRequestEvent(), 404)
 
 // 狀態管理：目前選中的 Tab ('all' 或具體的 gameNumber)
 // 預設為第一局 (gameNumber: 1)，如果沒有則回退到 'all'
