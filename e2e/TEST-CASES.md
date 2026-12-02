@@ -229,7 +229,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | DC-06 | A PB2 tournament card names the tournament | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-07 | A PB2 match card names the tournament, both teams and the score | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-08 | Mahjong index has its own card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
-| DC-09 | Sanma player stats has its own card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-09 | Sanma player stats card has the generic title and no player name | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-10 | Unknown ids (album, Mahjong tournament, PB2 tournament, PB2 match) keep the default card | GET html of a zero id | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-11 | Rules and how-to pages keep the default card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-12 | Pasting a link into Discord shows the card (Discord caches previews: add a `?v=` query) | paste in a test channel | WL24, #375 | manual (Discord renders the card; the crawler is not ours to call) |

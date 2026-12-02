@@ -104,9 +104,15 @@ test.describe('discord embeds (server HTML)', () => {
     expect((await expectPageCard(request, '/games/mahjongsoul')).title).toBe('雀魂麻將 · Mahjong Soul · ForestWork')
   })
 
-  test('DC-09 sanma player stats has its own card', async ({ request }) => {
-    const c = await expectPageCard(request, '/games/mahjongsoul/players/sanma')
-    expect(c.title).toContain('三麻選手數據')
+  test('DC-09 sanma player stats card has the generic title and no player name', async ({ request }) => {
+    // The server renders an arbitrary default player, so the card must not name one.
+    const path = '/games/mahjongsoul/players/sanma'
+    const c = card(await html(request, path))
+    expect(c.title).toBe('三麻選手數據 · Sanma Player Stats · ForestWork')
+    expect(new URL(c.buttons[0]).pathname).toBe(path)
+    expect(c.description.length).toBeGreaterThan(0)
+    const players: { label?: string }[] = await (await get(request, '/api/mahjong/players')).json()
+    for (const p of players.slice(0, 20)) if (p.label) expect(c.title + c.description, p.label).not.toContain(p.label)
   })
 
   test('DC-10 unknown ids keep the default card, never one built from missing data', async ({ request }) => {

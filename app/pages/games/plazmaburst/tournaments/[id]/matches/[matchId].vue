@@ -89,8 +89,7 @@ if (match.value) {
   // The card adds the score line to the same title and description.
   const { red, blue } = match.value.score ?? {}
   const scoreLine = typeof red === 'number' && typeof blue === 'number'
-    ? `
-${match.value.redTeam.name || 'Unknown'} **${red} : ${blue}** ${match.value.blueTeam.name || 'Unknown'}`
+    ? `\n${match.value.redTeam.name || 'Unknown'} **${red} : ${blue}** ${match.value.blueTeam.name || 'Unknown'}`
     : ''
   useDiscordPageEmbed({ title, description: description + scoreLine, label: '查看對戰', emoji: '⚔️' })
 } else {
