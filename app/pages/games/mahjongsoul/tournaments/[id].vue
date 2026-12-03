@@ -100,6 +100,9 @@ useDiscordEmbed(embedPayload)
                     <UAlert v-if="phase.id === 'MAIN'" icon="i-lucide-info" color="neutral" variant="subtle" title="排名規則說明"
                         description="選手需完成至少 8 場對局始可列入正式排名；出賽未達標者標記為 DNF 並順延至後段。" class="text-xs" />
                 </template>
+        <template #before-matches="{ phase }">
+          <TournamentPostRows v-if="phase.id === 'MAIN'" :tournament-id="route.params.id" kind="penalty" />
+        </template>
             </TournamentPhases>
         </template>
         <template #stats>

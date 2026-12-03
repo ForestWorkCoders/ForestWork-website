@@ -86,6 +86,20 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | SAN-08 | Chart text at least 12px; radar labels fit at 375 | canvas text | WL1-F1 | manual (canvas text is not in the DOM) |
 | SAN-09 | Focus ring is visible on opponent rows | keyboard Tab, look | #309 | manual (visual) |
 
+## Mahjong penalty notices (Result tab)
+
+Phases, posts and the markdown file are route-mocked and the page is reached by client-side navigation (see the spec header).
+`pending deploy` rows skip on forestwork.vercel.app until the build with the feature is live; remove the skip then.
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| MJP-01 | Result tab order: 排名規則說明 alert, leaderboard, penalty row, 對局紀錄 · Matches heading; row collapsed, summary `2024-05-22 · <title>` | compareDocumentPosition, `open` attribute | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
+| MJP-02 | Expanding a row shows the ruling and two game.maj-soul.com paipu links; no `<img>` renders | click summary, link and img counts | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
+| MJP-03 | No posts: no row and no empty wrapper between the leaderboard and the Matches section | sibling adjacency | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
+| MJP-04 | PB2 Result tab has no penalty row and never requests the posts API | request listener | WL23a #362 | automated (mahjong-penalties.spec.ts) |
+| MJP-05 | Posts API: `?kind=bogus` is 400; a non-UUID tournament id is 200 `[]` | GET | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
+| MJP-06 | Posts API: a valid unknown tournament UUID is 200 `[]`; a real tournament lists its notices oldest first | GET against a deploy with the service-role key | WL23a #362 | manual (needs the service-role key and the migration; not reachable from a keyless local server) |
+
 ## Plazma Burst 2
 
 | ID | Behaviour | How to check | Source | Status |

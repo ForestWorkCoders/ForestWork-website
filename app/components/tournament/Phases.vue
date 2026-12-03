@@ -2,6 +2,7 @@
 // A tournament's results: a toggle when there is more than one phase (opens on the final, else the last),
 // then the phase's heading, standings, bracket and matches.
 // Slot `notice` ({ phase }) goes between the heading and the standings.
+// Slot `before-matches` ({ phase, group }) goes between each group's bracket and its matches.
 import type { Phase } from '~/types/phases'
 
 const props = defineProps<{ phases: Phase[] | null | undefined }>()
@@ -41,6 +42,7 @@ const phase = computed(() =>
       <h3 v-if="group.title" class="text-xl font-bold text-gray-900 dark:text-white">{{ group.title }}</h3>
       <TournamentStandings v-if="group.standings" :phase="phase" :rows="group.standings" />
       <TournamentBracket v-if="group.sections?.length" :sections="group.sections" />
+      <slot name="before-matches" :phase="phase" :group="group" />
       <TournamentMatches :rounds="group.rounds" />
     </div>
   </div>

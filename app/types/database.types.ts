@@ -493,6 +493,44 @@ export type Database = {
           },
         ]
       }
+      posts: {
+        Row: {
+          content_url: string
+          created_at: string
+          id: string
+          kind: string
+          published_on: string
+          title: string
+          tournament_id: string | null
+        }
+        Insert: {
+          content_url: string
+          created_at?: string
+          id?: string
+          kind: string
+          published_on: string
+          title: string
+          tournament_id?: string | null
+        }
+        Update: {
+          content_url?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          published_on?: string
+          title?: string
+          tournament_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recent_pairings: {
         Row: {
           channel_id: string
