@@ -20,7 +20,8 @@ function formatDate(dateString: string) {
 // ============================================================================
 
 // 策略 A: 標準賽 & 階段賽 (Standard & Playoffs 共用引擎)
-async function processPlayerMatches(matches: any[], ruleData: any, config: any, playerDict: Map<number, any>, dnfThreshold: number) {
+// excluded: 被懲處取消當月成績的帳號，名次標為 '取消'
+export async function processPlayerMatches(matches: any[], ruleData: any, config: any, playerDict: Map<number, any>, dnfThreshold: number, excluded: Set<number> = new Set()) {
     const data: Record<string, any> = {}
 
     // 遍歷 JSON 裡的 phases (常規賽只有一個 [{id: 'MAIN'}], 階段賽有多個)
@@ -94,19 +95,16 @@ async function processPlayerMatches(matches: any[], ruleData: any, config: any, 
 
         let leaderboard = Array.from(statsMap.values()).sort((a, b) => b.total - a.total)
 
-        // DNF 處理邏輯 (僅當賽事有設定 dnfThreshold 且大於 0 時生效)
+        // DNF 處理邏輯 (僅當賽事有設定 dnfThreshold 且大於 0 時生效)；取消優先於 DNF，兩者都不佔名次
         let rankCounter = 1
+        const tier = (rank: number | string) => rank === '取消' ? 2 : rank === 'DNF' ? 1 : 0
         leaderboard = leaderboard.map(p => {
             const isDNF = dnfThreshold > 0 && p.played < dnfThreshold
-            const finalRank = isDNF ? 'DNF' : rankCounter++
+            const finalRank = excluded.has(p.account_id) ? '取消' : isDNF ? 'DNF' : rankCounter++
             const result = { ...p, ...p.games, rank: finalRank, total: Number(p.total.toFixed(1)) }
             delete result.games
             return result
-        }).sort((a, b) => {
-            if (a.rank === 'DNF' && b.rank !== 'DNF') return 1
-            if (a.rank !== 'DNF' && b.rank === 'DNF') return -1
-            return 0
-        })
+        }).sort((a, b) => tier(a.rank) - tier(b.rank))
 
         data[phase.id] = {
             leaderboard,
@@ -232,6 +230,13 @@ export async function mahjongResults(supabase: SupabaseClient<Database>, id: str
         .maybeSingle() // 建议使用 maybeSingle 防止 0 行时抛异常
 
     // 默认规则兜底：防止因 rules 表无数据引发计算崩溃
+    const { data: exclusions } = await supabase
+        .schema('mahjong')
+        .from('result_exclusions')
+        .select('account_id')
+        .eq('tournament_id', id)
+    const excluded = new Set<number>(exclusions?.map(e => e.account_id) ?? [])
+
     const ruleData = rawRule || { basepts: 25000, uma1: 15, uma2: 5, uma3: -5, uma4: -15 }
 
     let config: any = { entity_type: 'player', columns: [], phases: [] }
@@ -290,7 +295,7 @@ export async function mahjongResults(supabase: SupabaseClient<Database>, id: str
     } else {
         // Standard / Playoffs 走標準玩家計算引擎
         const dnfThreshold = tourney.dnfThreshold || 0
-        dashboardData = await processPlayerMatches(matches || [], ruleData, config, playerDict, dnfThreshold)
+        dashboardData = await processPlayerMatches(matches || [], ruleData, config, playerDict, dnfThreshold, excluded)
     }
 
     return { format: tourney.format, config, data: dashboardData }

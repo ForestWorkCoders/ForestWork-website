@@ -552,6 +552,49 @@ export type Database = {
         }
         Relationships: []
       }
+      result_exclusions: {
+        Row: {
+          account_id: number
+          created_at: string
+          post_id: string | null
+          tournament_id: string
+        }
+        Insert: {
+          account_id: number
+          created_at?: string
+          post_id?: string | null
+          tournament_id: string
+        }
+        Update: {
+          account_id?: number
+          created_at?: string
+          post_id?: string | null
+          tournament_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "result_exclusions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["account_id"]
+          },
+          {
+            foreignKeyName: "result_exclusions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "result_exclusions_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rules: {
         Row: {
           basepts: number
