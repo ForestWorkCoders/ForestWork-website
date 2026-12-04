@@ -1,5 +1,5 @@
 // Brand resource centre, giveaway tool (read-only: the pull button is never clicked) and skill-test hub (guest, no round played).
-import { type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { get, noHScroll, watchErrors, watchWrites } from './helpers'
 
