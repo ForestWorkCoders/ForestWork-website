@@ -8,7 +8,8 @@
 // tournament and click the Result tab (UTabs unmounts hidden tabs). Every fetch then runs in the browser, so the phases,
 // posts and markdown mocks all apply, and the suite needs no database for these cases.
 // Cases 1-3 (feature present) skip on production until the build with the feature is deployed; the PB2 case runs everywhere.
-import { test, expect, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { firstTournament, get, isPreview, watchErrors, watchWrites } from './helpers'
 
 const MONTHLY = '/games/mahjongsoul/tournaments/ce54da96-2df6-433c-a0c8-1c684041ef3e' // 2024 5月 monthly cup (issue #362)
