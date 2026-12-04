@@ -6,7 +6,8 @@ import { createSortableColumns } from '~/utils/table'
 
 const props = defineProps<{ phase: Phase; rows: Row[] }>()
 
-const isDnf = (rank: Row['rank']) => rank === 'DNF'
+// DNF and 取消 (score cancelled by a penalty ruling) share the muted look; neither has a number
+const isDnf = (rank: Row['rank']) => typeof rank !== 'number'
 
 // UTable wants flat rows
 const data = computed(() => props.rows.map(r => ({ rank: r.rank, name: r.entrant.name, avatar: r.entrant.avatar, ...r.stats })))
@@ -25,9 +26,9 @@ const rankClass = (rank: number) => {
   return 'text-muted'
 }
 
-// DNF sorts after every rank
+// DNF and 取消 sort after every rank, 取消 last
 const byRank = (a: any, b: any, id: string) => {
-  const n = (v: unknown) => (v === 'DNF' || v == null ? Infinity : Number(v))
+  const n = (v: unknown) => (v === '取消' ? Infinity : typeof v === 'number' ? v : 1e9)
   return n(a.getValue(id)) - n(b.getValue(id))
 }
 
@@ -54,9 +55,9 @@ const signedClass = (v: number | null | undefined) =>
   <BaseEsportsTable :columns="columns" :data="data" :pinned-left="['rank', 'name']" min-width-class="min-w-[700px]">
     <template #rank-cell="{ row }">
       <div class="flex items-center justify-center w-full px-1">
-        <div v-if="isDnf(row.original.rank)"
+        <div v-if="isDnf(row.original.rank)" :title="row.original.rank === '取消' ? '依懲處公告取消當月成績' : undefined"
           class="inline-block text-center font-bold text-xs font-mono tracking-wider px-2 py-0.5 rounded text-muted bg-gray-100 dark:bg-elevated select-none">
-          DNF
+          {{ row.original.rank }}
         </div>
         <div v-else class="inline-block text-center font-extrabold text-base sm:text-lg italic px-2 py-0.5 rounded transition-colors"
           :class="rankClass(row.original.rank)">

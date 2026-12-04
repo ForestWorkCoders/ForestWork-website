@@ -99,6 +99,10 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | MJP-04 | PB2 Result tab has no penalty row and never requests the posts API | request listener | WL23a #362 | automated (mahjong-penalties.spec.ts) |
 | MJP-05 | Posts API: `?kind=bogus` is 400; a non-UUID tournament id is 200 `[]` | GET | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
 | MJP-06 | Posts API: a valid unknown tournament UUID is 200 `[]`; a real tournament lists its notices oldest first | GET against a deploy with the service-role key | WL23a #362 | manual (needs the service-role key and the migration; not reachable from a keyless local server) |
+| MJDQ-01 | Standings with a penalty-cancelled player: rank cell `取消` (title `依懲處公告取消當月成績`), total struck through, row after the DNF row, ranked players `#1..#3` with no gap, player still in the match list | mocked phases API, computed `text-decoration-line`, row order | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
+| MJDQ-02 | Tournament with no exclusions renders as before (`#1..#3`, `DNF`) and shows no `取消` text or tooltip | mocked phases API, text counts | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
+| MJDQ-03 | axe wcag2a/2aa on the standings table with a `取消` row, light mode: no serious/critical violations (incl. colour-contrast) | AxeBuilder `include('table')` | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
+| MJDQ-04 | Same axe check in dark mode (`colorScheme: 'dark'`, `html.dark`) | AxeBuilder `include('table')` | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
 
 ## Plazma Burst 2
 
