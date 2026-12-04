@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '~/types/database.types'
 import { calculateMahjongPoints } from '~~/server/utils/mahjongScoreEngine'
 import { fetchPlayerDict } from '~~/server/utils/mahjongPlayer'
+import { orderByChain, REGULAR_TIE_CHAIN, seatRanks } from '~~/server/utils/mahjongTieBreak'
+import type { TieKey } from '~~/server/utils/mahjongTieBreak'
 
 // Mahjong tournament results: standings and matches per phase, mapped to the shared shape by /phases.
 
@@ -21,7 +23,7 @@ function formatDate(dateString: string) {
 
 // 策略 A: 標準賽 & 階段賽 (Standard & Playoffs 共用引擎)
 // excluded: 被懲處取消當月成績的帳號，名次標為 '取消'
-export async function processPlayerMatches(matches: any[], ruleData: any, config: any, playerDict: Map<number, any>, dnfThreshold: number, excluded: Set<number> = new Set()) {
+export async function processPlayerMatches(matches: any[], ruleData: any, config: any, playerDict: Map<number, any>, dnfThreshold: number, excluded: Set<number> = new Set(), tieChain: TieKey[] = []) {
     const data: Record<string, any> = {}
 
     // 遍歷 JSON 裡的 phases (常規賽只有一個 [{id: 'MAIN'}], 階段賽有多個)
@@ -52,15 +54,15 @@ export async function processPlayerMatches(matches: any[], ruleData: any, config
             ]
             if (!isSanma && m.north_id) rawPlayers.push({ seat: '北', id: m.north_id, score: m.north_score })
 
-            const sortedScores = [...rawPlayers].sort((a, b) => b.score - a.score)
-            const getRank = (score: number) => sortedScores.findIndex(p => p.score === score) + 1
+            const ranks = seatRanks(rawPlayers.map(p => p.score))
+            const table = rawPlayers.map(p => p.id).filter(Boolean) as number[]
 
             const matchPlayersDetails: any[] = []
 
-            rawPlayers.forEach(p => {
+            rawPlayers.forEach((p, seatIdx) => {
                 if (!p.id || p.score === null) return
 
-                const rank = getRank(p.score)
+                const rank = ranks[seatIdx]!
                 const pts = calculateMahjongPoints(p.score, rank, isSanma, ruleData)
 
                 const playerName = playerDict.get(p.id)?.name || `Unknown_${p.id}`
@@ -73,12 +75,13 @@ export async function processPlayerMatches(matches: any[], ruleData: any, config
                             account_id: p.id,
                             name: playerName,
                             avatar: playerDict.get(p.id)?.avatar,
-                            total: 0, played: 0, games: {}
+                            total: 0, played: 0, games: {}, tieGames: []
                         })
                     }
                     const pStat = statsMap.get(p.id)!
                     pStat.total += pts
                     pStat.played += 1
+                    if (tieChain.length) pStat.tieGames.push({ id: m.uuid, time: Date.parse(m.start_time), tag: m.tag, rank, table })
                     pStat.games[`game_${gameIndex}`] = pts
                 }
             })
@@ -93,16 +96,33 @@ export async function processPlayerMatches(matches: any[], ruleData: any, config
             })
         })
 
-        let leaderboard = Array.from(statsMap.values()).sort((a, b) => b.total - a.total)
+        let rows = Array.from(statsMap.values()).sort((a, b) => b.total - a.total)
 
         // DNF 處理邏輯 (僅當賽事有設定 dnfThreshold 且大於 0 時生效)；取消優先於 DNF，兩者都不佔名次
+        const isDNF = (p: any) => dnfThreshold > 0 && p.played < dnfThreshold
+        const isOut = (p: any) => excluded.has(p.account_id) || isDNF(p)
+
+        // 同分決勝：只排有名次的選手，同組共享名次 (1,1,3)
+        const sharedRank = new Map<number, number>()
+        if (tieChain.length) {
+            const byId = new Map(rows.map(p => [p.account_id, p]))
+            const eligible = rows.filter(p => !isOut(p)).map(p => ({ id: p.account_id, total: p.total, games: p.tieGames }))
+            let before = 0
+            const ordered: any[] = []
+            orderByChain(eligible, tieChain).forEach(g => {
+                g.forEach(t => { sharedRank.set(t.id, before + 1); ordered.push(byId.get(t.id)) })
+                before += g.length
+            })
+            rows = [...ordered, ...rows.filter(isOut)]
+        }
+
         let rankCounter = 1
         const tier = (rank: number | string) => rank === '取消' ? 2 : rank === 'DNF' ? 1 : 0
-        leaderboard = leaderboard.map(p => {
-            const isDNF = dnfThreshold > 0 && p.played < dnfThreshold
-            const finalRank = excluded.has(p.account_id) ? '取消' : isDNF ? 'DNF' : rankCounter++
+        const leaderboard = rows.map(p => {
+            const finalRank = excluded.has(p.account_id) ? '取消' : isDNF(p) ? 'DNF' : sharedRank.get(p.account_id) ?? rankCounter++
             const result = { ...p, ...p.games, rank: finalRank, total: Number(p.total.toFixed(1)) }
             delete result.games
+            delete result.tieGames
             return result
         }).sort((a, b) => tier(a.rank) - tier(b.rank))
 
@@ -147,11 +167,10 @@ async function processTeamMatches(supabase: any, tournamentId: string, matches: 
             ]
             if (!isSanma && m.north_id) rawPlayers.push({ seat: '北', id: m.north_id, score: m.north_score })
 
-            const sortedScores = [...rawPlayers].sort((a, b) => b.score - a.score)
-            const getRank = (score: number) => sortedScores.findIndex(p => p.score === score) + 1
+            const ranks = seatRanks(rawPlayers.map(p => p.score))
             const matchPlayersDetails: any[] = []
 
-            rawPlayers.forEach(p => {
+            rawPlayers.forEach((p, seatIdx) => {
                 if (!p.id || p.score === null || p.id === 1) return
                 const team = playerToTeamMap.get(p.id)
                 if (!team) return
@@ -163,7 +182,7 @@ async function processTeamMatches(supabase: any, tournamentId: string, matches: 
                     })
                 }
                 const tStat = statsMap.get(team.id)!
-                const rank = getRank(p.score)
+                const rank = ranks[seatIdx]!
 
                 const dynamicRuleData = { ...ruleData, basepts: tStat.last_score }
                 const pts = calculateMahjongPoints(p.score, rank, isSanma, dynamicRuleData)
@@ -295,7 +314,7 @@ export async function mahjongResults(supabase: SupabaseClient<Database>, id: str
     } else {
         // Standard / Playoffs 走標準玩家計算引擎
         const dnfThreshold = tourney.dnfThreshold || 0
-        dashboardData = await processPlayerMatches(matches || [], ruleData, config, playerDict, dnfThreshold, excluded)
+        dashboardData = await processPlayerMatches(matches || [], ruleData, config, playerDict, dnfThreshold, excluded, tourney.format === 'regular' ? REGULAR_TIE_CHAIN : [])
     }
 
     return { format: tourney.format, config, data: dashboardData }
