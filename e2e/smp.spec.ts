@@ -1,5 +1,5 @@
 // Minecraft SMP page. Read-only. Clicking Coming Soon only changes button text; the clipboard is stubbed first.
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { get, noHScroll, stubClipboard } from './helpers'
 
 const PATH = '/games/minecraftsmp'

@@ -1,5 +1,5 @@
 // Plazma Burst 2: game page, tournament tabs, match page. Read-only; tournament and match are discovered from the pages.
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { firstPb2Match, firstTournament, get, noHScroll } from './helpers'
 
 const GAME = '/games/plazmaburst'

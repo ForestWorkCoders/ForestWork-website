@@ -1,5 +1,5 @@
 // Gartic Phone replay list + replay page. Read-only. Phone touch swipes are manual (see TEST-CASES.md).
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { get, html, noHScroll } from './helpers'
 
 const LIST = '/games/garticphone'
