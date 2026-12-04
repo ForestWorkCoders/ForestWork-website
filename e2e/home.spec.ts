@@ -1,5 +1,5 @@
 // Home page + global header/footer. Read-only.
-import { type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { DISCORD_SERVER, html, noHScroll, watchErrors } from './helpers'
 

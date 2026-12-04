@@ -8,7 +8,8 @@
 // tournament, phases, stats and playstyle APIs. Navigation is client-side via the Nuxt router (page.route cannot intercept the
 // Nuxt server's SSR fetches; see mahjong-penalties.spec.ts). MJYK-01..04, 06, 07 skip on production until deployed; MJYK-05 runs everywhere.
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { isPreview, watchErrors, watchWrites } from './helpers'
 
 const ID = 'ce54da96-2df6-433c-a0c8-1c684041ef3e'
