@@ -2,6 +2,7 @@
 import { serverSupabaseClient } from '#supabase/server'
 import { getQuery, getRouterParam, createError } from 'h3'
 import type { Database } from '~/types/database.types'
+import { seatRanks } from '~~/server/utils/mahjongTieBreak'
 
 function chunkArray<T>(array: T[], size: number): T[][] {
   const result: T[][] = []
@@ -217,15 +218,15 @@ export default defineEventHandler(async (event) => {
   const matchDateMap = new Map<string, string>()
 
   const calculateMatchRankAndScore = (m: typeof matches[0]) => {
-    const scores = [
+    // sanma: no north seat
+    const seats = [
       { id: m.east_id, score: m.east_score },
       { id: m.south_id, score: m.south_score },
       { id: m.west_id, score: m.west_score }
-    ].sort((a, b) => b.score - a.score)
-
-    const rank = scores.findIndex(s => s.id === accountId) + 1
-    const myScoreObj = scores.find(s => s.id === accountId)
-    return { rank, myScore: myScoreObj ? myScoreObj.score : 0 }
+    ]
+    const ranks = seatRanks(seats.map(s => s.score))
+    const mine = seats.findIndex(s => s.id === accountId)
+    return { rank: mine < 0 ? 0 : ranks[mine]!, myScore: seats[mine]?.score ?? 0 }
   }
 
   // 建立時間戳字典 (移到全域，一次性填充)
