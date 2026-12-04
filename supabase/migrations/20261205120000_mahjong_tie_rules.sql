@@ -238,19 +238,25 @@ CREATE OR REPLACE VIEW mahjong.monthly_player_ranks WITH (security_invoker=true)
           WHERE ((pts.account_id <> 1) AND (pts.games_played >= t."dnfThreshold")
             AND NOT EXISTS (SELECT 1 FROM mahjong.result_exclusions x
                              WHERE x.tournament_id = pts.tournament_bind_id AND x.account_id = pts.account_id))
+        ), tie_own AS (
+         -- Steps 2 and 5 (own games), one pass. Only regular tournaments need them; the others stay NULL = level.
+         SELECT g.tournament_bind_id,
+            g.account_id,
+            sum(g.game_rank) AS sum_rank,
+            (array_agg(g.game_rank ORDER BY g.start_time DESC, g.tag DESC, g.uuid COLLATE "C" DESC))[1] AS last_rank
+           FROM game_ranks g
+             JOIN mahjong.tournaments t ON t.id = g.tournament_bind_id AND t.format = 'regular'
+          GROUP BY g.tournament_bind_id, g.account_id
         ), tie_stats AS (
-         -- Steps 2 and 5 (own games). Only regular tournaments need them; the others stay NULL = level.
          SELECT fp.account_id,
             fp.tournament_bind_id,
             fp.total_pts,
             fp.games_played,
             fp.is_regular,
-            CASE WHEN fp.is_regular THEN (SELECT sum(g.game_rank) FROM game_ranks g
-                WHERE g.tournament_bind_id = fp.tournament_bind_id AND g.account_id = fp.account_id) END AS sum_rank,
-            CASE WHEN fp.is_regular THEN (SELECT (array_agg(g.game_rank ORDER BY g.start_time DESC, g.tag DESC, g.uuid COLLATE "C" DESC))[1]
-                FROM game_ranks g
-                WHERE g.tournament_bind_id = fp.tournament_bind_id AND g.account_id = fp.account_id) END AS last_rank
+            o.sum_rank,
+            o.last_rank
            FROM filtered_players fp
+             LEFT JOIN tie_own o ON o.tournament_bind_id = fp.tournament_bind_id AND o.account_id = fp.account_id
         ), tie_groups AS (
          -- Players level after steps 1-2. Only a group of exactly 2 gets head-to-head.
          SELECT ts.*,
@@ -258,26 +264,29 @@ CREATE OR REPLACE VIEW mahjong.monthly_player_ranks WITH (security_invoker=true)
            FROM tie_stats ts
         ), tie_pairs AS (
          SELECT tg.*,
-            CASE WHEN tg.is_regular AND tg.group_size = 2 THEN
-                (SELECT o.account_id FROM tie_groups o
-                  WHERE o.tournament_bind_id = tg.tournament_bind_id AND o.total_pts = tg.total_pts
-                    AND o.games_played = tg.games_played AND o.sum_rank = tg.sum_rank
-                    AND o.account_id <> tg.account_id)
-            END AS partner_id
+            o.account_id AS partner_id
            FROM tie_groups tg
+             LEFT JOIN tie_groups o ON tg.is_regular AND tg.group_size = 2 AND o.group_size = 2
+              AND o.tournament_bind_id = tg.tournament_bind_id AND o.total_pts = tg.total_pts
+              AND o.games_played = tg.games_played AND o.sum_rank = tg.sum_rank
+              AND o.account_id <> tg.account_id
+        ), tie_h2h AS (
+         -- Steps 3-4: the pair's shared games (same uuid), from this player's side. No row if they never shared a table.
+         SELECT p.tournament_bind_id,
+            p.account_id,
+            sum(a.game_rank) AS h2h_sum,
+            (array_agg(a.game_rank ORDER BY a.start_time DESC, a.tag DESC, a.uuid COLLATE "C" DESC))[1] AS h2h_last
+           FROM tie_pairs p
+             JOIN game_ranks a ON a.tournament_bind_id = p.tournament_bind_id AND a.account_id = p.account_id
+             JOIN game_ranks b ON b.uuid = a.uuid AND b.account_id = p.partner_id
+          WHERE p.partner_id IS NOT NULL
+          GROUP BY p.tournament_bind_id, p.account_id
         ), tie_keys AS (
-         -- Steps 3-4: the pair's shared games (same uuid), from this player's side. NULL both ways if they never shared a table.
          SELECT tp.*,
             h.h2h_sum,
             h.h2h_last
            FROM tie_pairs tp
-             LEFT JOIN LATERAL (
-               SELECT sum(a.game_rank) AS h2h_sum,
-                  (array_agg(a.game_rank ORDER BY a.start_time DESC, a.tag DESC, a.uuid COLLATE "C" DESC))[1] AS h2h_last
-                 FROM game_ranks a
-                   JOIN game_ranks b ON b.uuid = a.uuid AND b.account_id = tp.partner_id
-                WHERE a.tournament_bind_id = tp.tournament_bind_id AND a.account_id = tp.account_id
-             ) h ON tp.partner_id IS NOT NULL
+             LEFT JOIN tie_h2h h ON h.tournament_bind_id = tp.tournament_bind_id AND h.account_id = tp.account_id
         ), tournament_ranks AS (
          SELECT tk.account_id,
             tk.tournament_bind_id,
