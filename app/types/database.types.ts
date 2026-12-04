@@ -849,6 +849,26 @@ export type Database = {
           win_rate: number
         }[]
       }
+      get_tournament_yakuman: {
+        Args: { p_phase?: string; t_id: string }
+        Returns: {
+          avatar: string
+          ben: number
+          chang: number
+          game_no: number
+          han_total: number
+          is_counted: boolean
+          ju: number
+          match_id: string
+          nickname: string
+          played_on: string
+          player_id: number
+          points: number
+          won_type: string
+          yaku_ids: number[]
+          yaku_names: string[]
+        }[]
+      }
     }
     Enums: {
       relay_role:

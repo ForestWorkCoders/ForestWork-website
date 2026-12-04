@@ -103,6 +103,13 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | MJDQ-02 | Tournament with no exclusions renders as before (`#1..#3`, `DNF`) and shows no `取消` text or tooltip | mocked phases API, text counts | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
 | MJDQ-03 | axe wcag2a/2aa on the standings table with a `取消` row, light mode: no serious/critical violations (incl. colour-contrast) | AxeBuilder `include('table')` | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
 | MJDQ-04 | Same axe check in dark mode (`colorScheme: 'dark'`, `html.dark`) | AxeBuilder `include('table')` | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
+| MJYK-01 | Player Stats tab: `役滿紀錄 · Yakuman` section follows the `綜合數據 · Overall Statistics` section (DOM order); a monthly cup requests `/yakuman` with no `phase`; no writes, no console errors | mocked APIs, `compareDocumentPosition`, request URL capture | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
+| MJYK-02 | Mocked rows: id-based (starekingz 大三元, `2024-02-28 · Game 3 · 東1局`, 榮和, `+33,800`), counted (`累計役滿 (13翻)`, 自摸) and double yakuman (`字一色 + 小四喜`, `東2局 1本場`); row count 3, no empty text | mocked yakuman API, `yakuman-row` text | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
+| MJYK-03 | Empty list `[]`: `本階段無役滿 · No yakuman in this phase` shown, zero rows | mocked yakuman API, `yakuman-empty` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
+| MJYK-04 | Invitational with 2 phases: first request carries the default (final) phase `?phase=<id>`; clicking the other phase sub-tab (and back) requests that phase id | mocked phases + yakuman APIs, request URL capture, `aria-pressed` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
+| MJYK-05 | Plazma Burst 2 stats tab is unaffected: panel loads, no yakuman section, no request to the mahjong yakuman endpoint, no writes or console errors | mocked PB2 APIs and RPC, request listener | mahjong yakuman list | automated (mahjong-yakuman.spec.ts) |
+| MJYK-06 | axe wcag2a/2aa/21a/21aa (incl. colour-contrast) on `[data-testid=yakuman-section]` with mocked rows, light mode, desktop | AxeBuilder `include` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
+| MJYK-07 | Same axe check in dark mode (`colorScheme: 'dark'`, `html.dark`) | AxeBuilder `include` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
 
 ## Plazma Burst 2
 

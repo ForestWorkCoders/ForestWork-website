@@ -32,6 +32,14 @@ const { data: playstyleData, pending: playstylePending } = await useFetch(
   { query: statsQuery }
 )
 
+const { data: yakumanData, pending: yakumanPending } = await useFetch(
+  `/api/mahjong/tournaments/${props.tournamentId}/yakuman`,
+  { query: statsQuery }
+)
+
+const WINDS = ['東', '南', '西', '北']
+const yakumanRound = r => `${WINDS[r.chang]}${r.ju + 1}局${r.ben ? ` ${r.ben}本場` : ''}`
+
 // A player needs this many games to get on the podium (1 in a phase, 8 across a regular tournament)
 const PODIUM_MIN_GAMES = computed(() => (isPhased.value ? 1 : 8))
 
@@ -168,7 +176,7 @@ const playPercentStyles = [
     </div>
 
     <!-- Previous phase stays on screen, dimmed, while the next one loads -->
-    <div class="space-y-8 transition-opacity duration-200" :class="pending || playstylePending ? 'opacity-60' : ''">
+    <div class="space-y-8 transition-opacity duration-200" :class="pending || playstylePending || yakumanPending ? 'opacity-60' : ''">
 
     <!-- Early in a cup nobody has enough games yet; the podium says so instead of showing nothing -->
     <TournamentPodium :entries="podiumEntries" value-label="AVG RANK"
@@ -268,6 +276,52 @@ const playPercentStyles = [
         </UTabs>
       </div>
     </section>
+
+      <section data-testid="yakuman-section">
+        <div class="mb-6 border-b border-gray-200 dark:border-default pb-4 flex justify-between items-end">
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white tracking-wide">
+            役滿紀錄 · Yakuman
+          </h2>
+        </div>
+
+        <p
+          v-if="!yakumanData?.length"
+          data-testid="yakuman-empty"
+          class="text-center text-gray-600 dark:text-gray-300 py-8"
+        >
+          本階段無役滿 · No yakuman in this phase
+        </p>
+        <ul
+          v-else
+          class="space-y-3"
+        >
+          <li
+            v-for="r in yakumanData"
+            :key="`${r.match_id}-${r.chang}-${r.ju}-${r.ben}-${r.player_id}`"
+            data-testid="yakuman-row"
+            class="bg-white dark:bg-elevated rounded-xl border border-gray-200 dark:border-default shadow-sm p-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
+          >
+            <div class="text-sm text-gray-600 dark:text-gray-300 sm:w-56 shrink-0">
+              {{ r.played_on }} · Game {{ r.game_no }} · {{ yakumanRound(r) }}
+            </div>
+            <div class="flex items-center gap-3 sm:w-48 shrink-0">
+              <UAvatar
+                :src="r.avatar"
+                :alt="r.nickname"
+                size="sm"
+              />
+              <span class="font-bold text-sm text-gray-900 dark:text-white">{{ r.nickname }}</span>
+            </div>
+            <div class="flex-1 font-semibold text-gray-900 dark:text-white">
+              {{ r.is_counted ? `累計役滿 (${r.han_total}翻)` : r.yaku_names.join(' + ') }}
+            </div>
+            <div class="flex items-center gap-3 text-sm">
+              <span class="text-gray-700 dark:text-gray-200">{{ r.won_type === 'zimo' ? '自摸' : '榮和' }}</span>
+              <span class="font-mono font-semibold text-emerald-700 dark:text-emerald-400">+{{ r.points.toLocaleString('en-US') }}</span>
+            </div>
+          </li>
+        </ul>
+      </section>
 
     </div>
   </div>
