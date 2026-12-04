@@ -5,7 +5,8 @@
 // ignores only the rule ids listed for that page in KNOWN below; every id there maps to exactly one A11Y-F finding.
 // Remove the id from KNOWN and un-fixme the finding when the app is fixed.
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { PUBLIC_PAGES, firstTournament } from './helpers'
 
 const LANG = 'html-has-lang' // A11Y-F1, every page

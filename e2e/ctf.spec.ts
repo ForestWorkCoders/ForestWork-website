@@ -1,6 +1,7 @@
 // CTF terminal (/games/ctf), CTF Discord Activity host (/activities/ctf) and the Activity launch redirect.
 // Read-only: the terminal's `submit`, `login` and `logout` commands are never typed. Fake Discord ids (f1/i1) only.
-import { test, expect, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { get, noHScroll, stubClipboard, watchErrors, watchWrites } from './helpers'
 
 const CTF = '/games/ctf'

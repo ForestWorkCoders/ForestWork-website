@@ -1,6 +1,7 @@
 // SEO, redirects and unauthenticated API guards. HTTP only (desktop project), nothing is followed to Discord.
 // The POST probes carry no cookie and an empty body: they must be REJECTED and can never write.
-import { test, expect, type APIRequestContext } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { PUBLIC_PAGES, firstTournament, get, html, isPreview, sitemapPaths } from './helpers'
 
 const meta = (body: string, attr: 'property' | 'name', key: string) =>

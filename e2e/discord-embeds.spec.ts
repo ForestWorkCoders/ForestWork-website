@@ -1,7 +1,8 @@
 // Discord link previews (WL24). Discord's crawler never runs JavaScript, so every check reads the SERVER HTML with a
 // plain GET (request fixture, no browser): the page's own `discord:component-embed` card must be in it, parse as JSON
 // and carry the page's title. Read-only; nothing here follows a link to Discord.
-import { test, expect, type APIRequestContext } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { firstTournament, get, html } from './helpers'
 
 const DEFAULT_TITLE = '林間小鎮 · ForestWork'

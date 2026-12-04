@@ -1,5 +1,6 @@
 // Mahjong Soul: list page, tournament page tabs, sanma player stats. Read-only; tournaments are discovered, never hard-coded.
-import { test, expect, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { firstTournament, get, html, noHScroll, watchErrors } from './helpers'
 
 const LIST = '/games/mahjongsoul'
