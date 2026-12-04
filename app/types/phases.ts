@@ -22,7 +22,7 @@ export interface Column {
 }
 
 export interface Row {
-  rank: number | 'DNF'
+  rank: number | 'DNF' | '取消'
   entrant: Entrant
   stats: Record<string, number | null>
 }

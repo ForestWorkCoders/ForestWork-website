@@ -30,78 +30,19 @@ useHead({
   ]
 })
 
-// 2. Discord 官方爬虫专属组件树 (静态嵌入式)
-const discordEmbedPayload = {
-  component: {
-    type: 17, // 主容器 Container
-    accent_color: 5011302, // #4C7766 林间墨绿
-    spoiler: false,
-    components: [
-      // 1. 顶部文本区：标题 + 描述
-      {
-        type: 10, // 纯文本组件 (Text Display)
-        content: '# 林間小鎮 · ForestWork\n林間小鎮賽事歷史與社群活動中心。即時牌譜查閱、賽事積分追蹤與趣味同樂。'
-      },
-      // 2. 核心：独立通栏大横幅 (不再放在 accessory 里面挤压文字)
-      {
-        type: 12, // Media Gallery / Banner Container
-        items: [
-          {
-            media: {
-              url: SHARE_IMAGE_URL
-            },
-            description: 'ForestWork Banner',
-            spoiler: false
-          }
-        ]
-      },
-      // 3. 视觉分割线
-      {
-        type: 14, // Divider
-        spacing: 1,
-        divider: true
-      },
-      // 4. 底部保留完整交互按钮组
-      {
-        type: 1, // Action Row
-        components: [
-          {
-            type: 2, // Button
-            style: 5, // Link Button
-            label: '進入首頁',
-            emoji: { name: '🌲' },
-            url: 'https://forestwork.vercel.app/'
-          },
-          {
-            type: 2,
-            style: 5,
-            label: '日麻賽事',
-            emoji: { name: '🀄' },
-            url: 'https://forestwork.vercel.app/games/mahjongsoul'
-          },
-          {
-            type: 2,
-            style: 5,
-            label: '加入 Discord',
-            emoji: { name: '📌' },
-            url: DISCORD_SERVER_URL
-          }
-        ]
-      }
-    ]
-  }
-}
-
-useHead({
-  script: [
-    {
-      key: 'discord:component-embed',
-      id: 'discord:component-embed',
-      type: 'application/json',
-      innerHTML: JSON.stringify(discordEmbedPayload)
-    }
+// 2. Discord 官方爬虫专属组件树 (静态嵌入式); pages with their own card replace it (same key, see discordEmbed.ts)
+useDiscordEmbed(buildDiscordEmbed({
+  title: '林間小鎮 · ForestWork',
+  description: '林間小鎮賽事歷史與社群活動中心。即時牌譜查閱、賽事積分追蹤與趣味同樂。',
+  image: SHARE_IMAGE_URL,
+  imageAs: 'banner',
+  imageAlt: 'ForestWork Banner',
+  buttons: [
+    { label: '進入首頁', emoji: '🌲', url: 'https://forestwork.vercel.app/' },
+    { label: '日麻賽事', emoji: '🀄', url: 'https://forestwork.vercel.app/games/mahjongsoul' },
+    { label: '加入 Discord', emoji: '📌', url: DISCORD_SERVER_URL }
   ]
-})
+}))
 </script>
 
 <template>

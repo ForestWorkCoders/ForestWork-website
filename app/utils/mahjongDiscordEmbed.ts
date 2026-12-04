@@ -1,4 +1,5 @@
 // app/utils/mahjongDiscordEmbed.ts
+import { buildDiscordEmbed } from './discordEmbed'
 
 export interface LeaderboardEntry {
   rank: number | string
@@ -44,63 +45,14 @@ export function buildTournamentDiscordEmbed(input: TournamentEmbedInput) {
     bodyMarkdown = `賽事模式：**${input.format}**\n點擊下方按鈕直接查看即時排行榜、選手戰績與牌譜。`
   }
 
-  return {
-    component: {
-      type: 17,
-      accent_color: 5011302, // #4C7766 林间墨绿
-      spoiler: false,
-      components: [
-        {
-          type: 9, // Section 块
-          components: [
-            {
-              type: 10,
-              content: `# ${input.title}\n${bodyMarkdown}`
-            }
-          ],
-          ...(input.imageUrl
-            ? {
-                accessory: {
-                  type: 11,
-                  media: {
-                    url: input.imageUrl
-                  }
-                }
-              }
-            : {})
-        },
-        {
-          type: 14,
-          spacing: 1,
-          divider: true
-        },
-        {
-          type: 1,
-          components: [
-            {
-              type: 2,
-              style: 5,
-              label: '查看完整數據',
-              emoji: { name: '🏆' },
-              url: input.matchUrl
-            },
-            {
-              type: 2,
-              style: 5,
-              label: '日麻主頁',
-              emoji: { name: '🀄' },
-              url: 'https://forestwork.vercel.app/games/mahjongsoul'
-            },
-            {
-              type: 2,
-              style: 5,
-              label: '林間官網',
-              emoji: { name: '🌲' },
-              url: 'https://forestwork.vercel.app'
-            }
-          ]
-        }
-      ]
-    }
-  }
+  return buildDiscordEmbed({
+    title: input.title,
+    description: bodyMarkdown,
+    image: input.imageUrl,
+    buttons: [
+      { label: '查看完整數據', emoji: '🏆', url: input.matchUrl },
+      { label: '日麻主頁', emoji: '🀄', url: 'https://forestwork.vercel.app/games/mahjongsoul' },
+      { label: '林間官網', emoji: '🌲', url: 'https://forestwork.vercel.app' }
+    ]
+  })
 }

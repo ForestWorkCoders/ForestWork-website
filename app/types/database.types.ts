@@ -493,6 +493,44 @@ export type Database = {
           },
         ]
       }
+      posts: {
+        Row: {
+          content_url: string
+          created_at: string
+          id: string
+          kind: string
+          published_on: string
+          title: string
+          tournament_id: string | null
+        }
+        Insert: {
+          content_url: string
+          created_at?: string
+          id?: string
+          kind: string
+          published_on: string
+          title: string
+          tournament_id?: string | null
+        }
+        Update: {
+          content_url?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          published_on?: string
+          title?: string
+          tournament_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recent_pairings: {
         Row: {
           channel_id: string
@@ -513,6 +551,49 @@ export type Database = {
           triplets?: Json
         }
         Relationships: []
+      }
+      result_exclusions: {
+        Row: {
+          account_id: number
+          created_at: string
+          post_id: string | null
+          tournament_id: string
+        }
+        Insert: {
+          account_id: number
+          created_at?: string
+          post_id?: string | null
+          tournament_id: string
+        }
+        Update: {
+          account_id?: number
+          created_at?: string
+          post_id?: string | null
+          tournament_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "result_exclusions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["account_id"]
+          },
+          {
+            foreignKeyName: "result_exclusions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "result_exclusions_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rules: {
         Row: {

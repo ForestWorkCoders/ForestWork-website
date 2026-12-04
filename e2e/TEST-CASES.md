@@ -5,7 +5,7 @@ Every automated test title starts with its case ID (`HOME-02 ...`), so a row map
 Source is the PR slug (or `W`/`WL` number) from the PR notes, and/or the closed issue number.
 
 Projects: `desktop` (Chromium 1280x800) and `phone` (Pixel 7, touch). Rows marked "phone" run only in the phone
-project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
+project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in desktop.
 
 ## Global header, footer, fonts
 
@@ -85,6 +85,24 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | SAN-07 | Player Poal shows 1 項榮譽 achievements card | open that player | v5.11 WL5-sanma-achievements | manual (behaviour changed; old assertion dropped) |
 | SAN-08 | Chart text at least 12px; radar labels fit at 375 | canvas text | WL1-F1 | manual (canvas text is not in the DOM) |
 | SAN-09 | Focus ring is visible on opponent rows | keyboard Tab, look | #309 | manual (visual) |
+
+## Mahjong penalty notices (Result tab)
+
+Phases, posts and the markdown file are route-mocked and the page is reached by client-side navigation (see the spec header).
+`pending deploy` rows skip on forestwork.vercel.app until the build with the feature is live; remove the skip then.
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| MJP-01 | Result tab order: 排名規則說明 alert, leaderboard, penalty row, 對局紀錄 · Matches heading; row collapsed, summary `2024-05-22 · <title>` | compareDocumentPosition, `open` attribute | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
+| MJP-02 | Expanding a row shows the ruling and two game.maj-soul.com paipu links; no `<img>` renders | click summary, link and img counts | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
+| MJP-03 | No posts: no row and no empty wrapper between the leaderboard and the Matches section | sibling adjacency | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
+| MJP-04 | PB2 Result tab has no penalty row and never requests the posts API | request listener | WL23a #362 | automated (mahjong-penalties.spec.ts) |
+| MJP-05 | Posts API: `?kind=bogus` is 400; a non-UUID tournament id is 200 `[]` | GET | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
+| MJP-06 | Posts API: a valid unknown tournament UUID is 200 `[]`; a real tournament lists its notices oldest first | GET against a deploy with the service-role key | WL23a #362 | manual (needs the service-role key and the migration; not reachable from a keyless local server) |
+| MJDQ-01 | Standings with a penalty-cancelled player: rank cell `取消` (title `依懲處公告取消當月成績`), total struck through, row after the DNF row, ranked players `#1..#3` with no gap, player still in the match list | mocked phases API, computed `text-decoration-line`, row order | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
+| MJDQ-02 | Tournament with no exclusions renders as before (`#1..#3`, `DNF`) and shows no `取消` text or tooltip | mocked phases API, text counts | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
+| MJDQ-03 | axe wcag2a/2aa on the standings table with a `取消` row, light mode: no serious/critical violations (incl. colour-contrast) | AxeBuilder `include('table')` | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
+| MJDQ-04 | Same axe check in dark mode (`colorScheme: 'dark'`, `html.dark`) | AxeBuilder `include('table')` | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
 
 ## Plazma Burst 2
 
@@ -217,6 +235,23 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | TOOLS-05 | Pasting a channels URL with a fragment sends the answer id | fetch stub | W31, #183 | manual (page only enables after a real list fetch) |
 | TOOLS-06 | Owner can pull winners | real pull | W29, #181 | manual (needs owner login and the bot) |
 
+## Discord link previews
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| DC-01 | Home, CTF and a Mahjong tournament keep their own cards (title, banner or thumbnail, buttons) | GET html, parse the embed JSON | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-02 | Gartic Phone list has its own card, titled like the page | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-03 | A Gartic Phone album card names the album and links back to it | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-04 | Minecraft SMP has its own card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-05 | PB2 index has its own card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-06 | A PB2 tournament card names the tournament | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-07 | A PB2 match card names the tournament, both teams and the score | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-08 | Mahjong index has its own card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-09 | Sanma player stats card has the generic title and no player name | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-10 | Unknown ids (album, Mahjong tournament, PB2 tournament, PB2 match) keep the default card | GET html of a zero id | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-11 | Rules and how-to pages keep the default card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-12 | Pasting a link into Discord shows the card (Discord caches previews: add a `?v=` query) | paste in a test channel | WL24, #375 | manual (Discord renders the card; the crawler is not ours to call) |
+
 ## SEO
 
 | ID | Behaviour | How to check | Source | Status |
@@ -306,7 +341,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | A11Y-F5 | Icon-only links on Mahjong and PB2 list pages have names | axe link-name | axe | automated (a11y-axe.spec.ts) |
 | A11Y-F6 | Sanma opponent buttons and a skill-test link names contain their visible text | axe label-content-name-mismatch | #309 | automated (a11y-axe.spec.ts) |
 | A11Y-F7 | PB2 Teams tab images have alt text | axe image-alt | axe | automated (a11y-axe.spec.ts) |
-| A11Y-F7b | PB2 Teams tab team-tag text meets AA contrast | axe color-contrast | axe | fixme (FINDING F-11: low contrast) |
+| A11Y-F7b | PB2 Teams tab team-tag text meets AA contrast | axe color-contrast | axe | automated (a11y-axe.spec.ts) |
 | A11Y-20 | Keyboard focus ring is visible on every interactive control | Tab through pages | #309 | manual (visual) |
 | A11Y-21 | Screen-reader reading order of tournament tabs and tables | NVDA / VoiceOver | #309 | manual (assistive technology) |
 
@@ -324,7 +359,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`) run only in desktop.
 | F-08 | `/games/ctf`, sanma | inputs without labels | A11Y-F4 |
 | F-09 | `/games/mahjongsoul`, `/games/plazmaburst` | icon-only links without names | A11Y-F5 |
 | F-10 | sanma, skill-test | label-content-name-mismatch | A11Y-F6 |
-| F-11 | PB2 tournament Teams tab | team logos without alt; low contrast | A11Y-F7 |
+| F-11 | PB2 tournament Teams tab | team logos without alt; low contrast (both fixed: alt in v5.21, neutral tags 2026-12-02) | A11Y-F7, A11Y-F7b |
 
 ## How to run
 

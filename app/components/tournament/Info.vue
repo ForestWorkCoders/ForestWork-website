@@ -1,6 +1,5 @@
 <script setup>
 import { computed } from 'vue'
-import MarkdownIt from 'markdown-it'
 
 const props = defineProps({
   contentUrl: {
@@ -10,23 +9,8 @@ const props = defineProps({
   }
 })
 
-// 1. 初始化 Markdown 解析器
-const md = new MarkdownIt({
-  html: true,
-  breaks: true,
-  linkify: true,
-  typographer: true
-})
-
-// The page already has its own <h1> (the tournament title), so every
-// Markdown heading renders one level lower: # → h2, ## → h3, ### → h4.
-md.core.ruler.push('shift_headings', (state) => {
-  for (const t of state.tokens) {
-    if (t.type === 'heading_open' || t.type === 'heading_close') {
-      t.tag = `h${Math.min(Number(t.tag[1]) + 1, 6)}`
-    }
-  }
-})
+// 1. Markdown 解析器（共用，見 useMarkdown）
+const md = useMarkdown()
 
 // 2. 從 Supabase Bucket 動態抓取 Markdown 檔案內容
 const { data: markdownRaw, pending, error } = await useAsyncData(
