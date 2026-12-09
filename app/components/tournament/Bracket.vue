@@ -8,7 +8,7 @@ const props = defineProps<{ sections: Section[] }>()
 // --- 幾何常數設定 (Geometry Constants) ---
 const CARD_W = 220    // 卡片寬度
 const SIDE_H = 45     // 每個 side 的高度 (2 sides = 90)
-const LABEL_H = 24    // 標籤條高度 (只有 3 sides 以上的卡片才顯示)
+const LABEL_H = 40    // 標籤條高度，兩行 (只有 3 sides 以上的卡片才顯示)
 const GAP_X = 64      // 水平間距 (連線的長度)
 const GAP_Y = 32      // 垂直間距
 const PADDING_X = 64  // 整個樹狀圖的左右留白
@@ -88,7 +88,8 @@ const orthogonal = (x1: number, y1: number, x2: number, y2: number) => {
 
 <template>
   <div
-    class="w-full overflow-auto [&::-webkit-scrollbar]:hidden relative bg-gray-50 dark:bg-default rounded-xl border border-gray-200 dark:border-default shadow-inner">
+    tabindex="0" role="region" aria-label="賽程圖 · Bracket"
+    class="w-full overflow-auto [&::-webkit-scrollbar]:hidden relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 bg-gray-50 dark:bg-default rounded-xl border border-gray-200 dark:border-default shadow-inner">
 
     <div class="relative" :style="{ minWidth: graphData.totalWidth + 'px', minHeight: graphData.totalHeight + 'px' }">
 
@@ -107,7 +108,7 @@ const orthogonal = (x1: number, y1: number, x2: number, y2: number) => {
         class="absolute block bg-white dark:bg-elevated border border-gray-200 dark:border-default rounded-lg shadow-sm z-10 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer group"
         :style="{ left: node.x + 'px', top: node.y + 'px', width: CARD_W + 'px', height: node.h + 'px' }">
         <div v-if="showLabel(node.match)"
-          class="h-6 flex items-center justify-center text-xs text-muted border-b border-gray-100 dark:border-default truncate px-2">
+          class="h-10 flex items-center justify-center text-center text-xs leading-tight text-muted border-b border-gray-100 dark:border-default px-2">
           {{ node.match.label }}
         </div>
         <div v-for="(side, i) in node.match.sides" :key="i"

@@ -187,7 +187,7 @@ test('ladder: worked example, 4 cards chained, out flags, winner only on the las
   assert.equal(g.rounds.length, 4)
   assert.deepEqual(g.sections![0]!.rounds.map(r => r.title), ['Match 1', 'Match 2', 'Match 3', 'Match 4'])
   const cs = cards(p)
-  assert.deepEqual(cs.map((c: any) => c.label), ['Seeds 4, 5, 6 enter', 'Seed 3 enters', 'Seed 2 enters', 'Seed 1 enters'])
+  assert.deepEqual(cs.map((c: any) => c.label), ['種子 4、5、6 加入 · Seeds 4, 5, 6 enter', '種子 3 加入 · Seed 3 enters', '種子 2 加入 · Seed 2 enters', '種子 1 加入 · Seed 1 enters'])
   assert.deepEqual(cs.map((c: any) => c.next), [cs[1].id, cs[2].id, cs[3].id, undefined])
   assert.deepEqual(cs.map((c: any) => c.sides.map((s: any) => s.entrant.name)), [
     ['P204', 'P206', 'P205'], ['P203', 'P204', 'P206'], ['P203', 'P204', 'P202'], ['P203', 'P201', 'P204']
@@ -216,7 +216,7 @@ test('ladder: partly played keeps all cards, unplayed ones empty, placings only 
   const cs = cards(p)
   assert.equal(cs.length, 4)
   assert.deepEqual(cs.map((c: any) => c.sides.every((s: any) => s.entrant === null && s.score === null)), [false, false, true, true])
-  assert.deepEqual(cs.map((c: any) => c.label), ['Seeds 4, 5, 6 enter', 'Seed 3 enters', 'Seed 2 enters', 'Seed 1 enters'])
+  assert.deepEqual(cs.map((c: any) => c.label), ['種子 4、5、6 加入 · Seeds 4, 5, 6 enter', '種子 3 加入 · Seed 3 enters', '種子 2 加入 · Seed 2 enters', '種子 1 加入 · Seed 1 enters'])
   assert.equal(cs[2].id, 'ladder_m3')
   assert.equal(cs[2].sides.length, 3)
   assert.deepEqual(p!.groups[0]!.placings!.map(r => [r.rank, r.entrant.name]), [[5, 'P206'], [6, 'P205']])

@@ -40,7 +40,7 @@ function gauntlet(phaseId: string, matches: any[], M: number) {
     const cards: Match[] = ids.map((id, i) => {
         const k = i + 1
         const g = games[i]
-        const label = k === 1 ? `Seeds ${M}, ${M + 1}, ${M + 2} enter` : `Seed ${M + 1 - k} enters`
+        const label = k === 1 ? `種子 ${M}、${M + 1}、${M + 2} 加入 · Seeds ${M}, ${M + 1}, ${M + 2} enter` : `種子 ${M + 1 - k} 加入 · Seed ${M + 1 - k} enters`
         const ranks = g ? seatRanks(g.players.map((p: any) => p.score)) : []
         const ranked = g ? g.players.map((p: any, s: number) => ({ p, rank: ranks[s]! })).sort((a: any, b: any) => a.rank - b.rank) : []
         for (const { p, rank } of ranked) {
@@ -93,7 +93,7 @@ export function buildPhases(format: string, config: any, data: Record<string, Ph
                 if (!ladder) return { id: g.id, title: g.title, standings: g.leaderboard.map(row), rounds: rounds(g.matches) }
                 const { cards, placings } = gauntlet(p.id, g.matches, p.matches ?? 4)
                 const lane = cards.map((c, i) => ({ id: `match_${i + 1}`, title: c.title!, matches: [c] }))
-                return { id: g.id, title: g.title, rounds: rounds(g.matches), placings, sections: [{ id: 'ladder', title: 'Bubble ladder', rounds: lane }] }
+                return { id: g.id, title: g.title, rounds: rounds(g.matches), placings, sections: [{ id: 'ladder', title: '淘汰階梯 · Bubble ladder', rounds: lane }] }
             })
         }
     })

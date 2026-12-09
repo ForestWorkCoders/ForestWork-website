@@ -43,7 +43,7 @@ const phase = computed(() =>
       <TournamentStandings v-if="group.standings" :phase="phase" :rows="group.standings" />
       <TournamentBracket v-if="group.sections?.length" :sections="group.sections" />
       <div v-if="group.placings?.length" class="space-y-3">
-        <h4 class="text-lg font-bold text-gray-900 dark:text-white">Final placings</h4>
+        <h4 class="text-lg font-bold text-gray-900 dark:text-white">最終名次 · Final placings</h4>
         <TournamentStandings :phase="phase" :rows="group.placings" />
       </div>
       <slot name="before-matches" :phase="phase" :group="group" />

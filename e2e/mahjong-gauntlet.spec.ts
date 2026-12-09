@@ -4,12 +4,12 @@
 // Date: 2026-12-09. Dev URL: http://localhost:3000 (BASE_URL overrides). Read-only; tournament, phases, posts, stats, playstyle
 // and yakuman APIs are MOCKED with page.route, so no database is needed (dummy SUPABASE_* env is fine).
 // Worked example: M1 S4/S6/S5 (S5 out, 6th); M2 S3/S4/S6 (S6 out, 5th); M3 S2/S3/S4 (S2 out, 4th); M4 S1/S3/S4 -> S3, S1, S4.
-// Scenarios: MJGL-01 four cards in order with their labels, 3 sides each, 159px high (45*3 + 24 label);
+// Scenarios: MJGL-01 four cards in order with their labels, 3 sides each, 175px high (45*3 + 40 label);
 //            MJGL-02 the player who went out (S5, card 1) is present and muted; M4 winner S3 is not;
 //            MJGL-03 Final placings table: S3, S1, S4, S2, S6, S5 in rank order;
 //            MJGL-04 Player Stats phase sub-tabs send ?phase=ladder / ?phase=league;
 //            MJGL-05 axe colour-contrast on the ladder + placings, light and dark;
-//            MJGL-06 (fixme) full wcag2a/2aa: fails on scrollable-region-focusable in Bracket.vue (see BUG note).
+//            MJGL-06 full wcag2a/2aa on the ladder + placings (the bracket scroll region is a focusable, labelled region).
 // Preconditions: none (no login, no seed data). Navigation is client-side via the Nuxt router (page.route cannot intercept
 // requests the Nuxt server makes during SSR; see mahjong-multi-table.spec.ts).
 // Optional: WL25B_SHOTS=<dir> saves ladder.png of the result tab into that folder.
@@ -22,7 +22,7 @@ const ID = 'ce54da96-2df6-433c-a0c8-1c684041ef3e'
 const TOURNAMENT = `/games/mahjongsoul/tournaments/${ID}`
 const SHOTS = process.env.WL25B_SHOTS
 
-const LABELS = ['Seeds 4, 5, 6 enter', 'Seed 3 enters', 'Seed 2 enters', 'Seed 1 enters']
+const LABELS = ['種子 4、5、6 加入 · Seeds 4, 5, 6 enter', '種子 3 加入 · Seed 3 enters', '種子 2 加入 · Seed 2 enters', '種子 1 加入 · Seed 1 enters']
 
 const side = (name: string, seat: string, score: number, points: number, extra: object = {}) =>
   ({ entrant: { name }, score, seat, points, ...extra })
@@ -53,7 +53,7 @@ const PHASES = [
       id: 'ladder', rounds: [],
       placings: [placing(1, 'S3', 4), placing(2, 'S1', 4), placing(3, 'S4', 4), placing(4, 'S2', 3), placing(5, 'S6', 2), placing(6, 'S5', 1)],
       sections: [{
-        id: 'ladder', title: 'Bubble ladder',
+        id: 'ladder', title: '淘汰階梯 · Bubble ladder',
         rounds: MATCHES.map((m, i) => ({ id: `match_${i + 1}`, title: `Match ${i + 1}`, matches: [m] }))
       }]
     }]
@@ -125,13 +125,19 @@ test('MJGL-01 ladder shows four 3-player cards in order with their labels', asyn
     }
     expect(xs).toEqual([...xs].sort((a, b) => a - b))
   })
-  await test.step('every card has 3 sides and is 159px high (3 x 45 + 24 label)', async () => {
+  await test.step('the long first label wraps instead of being cut off', async () => {
+    const strip = page.getByText(LABELS[0], { exact: true })
+    const fits = await strip.evaluate(e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)
+    expect(fits).toBe(true)
+  })
+
+  await test.step('every card has 3 sides and is 175px high (3 x 45 + 40 label)', async () => {
     for (const l of LABELS) {
       const c = cardOf(page, l)
       await expect(c).toHaveCount(1)
       await expect(c.getByText(/^S\d$/)).toHaveCount(3)
       const h = await c.evaluate(el => el.getBoundingClientRect().height)
-      expect(h).toBe(45 * 3 + 24)
+      expect(h).toBe(45 * 3 + 40)
     }
   })
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/ladder.png`, fullPage: true })
@@ -160,7 +166,7 @@ test('MJGL-03 Final placings table lists S3, S1, S4, S2, S6, S5', async ({ page 
   await mockApis(page)
   await openResult(page)
 
-  await expect(page.getByRole('heading', { level: 4, name: 'Final placings' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 4, name: '最終名次 · Final placings' })).toBeVisible()
   await expect(page.getByRole('table')).toHaveCount(1)
   const rows = page.getByRole('table').locator('tbody tr')
   await expect(rows).toHaveCount(6)
@@ -201,9 +207,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(serious(await axe(page).withRules(['color-contrast']).analyze())).toEqual([])
     })
 
-    // BUG: Bracket.vue's scroll container (overflow-auto, class shadow-inner) holds only href-less <a> cards, so a keyboard user
-    // cannot focus it to scroll. Fix: tabindex="0" + a role/label on the container. Un-fixme when fixed.
-    test.fixme(`MJGL-06 ladder and placings pass all wcag2a/2aa rules in ${scheme} mode`, async ({ page }) => {
+    test(`MJGL-06 ladder and placings pass all wcag2a/2aa rules in ${scheme} mode`, async ({ page }) => {
       await mockApis(page)
       await openResult(page)
       await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(6)
