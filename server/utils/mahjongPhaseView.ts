@@ -1,6 +1,6 @@
 // Mahjong engine output -> the shared Phase shape (WL2f). Relative imports only so `node --test` can load this file.
 import type { Column, Phase, Round, Row } from '../../app/types/phases.ts'
-import type { PhaseData } from './mahjongPhaseEngine.ts'
+import type { GroupData, PhaseData } from './mahjongPhaseEngine.ts'
 
 const row = ({ rank, account_id, team_id, name, avatar, last_score, ...stats }: any): Row => ({
     rank,
@@ -45,7 +45,7 @@ export function buildPhases(format: string, config: any, data: Record<string, Ph
     const entrant = config.entity_type === 'team' || format === 'relay' ? 'team' : 'player'
 
     return config.phases.map((p: any): Phase => {
-        const groups = data[p.id]?.groups ?? [{ id: p.id, leaderboard: [], matches: [] }]
+        const groups: GroupData[] = data[p.id]?.groups ?? [{ id: p.id, leaderboard: [], matches: [] }]
         // 4 seats, or 3 if every table of the phase was sanma
         const seats = new Set(groups.flatMap(g => g.matches.flatMap((m: any) => m.players.map((s: any) => s.seat)))).size
 
