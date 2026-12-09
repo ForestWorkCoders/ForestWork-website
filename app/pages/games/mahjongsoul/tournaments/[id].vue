@@ -62,6 +62,7 @@ const embedPayload = computed(() => {
         if (tourney.value?.format === 'event') return '趣味活動周'
         if (tourney.value?.format === 'relay') return '隊伍接力賽'
         if (tourney.value?.format === 'invitational') return '年度邀請賽'
+        if (tourney.value?.format === 'external') return '外部賽事'
         return '常規積分賽'
     })
 

@@ -9,8 +9,8 @@ const props = defineProps({
   phases: { type: Array, default: null }
 })
 
-// Invitational and relay split their stats by phase; regular and event tournaments do not
-const isPhased = computed(() => props.format === 'invitational' || props.format === 'relay')
+// Stats split by phase whenever the tournament has more than one (invitational, relay, multi-table knockout)
+const isPhased = computed(() => (props.phases?.length ?? 0) > 1)
 const phaseList = computed(() => (isPhased.value ? props.phases ?? [] : []))
 // Unset until the reader picks a phase; same default as the result tab (the final, else the last)
 const activePhaseId = ref()
@@ -20,7 +20,8 @@ const phase = computed(() =>
   ?? phaseList.value.at(-1))
 // Filter only when there is a choice. With one phase every match is in it anyway, and the
 // 2023/2024 invitationals' single phase is the engine's made-up "MAIN", which no match is tagged with.
-const statsQuery = computed(() => (phaseList.value.length > 1 ? { phase: phase.value.id } : {}))
+// A phase's matches are tagged with its groups' ids (its tables, or the phase id itself): send them all.
+const statsQuery = computed(() => (isPhased.value ? { phase: phase.value.groups.map(g => g.id).join(',') } : {}))
 
 const { data: matchData, pending, error } = await useFetch(
   `/api/mahjong/tournaments/${props.tournamentId}/stats`,
@@ -40,10 +41,12 @@ const { data: yakumanData, pending: yakumanPending } = await useFetch(
 const WINDS = ['東', '南', '西', '北']
 const yakumanRound = r => `${WINDS[r.chang]}${r.ju + 1}局${r.ben ? ` ${r.ben}本場` : ''}`
 
-// A player needs this many games to get on the podium (1 in a phase, 8 across a regular tournament)
-const PODIUM_MIN_GAMES = computed(() => (isPhased.value ? 1 : 8))
+// A player needs this many games to get on the podium (1 in a phase or a short event, 8 across a regular tournament).
+// A single-phase invitational or relay keeps the short rule it always had.
+const shortField = computed(() => isPhased.value || props.format === 'invitational' || props.format === 'relay')
+const PODIUM_MIN_GAMES = computed(() => (shortField.value ? 1 : 8))
 
-const podiumEmptyText = computed(() => isPhased.value
+const podiumEmptyText = computed(() => shortField.value
   ? '此階段尚無對局 · No games in this phase yet'
   : `尚無選手打滿 ${PODIUM_MIN_GAMES.value} 場 · No player has ${PODIUM_MIN_GAMES.value} games yet`)
 
@@ -163,7 +166,7 @@ const playPercentStyles = [
 <template>
   <div class="px-4 md:px-6 mt-8 space-y-8 animate-fade-in pb-12">
 
-    <!-- One sub-tab per phase (invitational / relay with 2+ phases), styled like the result tab's toggle -->
+    <!-- One sub-tab per phase (2+ phases), styled like the result tab's toggle -->
     <div v-if="phaseList.length > 1" class="flex justify-center">
       <div class="inline-flex flex-wrap justify-center bg-gray-100 dark:bg-accented p-1 rounded-xl border border-gray-200 dark:border-default">
         <button v-for="p in phaseList" :key="p.id" type="button" :aria-pressed="p.id === phase.id" @click="activePhaseId = p.id"
