@@ -1,0 +1,165 @@
+// Run with: node --test tests/mahjongPhases.test.ts
+// WL25a: multi-table phases (`groups`), opt-in tie-break, per-phase columns. Local fixtures only; no database.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { processPlayerMatches } from '../server/utils/mahjongPhaseEngine.ts'
+import { buildPhases, phaseColumns } from '../server/utils/mahjongPhaseView.ts'
+import { REGULAR_TIE_CHAIN } from '../server/utils/mahjongTieBreak.ts'
+import {
+  INVITATIONAL, KOYA_CONFIG, KOYA_MATCHES, KOYA_RULE, REGULAR, SANMA, match, playerDict
+} from './fixtures/mahjongPhaseFixtures.ts'
+
+const dict = playerDict(Array.from({ length: 130 }, (_, i) => i + 1))
+const plain = (x: unknown) => JSON.parse(JSON.stringify(x))
+const names = (rows: any[]) => rows.map(r => `${r.rank}:${r.name}`)
+
+// ---------------------------------------------------------------- old vs new: nothing moves for existing tournaments
+
+// Golden file = output of the engine before WL25a (staging 8f6b65f3) on the same fixtures.
+const golden = JSON.parse(readFileSync(new URL('./fixtures/mahjongPhaseGolden.json', import.meta.url), 'utf8'))
+
+async function legacyShape(f: any, chain: any[]) {
+  const data = await processPlayerMatches(f.matches(), f.rule, f.config, dict, f.dnfThreshold, new Set(f.excluded), chain)
+  return plain(Object.fromEntries(Object.entries(data).map(([id, p]) => {
+    assert.equal(p.groups.length, 1, `${id}: a phase without groups is one group`)
+    assert.equal(p.groups[0]!.id, id)
+    assert.equal(p.groups[0]!.title, undefined)
+    return [id, { leaderboard: p.groups[0]!.leaderboard, matches: p.groups[0]!.matches }]
+  })))
+}
+
+test('regular tournament: standings and matches equal the pre-WL25a output', async () => {
+  assert.deepEqual(await legacyShape(REGULAR, REGULAR_TIE_CHAIN), golden.regular)
+})
+
+test('invitational (phases routed by group_tag, no groups): equal to the pre-WL25a output', async () => {
+  assert.deepEqual(await legacyShape(INVITATIONAL, []), golden.invitational)
+})
+
+test('sanma phase: equal to the pre-WL25a output', async () => {
+  assert.deepEqual(await legacyShape(SANMA, []), golden.sanma)
+})
+
+test('a config without tiebreak never reaches the opt-in chain (invitational keeps sorting by total only)', async () => {
+  const data = await processPlayerMatches(INVITATIONAL.matches(), INVITATIONAL.rule, INVITATIONAL.config, dict, 0, new Set(), [])
+  assert.ok(data.G!.groups[0]!.leaderboard.every((r: any) => r.tieGames === undefined))
+})
+
+// ---------------------------------------------------------------- 小屋杯 shape
+
+const koya = async (config: any = KOYA_CONFIG, chain: any[] = []) =>
+  processPlayerMatches(KOYA_MATCHES(), KOYA_RULE, config, dict, 0, new Set(), chain)
+
+test('koya: one standings table per table, 4 + 2 + 1', async () => {
+  const data = await koya()
+  assert.deepEqual(data.P1!.groups.map(g => g.id), ['A1', 'A2', 'A3', 'A4'])
+  assert.deepEqual(data.P2!.groups.map(g => g.id), ['B1', 'B2'])
+  assert.deepEqual(data.F!.groups.map(g => g.id), ['F'])
+  for (const phase of Object.values(data)) {
+    for (const g of phase.groups) assert.equal(g.leaderboard.length, 4, `${g.id} has its 4 players`)
+  }
+  // a table only holds its own players
+  assert.deepEqual(data.P1!.groups[1]!.leaderboard.map((r: any) => r.account_id).sort((a, b) => a - b), [105, 106, 107, 108])
+  assert.equal(data.P1!.groups[0]!.title, 'A1')
+})
+
+test('koya: the study\'s worked example, level on points and average rank, last game decides', async () => {
+  const a1 = (await koya()).P1!.groups[0]!.leaderboard
+  assert.deepEqual(names(a1), ['1:P102', '2:P101', '3:P103', '4:P104'])
+  const by = Object.fromEntries(a1.map((r: any) => [r.name, r]))
+  assert.equal(by.P101.total, 30)
+  assert.equal(by.P102.total, 30)
+  assert.equal(by.P103.total, 10)
+  assert.equal(by.P104.total, -70)
+  assert.deepEqual([by.P101.game_1, by.P101.game_2], [38, -8])
+  assert.deepEqual([by.P102.game_1, by.P102.game_2], [14, 16])
+})
+
+test('koya: without the tiebreak opt-in the two level players stay in table order', async () => {
+  const noTie = { ...KOYA_CONFIG, tiebreak: undefined }
+  const a1 = (await koya(noTie)).P1!.groups[0]!.leaderboard
+  assert.deepEqual(names(a1), ['1:P101', '2:P102', '3:P103', '4:P104'])
+})
+
+test('koya: the regular chain wins over the config (regular tournaments are not touched)', async () => {
+  const odd = { ...KOYA_CONFIG, tiebreak: ['last_game_rank'] }
+  const a = (await koya(odd, ['games_played'])).P1!.groups[0]!.leaderboard
+  assert.deepEqual(names(a).slice(0, 2), ['1:P101', '1:P102']) // games_played leaves them level: shared rank
+})
+
+test('koya: unknown tiebreak keys are ignored', async () => {
+  const a1 = (await koya({ ...KOYA_CONFIG, tiebreak: ['head_to_head_avg', 'nope'] })).P1!.groups[0]!.leaderboard
+  assert.deepEqual(names(a1), ['1:P101', '2:P102', '3:P103', '4:P104'])
+})
+
+test('koya: games are numbered inside the table, whatever the match tags', async () => {
+  const data = await koya()
+  const b1 = data.P2!.groups[0]!.leaderboard // tags 3 and 4
+  assert.ok(b1.every((r: any) => 'game_1' in r && 'game_2' in r && !('game_3' in r)))
+  assert.deepEqual(data.P2!.groups[0]!.matches.map(m => m.round), ['Game 2', 'Game 1'])
+  assert.equal(Object.keys(data.F!.groups[0]!.leaderboard[0]!).filter(k => k.startsWith('game_')).length, 3)
+})
+
+test('koya: a table with no matches yet is an empty table, not an error', async () => {
+  const cfg = { ...KOYA_CONFIG, phases: [{ ...KOYA_CONFIG.phases[0], groups: [{ id: 'A1' }, { id: 'A9' }] }] }
+  const g = (await koya(cfg)).P1!.groups
+  assert.equal(g[1]!.id, 'A9')
+  assert.deepEqual(g[1]!.leaderboard, [])
+})
+
+test('players level on every key share a rank (here: two tables of one group)', async () => {
+  const cfg = { entity_type: 'player', tiebreak: ['avg_rank', 'last_game_rank'], phases: [{ id: 'Z', groups: [{ id: 'Z' }] }] }
+  const ms = [
+    match(1, 'Z', [21, 22, 23, 24], [40000, 30000, 20000, 10000], 0),
+    match(1, 'Z', [25, 26, 27, 28], [40000, 30000, 20000, 10000], 1)
+  ]
+  const rows = (await processPlayerMatches(ms, KOYA_RULE, cfg, dict, 0, new Set(), [])).Z!.groups[0]!.leaderboard
+  assert.deepEqual(rows.map((r: any) => r.rank), [1, 1, 3, 3, 5, 5, 7, 7])
+})
+
+// ---------------------------------------------------------------- the Phase shape the page draws
+
+test('koya: top 2 of every table are marked (promotedRanks apply to each table\'s own ranks)', async () => {
+  const phases = buildPhases('external', KOYA_CONFIG, await koya())
+  const p1 = phases[0]!
+  assert.deepEqual(p1.promotedRanks, [1, 2])
+  assert.equal(p1.groups.length, 4)
+  for (const g of p1.groups) {
+    const marked = g.standings!.filter(r => p1.promotedRanks!.includes(r.rank as number))
+    assert.equal(marked.length, 2, `${g.id}: two through`)
+  }
+  assert.deepEqual(p1.groups[0]!.standings!.map(r => r.entrant.name).slice(0, 2), ['P102', 'P101'])
+})
+
+test('koya: columns per phase (2 games, 2 games, 3 games)', async () => {
+  const phases = buildPhases('external', KOYA_CONFIG, await koya())
+  assert.deepEqual(phases.map(p => p.columns.map(c => c.key)), [
+    ['total', 'game_1', 'game_2'], ['total', 'game_1', 'game_2'], ['total', 'game_1', 'game_2', 'game_3']
+  ])
+  assert.deepEqual(phases[2]!.columns.map(c => c.label), ['TOTAL', 'G1', 'G2', 'G3'])
+  assert.equal(phases[2]!.final, true)
+  assert.equal(phases[0]!.sides, 4)
+})
+
+test('phaseColumns: count, list, or the shared list', () => {
+  const shared = [{ key: 'game_1', label: 'G1' }, { key: 'game_2', label: 'G2' }, { key: 'game_3', label: 'G3' }]
+  assert.deepEqual(phaseColumns({}, shared).map(c => c.key), ['total', 'game_1', 'game_2', 'game_3'])
+  assert.deepEqual(phaseColumns({ columns: 1 }, shared).map(c => c.key), ['total', 'game_1'])
+  assert.deepEqual(phaseColumns({ columns: [{ key: 'game_1', label: '初' }] }, shared).map(c => c.label), ['TOTAL', '初'])
+  assert.deepEqual(phaseColumns({ columns: 0 }, shared).length, 4) // not a usable count: shared list
+  assert.equal(phaseColumns({}, shared)[1]!.signed, true)
+  assert.equal(phaseColumns({}, shared)[0]!.signed, undefined)
+})
+
+test('existing tournaments: phases keep one group, the shared columns, and no group title', async () => {
+  const data = await processPlayerMatches(INVITATIONAL.matches(), INVITATIONAL.rule, INVITATIONAL.config, dict, 0, new Set(), [])
+  const phases = buildPhases('invitational', INVITATIONAL.config, data)
+  assert.deepEqual(phases.map(p => p.groups.map(g => [g.id, g.title])), [[['G', undefined]], [['FINAL', undefined]]])
+  assert.deepEqual(phases[0]!.columns.map(c => c.key), ['total', 'game_1', 'game_2'])
+  assert.deepEqual(phases[0]!.disqualifiedRanks, [4])
+})
+
+test('an event has no phases', async () => {
+  assert.deepEqual(buildPhases('event', KOYA_CONFIG, await koya()), [])
+})

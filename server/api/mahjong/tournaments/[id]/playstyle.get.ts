@@ -6,11 +6,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Missing tournament ID' })
   }
 
-  // Optional ?phase=<id>: only that phase's matches (invitational / relay)
-  const { phase } = getQuery(event)
-  if (phase !== undefined && !(typeof phase === 'string' && /^[A-Za-z0-9_-]{1,16}$/.test(phase))) {
-    throw createError({ statusCode: 400, statusMessage: 'Invalid phase' })
-  }
+  // Optional ?phase=<group_tag>[,<group_tag>...]: only the matches of those tags (a phase's tables)
+  const phase = phaseQuery(event)
 
   const client = serverSupabaseServiceRole(event)
 

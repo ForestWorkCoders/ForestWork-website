@@ -1,0 +1,673 @@
+{
+ "regular": {
+  "MAIN": {
+   "leaderboard": [
+    {
+     "account_id": 5,
+     "name": "P5",
+     "avatar": null,
+     "total": 42,
+     "played": 3,
+     "game_1": 22,
+     "game_2": 35,
+     "game_3": -15,
+     "rank": 1
+    },
+    {
+     "account_id": 2,
+     "name": "P2",
+     "avatar": null,
+     "total": 40,
+     "played": 3,
+     "game_1": 10,
+     "game_2": 25,
+     "game_3": 5,
+     "rank": 2
+    },
+    {
+     "account_id": 7,
+     "name": "P7",
+     "avatar": null,
+     "total": -30,
+     "played": 3,
+     "game_1": 0,
+     "game_2": -10,
+     "game_3": -20,
+     "rank": 3
+    },
+    {
+     "account_id": 4,
+     "name": "P4",
+     "avatar": null,
+     "total": -40,
+     "played": 2,
+     "game_1": -30,
+     "game_2": -10,
+     "rank": 4
+    },
+    {
+     "account_id": 3,
+     "name": "P3",
+     "avatar": null,
+     "total": -45,
+     "played": 3,
+     "game_1": -10,
+     "game_2": -30,
+     "game_3": -5,
+     "rank": 5
+    },
+    {
+     "account_id": 8,
+     "name": "P8",
+     "avatar": null,
+     "total": -93,
+     "played": 3,
+     "game_1": -33,
+     "game_2": -30,
+     "game_3": -30,
+     "rank": 6
+    },
+    {
+     "account_id": 9,
+     "name": "P9",
+     "avatar": null,
+     "total": 50,
+     "played": 1,
+     "game_3": 50,
+     "rank": "DNF"
+    },
+    {
+     "account_id": 6,
+     "name": "P6",
+     "avatar": null,
+     "total": 16,
+     "played": 3,
+     "game_1": 11,
+     "game_2": 5,
+     "game_3": 0,
+     "rank": "取消"
+    }
+   ],
+   "matches": [
+    {
+     "id": "m006",
+     "round": "Game 3",
+     "time": "2026-03-15 23:10",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m006",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P9",
+       "score": 60000,
+       "pts": 50
+      },
+      {
+       "seat": "南",
+       "name": "P6",
+       "score": 20000,
+       "pts": 0
+      },
+      {
+       "seat": "西",
+       "name": "P7",
+       "score": 10000,
+       "pts": -20
+      },
+      {
+       "seat": "北",
+       "name": "P8",
+       "score": 10000,
+       "pts": -30
+      }
+     ]
+    },
+    {
+     "id": "m005",
+     "round": "Game 3",
+     "time": "2026-03-15 23:00",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m005",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P1",
+       "score": 25000,
+       "pts": 15
+      },
+      {
+       "seat": "南",
+       "name": "P2",
+       "score": 25000,
+       "pts": 5
+      },
+      {
+       "seat": "西",
+       "name": "P3",
+       "score": 25000,
+       "pts": -5
+      },
+      {
+       "seat": "北",
+       "name": "P5",
+       "score": 25000,
+       "pts": -15
+      }
+     ]
+    },
+    {
+     "id": "m004",
+     "round": "Game 2",
+     "time": "2026-03-15 21:30",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m004",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P5",
+       "score": 45000,
+       "pts": 35
+      },
+      {
+       "seat": "南",
+       "name": "P6",
+       "score": 25000,
+       "pts": 5
+      },
+      {
+       "seat": "西",
+       "name": "P7",
+       "score": 20000,
+       "pts": -10
+      },
+      {
+       "seat": "北",
+       "name": "P8",
+       "score": 10000,
+       "pts": -30
+      }
+     ]
+    },
+    {
+     "id": "m003",
+     "round": "Game 2",
+     "time": "2026-03-15 21:20",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m003",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P2",
+       "score": 35000,
+       "pts": 25
+      },
+      {
+       "seat": "南",
+       "name": "P1",
+       "score": 35000,
+       "pts": 15
+      },
+      {
+       "seat": "西",
+       "name": "P4",
+       "score": 20000,
+       "pts": -10
+      },
+      {
+       "seat": "北",
+       "name": "P3",
+       "score": 10000,
+       "pts": -30
+      }
+     ]
+    },
+    {
+     "id": "m002",
+     "round": "Game 1",
+     "time": "2026-03-15 19:50",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m002",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P5",
+       "score": 32000,
+       "pts": 22
+      },
+      {
+       "seat": "南",
+       "name": "P6",
+       "score": 31000,
+       "pts": 11
+      },
+      {
+       "seat": "西",
+       "name": "P7",
+       "score": 30000,
+       "pts": 0
+      },
+      {
+       "seat": "北",
+       "name": "P8",
+       "score": 7000,
+       "pts": -33
+      }
+     ]
+    },
+    {
+     "id": "m001",
+     "round": "Game 1",
+     "time": "2026-03-15 19:40",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m001",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P1",
+       "score": 40000,
+       "pts": 30
+      },
+      {
+       "seat": "南",
+       "name": "P2",
+       "score": 30000,
+       "pts": 10
+      },
+      {
+       "seat": "西",
+       "name": "P3",
+       "score": 20000,
+       "pts": -10
+      },
+      {
+       "seat": "北",
+       "name": "P4",
+       "score": 10000,
+       "pts": -30
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "invitational": {
+  "G": {
+   "leaderboard": [
+    {
+     "account_id": 5,
+     "name": "P5",
+     "avatar": null,
+     "total": 10,
+     "played": 2,
+     "game_1": 40,
+     "game_2": -30,
+     "rank": 1
+    },
+    {
+     "account_id": 2,
+     "name": "P2",
+     "avatar": null,
+     "total": 2,
+     "played": 2,
+     "game_1": 10,
+     "game_2": -8,
+     "rank": 2
+    },
+    {
+     "account_id": 7,
+     "name": "P7",
+     "avatar": null,
+     "total": 0,
+     "played": 2,
+     "game_1": -10,
+     "game_2": 10,
+     "rank": 3
+    },
+    {
+     "account_id": 8,
+     "name": "P8",
+     "avatar": null,
+     "total": 0,
+     "played": 2,
+     "game_1": -30,
+     "game_2": 30,
+     "rank": 4
+    },
+    {
+     "account_id": 3,
+     "name": "P3",
+     "avatar": null,
+     "total": -2,
+     "played": 2,
+     "game_1": -10,
+     "game_2": 8,
+     "rank": 5
+    },
+    {
+     "account_id": 6,
+     "name": "P6",
+     "avatar": null,
+     "total": -10,
+     "played": 2,
+     "game_1": 0,
+     "game_2": -10,
+     "rank": 6
+    },
+    {
+     "account_id": 4,
+     "name": "P4",
+     "avatar": null,
+     "total": -12,
+     "played": 2,
+     "game_1": -30,
+     "game_2": 18,
+     "rank": 7
+    }
+   ],
+   "matches": [
+    {
+     "id": "m010",
+     "round": "Game 2",
+     "time": "2026-03-15 20:35",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m010",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P5",
+       "score": 10000,
+       "pts": -30
+      },
+      {
+       "seat": "南",
+       "name": "P6",
+       "score": 20000,
+       "pts": -10
+      },
+      {
+       "seat": "西",
+       "name": "P7",
+       "score": 30000,
+       "pts": 10
+      },
+      {
+       "seat": "北",
+       "name": "P8",
+       "score": 40000,
+       "pts": 30
+      }
+     ]
+    },
+    {
+     "id": "m008",
+     "round": "Game 2",
+     "time": "2026-03-15 20:30",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m008",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P4",
+       "score": 28000,
+       "pts": 18
+      },
+      {
+       "seat": "南",
+       "name": "P3",
+       "score": 28000,
+       "pts": 8
+      },
+      {
+       "seat": "西",
+       "name": "P2",
+       "score": 22000,
+       "pts": -8
+      },
+      {
+       "seat": "北",
+       "name": "P1",
+       "score": 22000,
+       "pts": -18
+      }
+     ]
+    },
+    {
+     "id": "m009",
+     "round": "Game 1",
+     "time": "2026-03-15 19:45",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m009",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P5",
+       "score": 50000,
+       "pts": 40
+      },
+      {
+       "seat": "南",
+       "name": "P6",
+       "score": 20000,
+       "pts": 0
+      },
+      {
+       "seat": "西",
+       "name": "P7",
+       "score": 20000,
+       "pts": -10
+      },
+      {
+       "seat": "北",
+       "name": "P8",
+       "score": 10000,
+       "pts": -30
+      }
+     ]
+    },
+    {
+     "id": "m007",
+     "round": "Game 1",
+     "time": "2026-03-15 19:40",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m007",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P1",
+       "score": 40000,
+       "pts": 30
+      },
+      {
+       "seat": "南",
+       "name": "P2",
+       "score": 30000,
+       "pts": 10
+      },
+      {
+       "seat": "西",
+       "name": "P3",
+       "score": 20000,
+       "pts": -10
+      },
+      {
+       "seat": "北",
+       "name": "P4",
+       "score": 10000,
+       "pts": -30
+      }
+     ]
+    }
+   ]
+  },
+  "FINAL": {
+   "leaderboard": [
+    {
+     "account_id": 6,
+     "name": "P6",
+     "avatar": null,
+     "total": 15,
+     "played": 2,
+     "game_1": -20,
+     "game_2": 35,
+     "rank": 1
+    },
+    {
+     "account_id": 5,
+     "name": "P5",
+     "avatar": null,
+     "total": 0,
+     "played": 2,
+     "game_1": 10,
+     "game_2": -10,
+     "rank": 2
+    },
+    {
+     "account_id": 2,
+     "name": "P2",
+     "avatar": null,
+     "total": -5,
+     "played": 2,
+     "game_1": -10,
+     "game_2": 5,
+     "rank": 3
+    }
+   ],
+   "matches": [
+    {
+     "id": "m012",
+     "round": "Game 2",
+     "time": "2026-03-16 01:20",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m012",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P6",
+       "score": 45000,
+       "pts": 35
+      },
+      {
+       "seat": "南",
+       "name": "P2",
+       "score": 25000,
+       "pts": 5
+      },
+      {
+       "seat": "西",
+       "name": "P5",
+       "score": 20000,
+       "pts": -10
+      },
+      {
+       "seat": "北",
+       "name": "P1",
+       "score": 10000,
+       "pts": -30
+      }
+     ]
+    },
+    {
+     "id": "m011",
+     "round": "Game 1",
+     "time": "2026-03-16 00:40",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m011",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P1",
+       "score": 30000,
+       "pts": 20
+      },
+      {
+       "seat": "南",
+       "name": "P5",
+       "score": 30000,
+       "pts": 10
+      },
+      {
+       "seat": "西",
+       "name": "P2",
+       "score": 20000,
+       "pts": -10
+      },
+      {
+       "seat": "北",
+       "name": "P6",
+       "score": 20000,
+       "pts": -20
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "sanma": {
+  "S": {
+   "leaderboard": [
+    {
+     "account_id": 3,
+     "name": "P3",
+     "avatar": null,
+     "total": -5,
+     "played": 2,
+     "game_1": -25,
+     "game_2": 20,
+     "rank": 1
+    },
+    {
+     "account_id": 2,
+     "name": "P2",
+     "avatar": null,
+     "total": -25,
+     "played": 2,
+     "game_1": 0,
+     "game_2": -25,
+     "rank": 2
+    }
+   ],
+   "matches": [
+    {
+     "id": "m014",
+     "round": "Game 2",
+     "time": "2026-03-15 20:20",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m014",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P3",
+       "score": 40000,
+       "pts": 20
+      },
+      {
+       "seat": "南",
+       "name": "P1",
+       "score": 40000,
+       "pts": 5
+      },
+      {
+       "seat": "西",
+       "name": "P2",
+       "score": 25000,
+       "pts": -25
+      }
+     ]
+    },
+    {
+     "id": "m013",
+     "round": "Game 1",
+     "time": "2026-03-15 19:40",
+     "paipu_url": "https://game.maj-soul.com/1/?paipu=m013",
+     "players": [
+      {
+       "seat": "東",
+       "name": "P1",
+       "score": 45000,
+       "pts": 25
+      },
+      {
+       "seat": "南",
+       "name": "P2",
+       "score": 35000,
+       "pts": 0
+      },
+      {
+       "seat": "西",
+       "name": "P3",
+       "score": 25000,
+       "pts": -25
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

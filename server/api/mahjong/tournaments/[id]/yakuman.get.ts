@@ -8,11 +8,8 @@ export default defineEventHandler(async (event) => {
   // Not a UUID: nothing can match, so skip the RPC instead of a 500
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tournamentId)) return []
 
-  // Optional ?phase=<id>: only that phase's matches (invitational / relay)
-  const { phase } = getQuery(event)
-  if (phase !== undefined && !(typeof phase === 'string' && /^[A-Za-z0-9_-]{1,16}$/.test(phase))) {
-    throw createError({ statusCode: 400, statusMessage: 'Invalid phase' })
-  }
+  // Optional ?phase=<group_tag>[,<group_tag>...]: only the matches of those tags (a phase's tables)
+  const phase = phaseQuery(event)
 
   const client = serverSupabaseServiceRole(event)
 

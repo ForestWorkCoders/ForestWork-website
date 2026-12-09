@@ -2,6 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '~/types/database.types'
 import { calculateMahjongPoints } from '~~/server/utils/mahjongScoreEngine'
 import { fetchPlayerDict } from '~~/server/utils/mahjongPlayer'
+import { REGULAR_TIE_CHAIN, seatRanks } from '~~/server/utils/mahjongTieBreak'
+import { formatDate, processPlayerMatches } from '~~/server/utils/mahjongPhaseEngine'
+import type { PhaseData } from '~~/server/utils/mahjongPhaseEngine'
 
 // Mahjong tournament results: standings and matches per phase, mapped to the shared shape by /phases.
 
@@ -10,110 +13,11 @@ import { fetchPlayerDict } from '~~/server/utils/mahjongPlayer'
 // ============================================================================
 
 
-function formatDate(dateString: string) {
-    const d = new Date(dateString)
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
-
 // ============================================================================
 // 2. 策略層 (Strategy Engines) - 隔離不同賽制的計算邏輯
 // ============================================================================
 
-// 策略 A: 標準賽 & 階段賽 (Standard & Playoffs 共用引擎)
-// excluded: 被懲處取消當月成績的帳號，名次標為 '取消'
-export async function processPlayerMatches(matches: any[], ruleData: any, config: any, playerDict: Map<number, any>, dnfThreshold: number, excluded: Set<number> = new Set()) {
-    const data: Record<string, any> = {}
-
-    // 遍歷 JSON 裡的 phases (常規賽只有一個 [{id: 'MAIN'}], 階段賽有多個)
-    config.phases.forEach((phase: any) => {
-        // 如果是常規賽(MAIN)，拿所有對局；如果是階段賽，根據 group_tag 過濾
-        const phaseMatches = phase.id === 'MAIN'
-            ? matches
-            : matches.filter(m => m.group_tag === phase.id)
-
-        if (phaseMatches.length === 0) {
-            data[phase.id] = { leaderboard: [], matches: [] }
-            return
-        }
-
-        const uniqueTags = [...new Set(phaseMatches.map(m => m.tag))].sort((a, b) => a - b)
-        const statsMap = new Map()
-
-        const formattedMatches: any[] = []
-
-        phaseMatches.sort((a, b) => a.tag - b.tag).forEach(m => {
-            const gameIndex = phase.id === 'MAIN' ? m.tag : (uniqueTags.indexOf(m.tag) + 1)
-            const isSanma = m.north_id === null
-
-            const rawPlayers = [
-                { seat: '東', id: m.east_id, score: m.east_score },
-                { seat: '南', id: m.south_id, score: m.south_score },
-                { seat: '西', id: m.west_id, score: m.west_score }
-            ]
-            if (!isSanma && m.north_id) rawPlayers.push({ seat: '北', id: m.north_id, score: m.north_score })
-
-            const sortedScores = [...rawPlayers].sort((a, b) => b.score - a.score)
-            const getRank = (score: number) => sortedScores.findIndex(p => p.score === score) + 1
-
-            const matchPlayersDetails: any[] = []
-
-            rawPlayers.forEach(p => {
-                if (!p.id || p.score === null) return
-
-                const rank = getRank(p.score)
-                const pts = calculateMahjongPoints(p.score, rank, isSanma, ruleData)
-
-                const playerName = playerDict.get(p.id)?.name || `Unknown_${p.id}`
-
-                matchPlayersDetails.push({ seat: p.seat, name: playerName, score: p.score, pts: pts })
-
-                if (p.id !== 1) {
-                    if (!statsMap.has(p.id)) {
-                        statsMap.set(p.id, {
-                            account_id: p.id,
-                            name: playerName,
-                            avatar: playerDict.get(p.id)?.avatar,
-                            total: 0, played: 0, games: {}
-                        })
-                    }
-                    const pStat = statsMap.get(p.id)!
-                    pStat.total += pts
-                    pStat.played += 1
-                    pStat.games[`game_${gameIndex}`] = pts
-                }
-            })
-
-            // matchPlayersDetails.sort((a, b) => b.pts - a.pts)
-            formattedMatches.push({
-                id: m.uuid,
-                round: `Game ${gameIndex}`,
-                time: formatDate(m.end_time),
-                paipu_url: `https://game.maj-soul.com/1/?paipu=${m.uuid}`,
-                players: matchPlayersDetails
-            })
-        })
-
-        let leaderboard = Array.from(statsMap.values()).sort((a, b) => b.total - a.total)
-
-        // DNF 處理邏輯 (僅當賽事有設定 dnfThreshold 且大於 0 時生效)；取消優先於 DNF，兩者都不佔名次
-        let rankCounter = 1
-        const tier = (rank: number | string) => rank === '取消' ? 2 : rank === 'DNF' ? 1 : 0
-        leaderboard = leaderboard.map(p => {
-            const isDNF = dnfThreshold > 0 && p.played < dnfThreshold
-            const finalRank = excluded.has(p.account_id) ? '取消' : isDNF ? 'DNF' : rankCounter++
-            const result = { ...p, ...p.games, rank: finalRank, total: Number(p.total.toFixed(1)) }
-            delete result.games
-            return result
-        }).sort((a, b) => tier(a.rank) - tier(b.rank))
-
-        data[phase.id] = {
-            leaderboard,
-            matches: formattedMatches.reverse() // 新對局在最上面
-        }
-    })
-
-    return data
-}
+// 策略 A (標準賽 & 階段賽) lives in mahjongPhaseEngine.ts
 
 // 策略 B: 隊伍接力賽引擎 (Relay Engine)
 async function processTeamMatches(supabase: any, tournamentId: string, matches: any[], ruleData: any, config: any, playerDict: Map<number, any>) {
@@ -126,12 +30,12 @@ async function processTeamMatches(supabase: any, tournamentId: string, matches: 
         if (team) playerToTeamMap.set(tp.player_id, team)
     })
 
-    const data: Record<string, any> = {}
+    const data: Record<string, PhaseData> = {}
 
     config.phases.forEach((phase: any) => {
         const phaseMatches = matches.filter(m => m.group_tag === phase.id)
         if (phaseMatches.length === 0) {
-            data[phase.id] = { leaderboard: [], matches: [] }
+            data[phase.id] = { groups: [{ id: phase.id, leaderboard: [], matches: [] }] }
             return
         }
 
@@ -147,11 +51,10 @@ async function processTeamMatches(supabase: any, tournamentId: string, matches: 
             ]
             if (!isSanma && m.north_id) rawPlayers.push({ seat: '北', id: m.north_id, score: m.north_score })
 
-            const sortedScores = [...rawPlayers].sort((a, b) => b.score - a.score)
-            const getRank = (score: number) => sortedScores.findIndex(p => p.score === score) + 1
+            const ranks = seatRanks(rawPlayers.map(p => p.score))
             const matchPlayersDetails: any[] = []
 
-            rawPlayers.forEach(p => {
+            rawPlayers.forEach((p, seatIdx) => {
                 if (!p.id || p.score === null || p.id === 1) return
                 const team = playerToTeamMap.get(p.id)
                 if (!team) return
@@ -163,7 +66,7 @@ async function processTeamMatches(supabase: any, tournamentId: string, matches: 
                     })
                 }
                 const tStat = statsMap.get(team.id)!
-                const rank = getRank(p.score)
+                const rank = ranks[seatIdx]!
 
                 const dynamicRuleData = { ...ruleData, basepts: tStat.last_score }
                 const pts = calculateMahjongPoints(p.score, rank, isSanma, dynamicRuleData)
@@ -193,7 +96,7 @@ async function processTeamMatches(supabase: any, tournamentId: string, matches: 
                 return result
             })
 
-        data[phase.id] = { leaderboard, matches: formattedMatches }
+        data[phase.id] = { groups: [{ id: phase.id, leaderboard, matches: formattedMatches }] }
     })
 
     return data
@@ -287,7 +190,7 @@ export async function mahjongResults(supabase: SupabaseClient<Database>, id: str
     const playerDict = await fetchPlayerDict(supabase, accountIds)
 
     // 4. 路由到正確的計算引擎
-    let dashboardData: Record<string, any> = {}
+    let dashboardData: Record<string, PhaseData> = {}
 
     if (config.entity_type === 'team' || tourney.format === 'relay') {
         // Relay 走隊伍加總與繼承引擎
@@ -295,7 +198,7 @@ export async function mahjongResults(supabase: SupabaseClient<Database>, id: str
     } else {
         // Standard / Playoffs 走標準玩家計算引擎
         const dnfThreshold = tourney.dnfThreshold || 0
-        dashboardData = await processPlayerMatches(matches || [], ruleData, config, playerDict, dnfThreshold, excluded)
+        dashboardData = await processPlayerMatches(matches || [], ruleData, config, playerDict, dnfThreshold, excluded, tourney.format === 'regular' ? REGULAR_TIE_CHAIN : [])
     }
 
     return { format: tourney.format, config, data: dashboardData }
