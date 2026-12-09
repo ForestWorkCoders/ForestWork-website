@@ -29,7 +29,8 @@ function phase(id: string, title: string, final: boolean) {
   return {
     id, title, stage: 'league', sides: 4, entrant: 'player', final,
     columns: [{ key: 'total', label: '總分', main: true }],
-    groups: [{ id: 'g1', standings: [{ rank: 1, entrant: entrant('玩家甲'), stats: { total: 30 } }], rounds: [] }]
+    // A phase without configured tables comes back as one table with the phase's own id
+    groups: [{ id, standings: [{ rank: 1, entrant: entrant('玩家甲'), stats: { total: 30 } }], rounds: [] }]
   }
 }
 
