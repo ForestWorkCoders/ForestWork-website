@@ -7,20 +7,25 @@ const props = defineProps<{ sections: Section[] }>()
 
 // --- 幾何常數設定 (Geometry Constants) ---
 const CARD_W = 220    // 卡片寬度
-const CARD_H = 90     // 卡片高度
+const SIDE_H = 45     // 每個 side 的高度 (2 sides = 90)
+const LABEL_H = 24    // 標籤條高度 (只有 3 sides 以上的卡片才顯示)
 const GAP_X = 64      // 水平間距 (連線的長度)
 const GAP_Y = 32      // 垂直間距
 const PADDING_X = 64  // 整個樹狀圖的左右留白
 const PADDING_Y = 64  // 整個樹狀圖的上下留白
 const SECTION_GAP = 240 // 兩個 section 之間的距離，防止重疊
 
-interface Node { id: string; x: number; y: number; match: Match }
+interface Node { id: string; x: number; y: number; h: number; match: Match }
 
-// A side is dimmed only once the match has a winner and it isn't this side
+// The label strip is for FFA cards only: a 2-side card's label (W/O) is never drawn
+const showLabel = (m: Match) => !!m.label && m.sides.length > 2
+const cardH = (m: Match) => SIDE_H * m.sides.length + (showLabel(m) ? LABEL_H : 0)
+
+// A side is dimmed once the match has a winner and it isn't this side, or when it is knocked out
 const decided = (m: Match) => m.sides.some(s => s.winner)
 const sideClass = (m: Match, s: Side) =>
   s.winner ? 'font-extrabold text-gray-900 dark:text-white'
-    : !decided(m) ? 'font-bold text-gray-700 dark:text-gray-300' : 'font-semibold text-muted'
+    : s.out || decided(m) ? 'font-semibold text-muted' : 'font-bold text-gray-700 dark:text-gray-300'
 
 // --- 核心佈局引擎 (Layout Engine) ---
 const graphData = computed(() => {
@@ -39,10 +44,11 @@ const graphData = computed(() => {
       round.matches.forEach((match, row) => {
         // First column stacks; later columns sit between the matches that feed them
         const parents = col ? nodes.filter(n => n.match.next === match.id) : []
+        const h = cardH(match)
         const y = parents.length
           ? parents.reduce((sum, p) => sum + p.y, 0) / parents.length
-          : startY + row * (CARD_H + GAP_Y) * Math.pow(2, col)
-        const node = { id: match.id, x, y, match }
+          : startY + row * (h + GAP_Y) * Math.pow(2, col)
+        const node = { id: match.id, x, y, h, match }
         nodes.push(node)
         nodeMap.set(match.id, node)
         maxY = Math.max(maxY, y)
@@ -58,8 +64,8 @@ const graphData = computed(() => {
     const winner = node.match.sides.find(s => s.winner)
     edges.push({
       id: `win-${node.id}`,
-      x1: node.x + CARD_W, y1: node.y + CARD_H / 2,
-      x2: target.x, y2: target.y + CARD_H / 2,
+      x1: node.x + CARD_W, y1: node.y + node.h / 2,
+      x2: target.x, y2: target.y + target.h / 2,
       color: winner ? (winner.entrant?.colour || '#3b82f6') : '#374151'
     })
   }
@@ -67,7 +73,7 @@ const graphData = computed(() => {
 
   // 畫布總尺寸 (右側和底部同樣留白，防止手機端滾動截斷)
   const totalWidth = nodes.length ? Math.max(...nodes.map(n => n.x)) + CARD_W + PADDING_X : 800
-  const totalHeight = nodes.length ? Math.max(...nodes.map(n => n.y)) + CARD_H + PADDING_Y : 600
+  const totalHeight = nodes.length ? Math.max(...nodes.map(n => n.y + n.h)) + PADDING_Y : 600
 
   return { nodes, edges, headers, totalWidth, totalHeight }
 })
@@ -99,10 +105,14 @@ const orthogonal = (x1: number, y1: number, x2: number, y2: number) => {
 
       <NuxtLink v-for="node in graphData.nodes" :key="node.id" :to="node.match.url ?? undefined"
         class="absolute block bg-white dark:bg-elevated border border-gray-200 dark:border-default rounded-lg shadow-sm z-10 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer group"
-        :style="{ left: node.x + 'px', top: node.y + 'px', width: CARD_W + 'px', height: CARD_H + 'px' }">
+        :style="{ left: node.x + 'px', top: node.y + 'px', width: CARD_W + 'px', height: node.h + 'px' }">
+        <div v-if="showLabel(node.match)"
+          class="h-6 flex items-center justify-center text-xs text-muted border-b border-gray-100 dark:border-default truncate px-2">
+          {{ node.match.label }}
+        </div>
         <div v-for="(side, i) in node.match.sides" :key="i"
           class="flex items-center justify-between p-2.5 transition-all duration-300"
-          :class="[{ 'border-b border-gray-100 dark:border-default': i === 0 }]">
+          :class="[{ 'border-b border-gray-100 dark:border-default': i < node.match.sides.length - 1 }]">
           <div class="flex items-center gap-2">
             <div class="w-1.5 h-6 rounded-sm transition-colors"
               :style="side.winner && side.entrant?.colour ? { backgroundColor: side.entrant.colour } : {}"

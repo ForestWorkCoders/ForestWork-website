@@ -123,3 +123,26 @@ export const KOYA_MATCHES = () => {
   out.push(km(7, 'F', [2, 9, 5, 13], [40000, 30000, 20000, 10000], 520))
   return out
 }
+
+// ---------------------------------------------------------------- bubble ladder (gauntlet), 3-player tables
+// Phase 1 league seeds S1..S6 (accounts 201-206; account 1 is the engine's placeholder), then 4 ladder matches tagged 1-4 in 'ladder'.
+export const LADDER_RULE = SANMA.rule
+export const LADDER_CONFIG = {
+  entity_type: 'player',
+  phases: [
+    { id: 'league', title: 'Qualifier' },
+    { id: 'ladder', title: 'Bubble ladder', stage: 'gauntlet', matches: 4, is_final: true }
+  ]
+}
+const S = (n: number) => 200 + n
+export const LADDER_LEAGUE = () => [
+  match(1, 'league', [S(1), S(2), S(3)], [45000, 35000, 25000], 0),
+  match(1, 'league', [S(4), S(5), S(6)], [40000, 35000, 30000], 5)
+]
+// M1 S4,S5,S6 -> S5 out (6th). M2 S3,S4,S6 -> S6 out (5th). M3 S2,S3,S4 -> S2 out (4th). M4 S1,S3,S4 -> S3 champion, S1, S4.
+export const LADDER_MATCHES = (played = 4) => [
+  match(1, 'ladder', [S(4), S(5), S(6)], [41200, 27800, 36000], 100),
+  match(2, 'ladder', [S(3), S(4), S(6)], [38000, 36500, 30500], 150),
+  match(3, 'ladder', [S(2), S(3), S(4)], [29000, 40000, 36000], 200),
+  match(4, 'ladder', [S(1), S(3), S(4)], [33000, 45000, 27000], 250)
+].slice(0, played)
