@@ -2,7 +2,7 @@
 // Read-only: the terminal's `submit`, `login` and `logout` commands are never typed. Fake Discord ids (f1/i1) only.
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { get, noHScroll, stubClipboard, watchErrors, watchWrites } from './helpers'
+import { get, hydrated, noHScroll, stubClipboard, watchErrors, watchWrites } from './helpers'
 
 const CTF = '/games/ctf'
 const LAUNCH = '/?frame_id=f1&instance_id=i1&platform=desktop'
@@ -16,6 +16,7 @@ async function openTerminal(page: Page) {
   await stubClipboard(page)
   await page.goto(CTF)
   await expect(input(page)).toBeVisible()
+  await hydrated(page) // the SSR input shows at once; Enter pressed before hydration is dropped
 }
 
 test.describe('ctf terminal', () => {

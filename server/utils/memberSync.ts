@@ -1,6 +1,8 @@
 // Pure helpers for the Discord member sync (server/api/cron/sync-members.get.ts).
 // Nothing here touches the network or the database, so tests can import this file directly.
 
+import { toAvatarHash } from './discordAvatar.ts'
+
 export const MEMBERS_PAGE_SIZE = 1000
 export const MAX_RETRY_WAIT_MS = 10_000
 
@@ -15,6 +17,8 @@ export interface GuildMember {
   roles?: string[]
   /** ISO timestamp of when the member (last) joined the server */
   joined_at?: string | null
+  /** ISO timestamp of when the member started boosting the server, null/absent when not boosting */
+  premium_since?: string | null
 }
 
 export interface DiscordUserRow {
@@ -22,7 +26,8 @@ export interface DiscordUserRow {
   username: string
   global_name: string | null
   server_nick: string | null
-  avatar_url: string | null
+  /** Avatar hash, null = default avatar */
+  avatar: string | null
   in_guild: true
   synced_at: string
   /** Left out when Discord does not send it, so an existing value is kept */
@@ -38,7 +43,7 @@ export const LEFT_PASS_BUDGET_MS = 40_000
 export interface LeftUserUpdate {
   username: string
   global_name: string | null
-  avatar_url: string | null
+  avatar: string | null
   synced_at: string
 }
 
@@ -52,13 +57,6 @@ export interface LeftUserResponse {
 
 export type MemberPage = { ok: true, members: GuildMember[] } | { ok: false }
 
-/** Discord CDN URL of a user's own avatar: .gif for animated hashes, .png otherwise, null when unset. */
-export function avatarUrl(userId: string, hash?: string | null): string | null {
-  if (!hash) return null
-  const ext = hash.startsWith('a_') ? 'gif' : 'png'
-  return `https://cdn.discordapp.com/avatars/${userId}/${hash}.${ext}`
-}
-
 export function toUserRow(member: GuildMember, syncedAt: string): DiscordUserRow {
   const { user } = member
   const row: DiscordUserRow = {
@@ -66,7 +64,7 @@ export function toUserRow(member: GuildMember, syncedAt: string): DiscordUserRow
     username: String(user.username || '').trim().toLowerCase(),
     global_name: user.global_name ? String(user.global_name).trim() : null,
     server_nick: member.nick ? String(member.nick).trim() : null,
-    avatar_url: avatarUrl(String(user.id), user.avatar),
+    avatar: toAvatarHash(user.avatar),
     in_guild: true,
     synced_at: syncedAt
   }
@@ -81,7 +79,7 @@ export function toLeftUserUpdate(
   return {
     username: String(user.username || '').trim().toLowerCase(),
     global_name: user.global_name ? String(user.global_name).trim() : null,
-    avatar_url: avatarUrl(String(user.id), user.avatar),
+    avatar: toAvatarHash(user.avatar),
     synced_at: syncedAt
   }
 }
@@ -155,4 +153,99 @@ export function retryWaitMs(retryAfterSeconds: unknown): number {
   const seconds = Number(retryAfterSeconds)
   if (!Number.isFinite(seconds) || seconds < 0) return MAX_RETRY_WAIT_MS
   return Math.min(Math.ceil(seconds * 1000), MAX_RETRY_WAIT_MS)
+}
+
+export function chunk<T>(items: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size))
+}
+
+// ---- Nitro boost state (member_profiles) ----
+
+/** The boost columns of a member_profiles row. discord_id must be read as text (bigint above 2^53). */
+export interface BoostProfile {
+  discord_id: string
+  is_currently_boosting: boolean
+  premium_since: string | null
+  historical_boost_months: number
+}
+
+/** Every write has this exact shape, so a batch never mixes key sets (missing keys would be written as null). */
+export interface BoostRow extends BoostProfile { updated_at: string }
+
+export type BoostKind = 'started' | 'restarted' | 'ended'
+export interface BoostWrite { kind: BoostKind, created: boolean, row: BoostRow }
+
+export interface BoostPlan {
+  writes: BoostWrite[]
+  /** Current members without a profile row and not boosting: insert-if-missing, all columns default */
+  defaults: { discord_id: string, updated_at: string }[]
+}
+
+/**
+ * Whole calendar months from `since` to `until` (UTC), minimum 1. Unlike EXTRACT(MONTH FROM AGE()),
+ * the years are counted: 14 months is 14, not 2. An unparsable or future start still counts 1.
+ */
+export function boostMonths(since: string | null, until: Date): number {
+  const a = since ? new Date(since) : null
+  if (!a || Number.isNaN(a.getTime())) return 1
+  let months = (until.getUTCFullYear() - a.getUTCFullYear()) * 12 + until.getUTCMonth() - a.getUTCMonth()
+  const rest = (d: Date) => [d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds()]
+  const [x, y] = [rest(until), rest(a)]
+  const i = x.findIndex((v, k) => v !== y[k])
+  if (i >= 0 && x[i]! < y[i]!) months--
+  return Math.max(1, months)
+}
+
+const sameInstant = (a: string | null, b: string | null) =>
+  a === b || (a !== null && b !== null && Date.parse(a) === Date.parse(b))
+
+/**
+ * Decides every boost write of one sync run, from the members Discord returned and the stored profiles.
+ * - seen boosting, profile not boosting or missing: start
+ * - seen boosting, other premium_since than stored: the old streak ended between runs, bank it, start the new one
+ * - profile boosting, seen without premium_since: end, bank
+ * - profile boosting, member not in the list: left the server, end the same way. Only if `listComplete`.
+ * Banking happens in the same row write that flips the flag, so a rerun finds nothing to bank again.
+ */
+export function planBoostSync(
+  members: GuildMember[],
+  profiles: BoostProfile[],
+  now: Date,
+  listComplete: boolean
+): BoostPlan {
+  const stamp = now.toISOString()
+  const byId = new Map(profiles.map(p => [p.discord_id, p]))
+  const seen = new Set<string>()
+  const plan: BoostPlan = { writes: [], defaults: [] }
+  const push = (kind: BoostKind, created: boolean, row: Omit<BoostRow, 'updated_at'>) =>
+    plan.writes.push({ kind, created, row: { ...row, updated_at: stamp } })
+
+  for (const m of members) {
+    const id = String(m.user.id)
+    if (seen.has(id)) continue
+    seen.add(id)
+    const p = byId.get(id)
+    const since = m.premium_since || null
+    const banked = p?.historical_boost_months ?? 0
+
+    if (since && !p?.is_currently_boosting) {
+      push('started', !p, { discord_id: id, is_currently_boosting: true, premium_since: since, historical_boost_months: banked })
+    } else if (since && p && !sameInstant(p.premium_since, since)) {
+      // the old streak ran until the new one began, so that is where its months stop
+      const months = banked + boostMonths(p.premium_since, new Date(since))
+      push('restarted', false, { discord_id: id, is_currently_boosting: true, premium_since: since, historical_boost_months: months })
+    } else if (!since && p?.is_currently_boosting) {
+      push('ended', false, { discord_id: id, is_currently_boosting: false, premium_since: null, historical_boost_months: banked + boostMonths(p.premium_since, now) })
+    } else if (!p) {
+      plan.defaults.push({ discord_id: id, updated_at: stamp })
+    }
+  }
+
+  if (listComplete) {
+    for (const p of profiles) {
+      if (!p.is_currently_boosting || seen.has(p.discord_id)) continue
+      push('ended', false, { discord_id: p.discord_id, is_currently_boosting: false, premium_since: null, historical_boost_months: p.historical_boost_months + boostMonths(p.premium_since, now) })
+    }
+  }
+  return plan
 }

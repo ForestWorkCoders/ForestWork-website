@@ -1,5 +1,6 @@
 // server/api/activities/auth.post.ts
 import { serverSupabaseServiceRole } from '#supabase/server'
+import { discordAvatarUrl, toAvatarHash } from '../../utils/discordAvatar'
 import { sealSessionData, ACTIVITY_TICKET_TTL } from '../../utils/session'
 
 interface AuthBody {
@@ -60,11 +61,9 @@ export default defineEventHandler(async (event) => {
 
   const user = await userRes.json()
 
-  // 3. 计算标准头像 URL
-  const defaultAvatarIndex = Number((BigInt(user.id) >> BigInt(22)) % BigInt(6))
-  const avatarUrl = user.avatar
-    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`
-    : `https://cdn.discordapp.com/embed/avatars/${defaultAvatarIndex}.png`
+  // 3. The database keeps the avatar hash; the session and the response carry the CDN URL
+  const avatarHash = toAvatarHash(user.avatar)
+  const avatarUrl = discordAvatarUrl(user.id, avatarHash)
 
   const rawUsername = String(user.username || '').trim().toLowerCase()
   const rawNickname = user.global_name ? String(user.global_name).trim() : rawUsername
@@ -79,7 +78,7 @@ export default defineEventHandler(async (event) => {
         discord_id: user.id, // 保持字符串纯度防精度截断
         username: rawUsername,
         global_name: rawNickname,
-        avatar_url: avatarUrl
+        avatar: avatarHash
       }, {
         onConflict: 'discord_id'
       })
