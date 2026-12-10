@@ -51,7 +51,9 @@ const PHASES = [
 
 const STATS = [
   { player_id: 'p1', nickname: 'P1', avatar: null, play_count: 4, avg_rank: 1.5, east_count: 2, avg_rank_east: 1.5, south_count: 2, avg_rank_south: 1.5, west_count: 0, avg_rank_west: null, top_rate_pct: 50, top2_rate_pct: 75, busting_rate: 0, avg_score: 10, highest_point: 30, lowest_point: -10 },
-  { player_id: 'p2', nickname: 'P2', avatar: null, play_count: 4, avg_rank: 2.25, east_count: 2, avg_rank_east: 2, south_count: 2, avg_rank_south: 2.5, west_count: 0, avg_rank_west: null, top_rate_pct: 25, top2_rate_pct: 50, busting_rate: 0, avg_score: 5, highest_point: 20, lowest_point: -20 }
+  { player_id: 'p2', nickname: 'P2', avatar: null, play_count: 4, avg_rank: 2.25, east_count: 2, avg_rank_east: 2, south_count: 2, avg_rank_south: 2.5, west_count: 0, avg_rank_west: null, top_rate_pct: 25, top2_rate_pct: 50, busting_rate: 0, avg_score: 5, highest_point: 20, lowest_point: -20 },
+  // A player who never won a game on the plus side: highest uma is negative, lowest is too
+  { player_id: 'p3', nickname: 'P3', avatar: null, play_count: 4, avg_rank: 3.5, east_count: 2, avg_rank_east: 3.5, south_count: 2, avg_rank_south: 3.5, west_count: 0, avg_rank_west: null, top_rate_pct: 0, top2_rate_pct: 0, busting_rate: 25, avg_score: -15, highest_point: -1.1, lowest_point: -7.1 }
 ]
 const PLAYSTYLE = [
   { player_id: 'p1', nickname: 'P1', avatar: null, win_rate: 22.5, deal_in_rate: 10.1, tsumo_rate: 30, dama_rate: 20, exhaustive_draw_rate: 8, draw_tenpai_rate: 50, call_rate: 25, riichi_rate: 18, avg_turns: 10.2, avg_win_score: 6500, avg_deal_in_score: 5200, babei_rate_pct: 0, avg_baopai: 1.1, li_baopai_rate_pct: 20 }
@@ -204,6 +206,13 @@ test('MJMT-04 Player Stats: phase sub-tabs send ?phase= with the phase table ids
     await expect(page.getByRole('button', { name: '決賽', exact: true })).toHaveAttribute('aria-pressed', 'true')
     for (const k of ['stats', 'playstyle', 'yakuman'] as const) await expect.poll(() => seen[k], { message: k }).toEqual(['F'])
     await shot(page, 'wl25a-stats-final.png')
+  })
+  await test.step('uma cells: a + only on positive values, never "+-"', async () => {
+    const p1 = page.getByRole('row').filter({ hasText: 'P1' }).filter({ hasText: '+30' })
+    await expect(p1).toContainText('-10')
+    const p3 = page.getByRole('row').filter({ hasText: 'P3' }).filter({ hasText: '-1.1' })
+    await expect(p3).toContainText('-7.1')
+    await expect(page.getByText('+-', { exact: false })).toHaveCount(0)
   })
 })
 

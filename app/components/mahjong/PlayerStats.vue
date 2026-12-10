@@ -38,6 +38,10 @@ const { data: yakumanData, pending: yakumanPending } = await useFetch(
   { query: statsQuery }
 )
 
+// Uma: a sign only on positive values (a negative already has one), green above 0, red below, muted at 0
+const signed = v => (v > 0 ? `+${v}` : `${v}`)
+const umaClass = v => (v > 0 ? 'text-emerald-700 dark:text-emerald-400' : v < 0 ? 'text-red-700 dark:text-red-400' : 'text-muted')
+
 const WINDS = ['東', '南', '西', '北']
 const yakumanRound = r => `${WINDS[r.chang]}${r.ju + 1}局${r.ben ? ` ${r.ben}本場` : ''}`
 
@@ -223,17 +227,17 @@ const playPercentStyles = [
                 </span>
               </template>
 
-              <!-- 最高马点（正分高光绿） -->
+              <!-- 最高马点 -->
               <template #highest_point-cell="{ row }">
-                <span class="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
-                  {{ row.original.highest_point != null ? `+${row.original.highest_point}` : '–' }}
+                <span class="font-mono font-semibold" :class="umaClass(row.original.highest_point)">
+                  {{ row.original.highest_point != null ? signed(row.original.highest_point) : '–' }}
                 </span>
               </template>
 
-              <!-- 最低马点（负分警示红） -->
+              <!-- 最低马点 -->
               <template #lowest_point-cell="{ row }">
-                <span class="font-mono font-semibold text-red-700 dark:text-red-400">
-                  {{ row.original.lowest_point ?? '–' }}
+                <span class="font-mono font-semibold" :class="umaClass(row.original.lowest_point)">
+                  {{ row.original.lowest_point != null ? signed(row.original.lowest_point) : '–' }}
                 </span>
               </template>
             </BaseEsportsTable>
