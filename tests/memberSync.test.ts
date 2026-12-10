@@ -3,15 +3,19 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   avatarUrl,
+  boostMonths,
+  chunk,
   collectMembers,
   countChannelName,
   countRole,
   isSnowflake,
   needsRename,
+  planBoostSync,
   refreshLeftUser,
   retryWaitMs,
   toLeftUserUpdate,
   toUserRow,
+  type BoostProfile,
   type GuildMember,
   type MemberPage
 } from '../server/utils/memberSync.ts'
@@ -154,4 +158,96 @@ test('refreshLeftUser: failures never throw', async () => {
 test('isSnowflake accepts 15-25 digit strings only', () => {
   assert.equal(isSnowflake(ID), true)
   for (const v of ['123', '1'.repeat(26), '12345678901234a', '../x', null, {}]) assert.equal(isSnowflake(v), false)
+})
+
+// ---- boost sync ----
+const NOW = new Date('2026-12-10T12:00:00.000Z')
+const BIG = '1234567890123456789' // above 2^53: must stay a string
+const bm = (id: string, premium_since?: string | null): GuildMember => ({ user: { id, username: 'u' }, premium_since })
+const prof = (id: string, boosting: boolean, since: string | null, months = 0): BoostProfile =>
+  ({ discord_id: id, is_currently_boosting: boosting, premium_since: since, historical_boost_months: months })
+
+test('boostMonths: whole calendar months, years counted, minimum 1', () => {
+  assert.equal(boostMonths('2026-12-09T00:00:00Z', NOW), 1) // under a month
+  assert.equal(boostMonths('2026-11-10T12:00:00Z', NOW), 1) // exactly one
+  assert.equal(boostMonths('2026-11-10T12:00:01Z', NOW), 1) // just short of one, floor is 1
+  assert.equal(boostMonths('2026-05-10T12:00:00Z', NOW), 7)
+  assert.equal(boostMonths('2025-10-10T12:00:00Z', NOW), 14) // SQL EXTRACT(MONTH FROM AGE()) would say 2
+  assert.equal(boostMonths('2024-12-10T12:00:00Z', NOW), 24)
+  assert.equal(boostMonths('2026-05-11T00:00:00Z', NOW), 6) // day not reached yet
+  assert.equal(boostMonths('2027-01-01T00:00:00Z', NOW), 1) // future
+  assert.equal(boostMonths(null, NOW), 1)
+  assert.equal(boostMonths('garbage', NOW), 1)
+})
+
+test('planBoostSync: start for a profile that is not boosting, keeps banked months', () => {
+  const plan = planBoostSync([bm(BIG, '2026-12-01T00:00:00.000000+00:00')], [prof(BIG, false, null, 5)], NOW, true)
+  assert.deepEqual(plan.writes, [{
+    kind: 'started', created: false,
+    row: { discord_id: BIG, is_currently_boosting: true, premium_since: '2026-12-01T00:00:00.000000+00:00', historical_boost_months: 5, updated_at: NOW.toISOString() }
+  }])
+  assert.deepEqual(plan.defaults, [])
+})
+
+test('planBoostSync: a booster without a profile gets a full row from 0 months', () => {
+  const [w] = planBoostSync([bm('5', '2026-12-01T00:00:00Z')], [], NOW, true).writes
+  assert.equal(w!.kind, 'started')
+  assert.equal(w!.created, true)
+  assert.equal(w!.row.historical_boost_months, 0)
+})
+
+test('planBoostSync: same premium_since means no write, whatever the timestamp format', () => {
+  const plan = planBoostSync([bm('5', '2026-05-01T10:20:30.123456+00:00')], [prof('5', true, '2026-05-01T10:20:30.123+00:00', 3)], NOW, true)
+  assert.deepEqual(plan, { writes: [], defaults: [] })
+})
+
+test('planBoostSync: a different premium_since banks the old streak up to the new start', () => {
+  const [w] = planBoostSync([bm('5', '2026-11-01T00:00:00Z')], [prof('5', true, '2026-05-01T00:00:00Z', 2)], NOW, true).writes
+  assert.equal(w!.kind, 'restarted')
+  assert.equal(w!.row.premium_since, '2026-11-01T00:00:00Z')
+  assert.equal(w!.row.is_currently_boosting, true)
+  assert.equal(w!.row.historical_boost_months, 2 + 6) // May 1 -> Nov 1, not up to now
+})
+
+test('planBoostSync: seen without premium_since ends the streak and banks it, years included', () => {
+  const [w] = planBoostSync([bm('5', null), bm('6')], [prof('5', true, '2025-10-10T12:00:00Z', 1), prof('6', true, '2026-12-09T00:00:00Z', 0)], NOW, true).writes
+  assert.equal(w!.kind, 'ended')
+  assert.deepEqual(w!.row, { discord_id: '5', is_currently_boosting: false, premium_since: null, historical_boost_months: 1 + 14, updated_at: NOW.toISOString() })
+  assert.equal(planBoostSync([bm('6')], [prof('6', true, '2026-12-09T00:00:00Z', 0)], NOW, true).writes[0]!.row.historical_boost_months, 1)
+})
+
+test('planBoostSync: a boosting member who left is ended with the row kept, big ID intact', () => {
+  const plan = planBoostSync([bm('1')], [prof(BIG, true, '2026-06-10T12:00:00Z', 4), prof('1', false, null)], NOW, true)
+  assert.equal(plan.writes.length, 1)
+  assert.deepEqual(plan.writes[0], {
+    kind: 'ended', created: false,
+    row: { discord_id: BIG, is_currently_boosting: false, premium_since: null, historical_boost_months: 4 + 6, updated_at: NOW.toISOString() }
+  })
+})
+
+test('planBoostSync: a partial member list never ends a streak by absence', () => {
+  const profiles = [prof(BIG, true, '2026-06-10T12:00:00Z', 4)]
+  assert.deepEqual(planBoostSync([bm('1')], profiles, NOW, false).writes, [])
+  // but what the partial list did see is still handled
+  assert.equal(planBoostSync([bm(BIG, null)], profiles, NOW, false).writes[0]!.kind, 'ended')
+})
+
+test('planBoostSync: members without a profile get a default row, once; known non-boosters get nothing', () => {
+  const plan = planBoostSync([bm('1'), bm('1'), bm('2'), bm('3', null)], [prof('2', false, null)], NOW, true)
+  assert.deepEqual(plan.defaults.map(d => d.discord_id), ['1', '3'])
+  assert.deepEqual(plan.writes, [])
+})
+
+test('planBoostSync: no double banking, the plan applied once leaves nothing to do', () => {
+  const profiles = [prof('5', true, '2026-05-01T00:00:00Z', 2), prof('6', true, '2026-06-01T00:00:00Z', 0)]
+  const members = [bm('5', null)] // 6 left
+  const first = planBoostSync(members, profiles, NOW, true)
+  assert.equal(first.writes.length, 2)
+  const after = first.writes.map(w => ({ ...w.row }))
+  assert.deepEqual(planBoostSync(members, after, new Date(NOW.getTime() + 3600_000), true), { writes: [], defaults: [] })
+})
+
+test('chunk splits into pieces of at most the size', () => {
+  assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]])
+  assert.deepEqual(chunk([], 2), [])
 })

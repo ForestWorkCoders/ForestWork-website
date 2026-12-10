@@ -4,14 +4,18 @@ import {
   LEFT_PASS_BUDGET_MS,
   LEFT_USERS_MAX_PER_RUN,
   MEMBERS_PAGE_SIZE,
+  chunk,
   collectMembers,
   countChannelName,
   countRole,
   isSnowflake,
   needsRename,
+  planBoostSync,
   refreshLeftUser,
   retryWaitMs,
   toUserRow,
+  type BoostProfile,
+  type GuildMember,
   type LeftUserResponse,
   type MemberPage
 } from '../../utils/memberSync'
@@ -19,6 +23,7 @@ import {
 const DISCORD_API = 'https://discord.com/api/v10'
 const UPSERT_CHUNK = 500
 const FETCH_TIMEOUT_MS = 8000
+const PROFILES_PAGE = 1000 // PostgREST returns at most 1000 rows per request
 
 // One Discord call with a timeout. On a 429 it waits `retry_after` (capped) and tries once more.
 // Returns null when the request itself fails (network error or timeout).
@@ -108,6 +113,52 @@ async function refreshLeftMembers(supabase: SupabaseClient, botToken: string): P
   return summary
 }
 
+interface BoostSummary { started: number, ended: number, restarted: number, profilesCreated: number, failed: number }
+
+// Keeps is_currently_boosting / premium_since / historical_boost_months in step with Discord, in bulk.
+// The profile ids are read as text (bigint above 2^53 would round as a JS number).
+async function syncBoosts(supabase: SupabaseClient, members: GuildMember[], listComplete: boolean): Promise<BoostSummary> {
+  const summary: BoostSummary = { started: 0, ended: 0, restarted: 0, profilesCreated: 0, failed: 0 }
+
+  const profiles: BoostProfile[] = []
+  for (let from = 0; ; from += PROFILES_PAGE) {
+    const { data, error } = await supabase
+      .from('member_profiles')
+      .select('discord_id::text, is_currently_boosting, premium_since, historical_boost_months')
+      .order('discord_id')
+      .range(from, from + PROFILES_PAGE - 1)
+    if (error) throw new Error(error.message)
+    profiles.push(...(data as unknown as BoostProfile[]))
+    if (data.length < PROFILES_PAGE) break
+  }
+
+  const plan = planBoostSync(members, profiles, new Date(), listComplete)
+
+  for (const batch of chunk(plan.writes, UPSERT_CHUNK)) {
+    const { error } = await supabase.from('member_profiles').upsert(batch.map(w => w.row), { onConflict: 'discord_id' })
+    if (error) {
+      console.error('[Member Sync] Boost write failed:', error.message)
+      summary.failed += batch.length
+      continue
+    }
+    for (const w of batch) {
+      summary[w.kind]++
+      if (w.created) summary.profilesCreated++
+    }
+  }
+  for (const batch of chunk(plan.defaults, UPSERT_CHUNK)) {
+    const { error } = await supabase.from('member_profiles').upsert(batch, { onConflict: 'discord_id', ignoreDuplicates: true })
+    if (error) {
+      console.error('[Member Sync] Profile create failed:', error.message)
+      summary.failed += batch.length
+    } else {
+      summary.profilesCreated += batch.length
+    }
+  }
+  console.log(`[Member Sync] Boosts: ${JSON.stringify(summary)}`)
+  return summary
+}
+
 export default defineEventHandler(async (event) => {
   // Same guard as the other cron endpoints: no secret configured = nobody may run it
   const authHeader = getHeader(event, 'authorization')
@@ -159,6 +210,17 @@ export default defineEventHandler(async (event) => {
       break
     }
     upserted += chunk.length
+  }
+
+  // 2b. Boost state. Needs every member row to exist (foreign key), so only after a fully successful upsert.
+  //     A streak is ended for an absent member only when the list was read completely.
+  let boosts: BoostSummary | null = null
+  if (upserted === allRows.length) {
+    try {
+      boosts = await syncBoosts(supabase, members, listComplete)
+    } catch (err) {
+      console.error('[Member Sync] Boost sync failed:', err instanceof Error ? err.message : 'error')
+    }
   }
 
   // 3. Whoever this run did not see has left. Only conclude that from a complete list. Rows are never deleted.
@@ -214,5 +276,5 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  return { members: members.length, upserted, markedLeft, roleCount, renamed, complete, left }
+  return { members: members.length, upserted, markedLeft, roleCount, renamed, complete, boosts, left }
 })
