@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabase } from '~~/server/utils/supabase'
+import { discordAvatarUrl } from '~~/server/utils/discordAvatar'
 
 export interface MahjongPlayerProfile {
   name: string
@@ -38,7 +39,7 @@ export async function fetchPlayerDict(
   const { data: profiles } = await admin
     .schema('public')
     .from('discord_users')
-    .select('discord_id_str:discord_id::text, username, global_name, server_nick, avatar_url')
+    .select('discord_id_str:discord_id::text, username, global_name, server_nick, avatar')
     .in('discord_id', discordIdsStr as unknown as number[])
 
   // 3. 組裝為高效查詢字典
@@ -47,7 +48,8 @@ export async function fetchPlayerDict(
     const profile = profiles?.find((pr: any) => pr.discord_id_str === p.discord_id_str)
     playerDict.set(p.account_id, {
       name: p.nickname || profile?.server_nick || profile?.global_name || profile?.username || `${fallbackPrefix}_${p.account_id}`,
-      avatar: profile?.avatar_url || null
+      // A member without a custom avatar gets Discord's default one; an unknown member has no avatar
+      avatar: profile ? discordAvatarUrl(profile.discord_id_str, profile.avatar) : null
     })
   })
 

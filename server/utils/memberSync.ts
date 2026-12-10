@@ -1,6 +1,8 @@
 // Pure helpers for the Discord member sync (server/api/cron/sync-members.get.ts).
 // Nothing here touches the network or the database, so tests can import this file directly.
 
+import { toAvatarHash } from './discordAvatar.ts'
+
 export const MEMBERS_PAGE_SIZE = 1000
 export const MAX_RETRY_WAIT_MS = 10_000
 
@@ -24,7 +26,8 @@ export interface DiscordUserRow {
   username: string
   global_name: string | null
   server_nick: string | null
-  avatar_url: string | null
+  /** Avatar hash, null = default avatar */
+  avatar: string | null
   in_guild: true
   synced_at: string
   /** Left out when Discord does not send it, so an existing value is kept */
@@ -40,7 +43,7 @@ export const LEFT_PASS_BUDGET_MS = 40_000
 export interface LeftUserUpdate {
   username: string
   global_name: string | null
-  avatar_url: string | null
+  avatar: string | null
   synced_at: string
 }
 
@@ -54,13 +57,6 @@ export interface LeftUserResponse {
 
 export type MemberPage = { ok: true, members: GuildMember[] } | { ok: false }
 
-/** Discord CDN URL of a user's own avatar: .gif for animated hashes, .png otherwise, null when unset. */
-export function avatarUrl(userId: string, hash?: string | null): string | null {
-  if (!hash) return null
-  const ext = hash.startsWith('a_') ? 'gif' : 'png'
-  return `https://cdn.discordapp.com/avatars/${userId}/${hash}.${ext}`
-}
-
 export function toUserRow(member: GuildMember, syncedAt: string): DiscordUserRow {
   const { user } = member
   const row: DiscordUserRow = {
@@ -68,7 +64,7 @@ export function toUserRow(member: GuildMember, syncedAt: string): DiscordUserRow
     username: String(user.username || '').trim().toLowerCase(),
     global_name: user.global_name ? String(user.global_name).trim() : null,
     server_nick: member.nick ? String(member.nick).trim() : null,
-    avatar_url: avatarUrl(String(user.id), user.avatar),
+    avatar: toAvatarHash(user.avatar),
     in_guild: true,
     synced_at: syncedAt
   }
@@ -83,7 +79,7 @@ export function toLeftUserUpdate(
   return {
     username: String(user.username || '').trim().toLowerCase(),
     global_name: user.global_name ? String(user.global_name).trim() : null,
-    avatar_url: avatarUrl(String(user.id), user.avatar),
+    avatar: toAvatarHash(user.avatar),
     synced_at: syncedAt
   }
 }

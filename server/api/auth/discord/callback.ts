@@ -1,5 +1,6 @@
 // server/api/auth/discord/callback.get.ts
 import { createClient } from '@supabase/supabase-js'
+import { discordAvatarUrl, toAvatarHash } from '../../../utils/discordAvatar'
 import { sealSessionData, WEB_SESSION_TTL, sanitizeRedirect, SESSION_COOKIE_NAME, OAUTH_STATE_COOKIE } from '../../../utils/session'
 
 export default defineEventHandler(async (event) => {
@@ -75,12 +76,9 @@ export default defineEventHandler(async (event) => {
 
   const user = await userRes.json()
 
-  // 2. 构造 Discord 永久 CDN 头像地址 (或 default avatar)
-  const defaultAvatarIndex = Number((BigInt(user.id) >> BigInt(22)) % BigInt(6))
-
-  const avatarUrl = user.avatar
-    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`
-    : `https://cdn.discordapp.com/embed/avatars/${defaultAvatarIndex}.png`
+  // 2. The database keeps the avatar hash; the session carries the CDN URL (default avatar when there is no hash)
+  const avatarHash = toAvatarHash(user.avatar)
+  const avatarUrl = discordAvatarUrl(user.id, avatarHash)
 
   const rawUsername = String(user.username || '').trim().toLowerCase()
   const rawNickname = user.global_name ? String(user.global_name).trim() : rawUsername
@@ -95,7 +93,7 @@ export default defineEventHandler(async (event) => {
       discord_id: user.id,
       username: rawUsername, // ★ 永遠、純粹是唯一 handle（如 eaglepb2）
       global_name: rawNickname, // ★ 真正的社交暱稱獨立入庫（如 鷹の紅石指令部）
-      avatar_url: avatarUrl
+      avatar: avatarHash
     }, {
       onConflict: 'discord_id'
     })

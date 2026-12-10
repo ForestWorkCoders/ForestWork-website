@@ -2,7 +2,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  avatarUrl,
   boostMonths,
   chunk,
   collectMembers,
@@ -20,15 +19,9 @@ import {
   type MemberPage
 } from '../server/utils/memberSync.ts'
 
+const HASH = '0123456789abcdef0123456789abcdef'
 const member = (id: number, roles: string[] = []): GuildMember => ({ user: { id: String(id), username: `u${id}` }, roles })
 const page = (from: number, n: number): MemberPage => ({ ok: true, members: Array.from({ length: n }, (_, i) => member(from + i)) })
-
-test('avatarUrl: png, gif for animated hashes, null when unset', () => {
-  assert.equal(avatarUrl('1', 'abc'), 'https://cdn.discordapp.com/avatars/1/abc.png')
-  assert.equal(avatarUrl('1', 'a_abc'), 'https://cdn.discordapp.com/avatars/1/a_abc.gif')
-  assert.equal(avatarUrl('1', null), null)
-  assert.equal(avatarUrl('1', ''), null)
-})
 
 test('toUserRow maps names, keeps the ID a string and marks the member as in the guild', () => {
   const row = toUserRow(
@@ -40,12 +33,19 @@ test('toUserRow maps names, keeps the ID a string and marks the member as in the
     username: 'eagle',
     global_name: 'Eagle G',
     server_nick: 'Nick',
-    avatar_url: null,
+    avatar: null,
     in_guild: true,
     synced_at: 'T'
   })
   assert.equal(toUserRow(member(5), 'T').server_nick, null)
   assert.equal(toUserRow(member(5), 'T').global_name, null)
+})
+
+test('toUserRow stores the avatar hash as sent (animated too); a malformed hash becomes null', () => {
+  const row = (avatar: string) => toUserRow({ user: { id: '1', username: 'a', avatar }, roles: [] }, 'T').avatar
+  assert.equal(row(HASH), HASH)
+  assert.equal(row(`a_${HASH}`), `a_${HASH}`)
+  assert.equal(row('abc'), null)
 })
 
 test('toUserRow sets joined_at from the member, and leaves it out when absent', () => {
@@ -110,12 +110,12 @@ test('retryWaitMs caps the wait at 10 seconds', () => {
 })
 
 test('toLeftUserUpdate maps like toUserRow and carries only profile fields', () => {
-  const full = toLeftUserUpdate({ id: '1', username: ' Eagle ', global_name: ' Eagle G ', avatar: 'abc' }, 'T')
-  assert.deepEqual(full, { username: 'eagle', global_name: 'Eagle G', avatar_url: 'https://cdn.discordapp.com/avatars/1/abc.png', synced_at: 'T' })
-  assert.deepEqual(Object.keys(full).sort(), ['avatar_url', 'global_name', 'synced_at', 'username'])
+  const full = toLeftUserUpdate({ id: '1', username: ' Eagle ', global_name: ' Eagle G ', avatar: HASH }, 'T')
+  assert.deepEqual(full, { username: 'eagle', global_name: 'Eagle G', avatar: HASH, synced_at: 'T' })
+  assert.deepEqual(Object.keys(full).sort(), ['avatar', 'global_name', 'synced_at', 'username'])
   assert.equal(toLeftUserUpdate({ id: '1', username: 'a', global_name: '' }, 'T').global_name, null)
-  assert.equal(toLeftUserUpdate({ id: '1', username: 'a' }, 'T').avatar_url, null)
-  assert.match(toLeftUserUpdate({ id: '1', username: 'a', avatar: 'a_x' }, 'T').avatar_url!, /a_x\.gif$/)
+  assert.equal(toLeftUserUpdate({ id: '1', username: 'a' }, 'T').avatar, null)
+  assert.equal(toLeftUserUpdate({ id: '1', username: 'a', avatar: `a_${HASH}` }, 'T').avatar, `a_${HASH}`)
 })
 
 const ID = '123456789012345678'
@@ -135,7 +135,7 @@ const run = (responses: unknown[]) => {
 
 test('refreshLeftUser: 200 updated, 404 notFound', async () => {
   const u = await run([ok()]).result
-  assert.deepEqual(u, { kind: 'updated', update: { username: 'bob', global_name: null, avatar_url: null, synced_at: 'T' } })
+  assert.deepEqual(u, { kind: 'updated', update: { username: 'bob', global_name: null, avatar: null, synced_at: 'T' } })
   const n = await run([{ status: 404, body: null }]).result
   assert.deepEqual(n, { kind: 'notFound' })
 })
