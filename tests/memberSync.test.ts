@@ -6,8 +6,11 @@ import {
   collectMembers,
   countChannelName,
   countRole,
+  isSnowflake,
   needsRename,
+  refreshLeftUser,
   retryWaitMs,
+  toLeftUserUpdate,
   toUserRow,
   type GuildMember,
   type MemberPage
@@ -100,4 +103,55 @@ test('retryWaitMs caps the wait at 10 seconds', () => {
   assert.equal(retryWaitMs(60), 10_000)
   assert.equal(retryWaitMs(undefined), 10_000)
   assert.equal(retryWaitMs('nope'), 10_000)
+})
+
+test('toLeftUserUpdate maps like toUserRow and carries only profile fields', () => {
+  const full = toLeftUserUpdate({ id: '1', username: ' Eagle ', global_name: ' Eagle G ', avatar: 'abc' }, 'T')
+  assert.deepEqual(full, { username: 'eagle', global_name: 'Eagle G', avatar_url: 'https://cdn.discordapp.com/avatars/1/abc.png', synced_at: 'T' })
+  assert.deepEqual(Object.keys(full).sort(), ['avatar_url', 'global_name', 'synced_at', 'username'])
+  assert.equal(toLeftUserUpdate({ id: '1', username: 'a', global_name: '' }, 'T').global_name, null)
+  assert.equal(toLeftUserUpdate({ id: '1', username: 'a' }, 'T').avatar_url, null)
+  assert.match(toLeftUserUpdate({ id: '1', username: 'a', avatar: 'a_x' }, 'T').avatar_url!, /a_x\.gif$/)
+})
+
+const ID = '123456789012345678'
+const ok = (body: unknown = { id: ID, username: 'Bob' }) => ({ status: 200, body })
+const run = (responses: unknown[]) => {
+  const sleeps: number[] = []
+  let i = 0
+  const send = async () => {
+    const r = responses[Math.min(i++, responses.length - 1)]
+    if (r instanceof Error) throw r
+    return r as { status: number, body: unknown } | null
+  }
+  return { sleeps, result: refreshLeftUser(ID, send, 'T', async (ms) => {
+    sleeps.push(ms)
+  }) }
+}
+
+test('refreshLeftUser: 200 updated, 404 notFound', async () => {
+  const u = await run([ok()]).result
+  assert.deepEqual(u, { kind: 'updated', update: { username: 'bob', global_name: null, avatar_url: null, synced_at: 'T' } })
+  const n = await run([{ status: 404, body: null }]).result
+  assert.deepEqual(n, { kind: 'notFound' })
+})
+
+test('refreshLeftUser: a 429 is retried once after retry_after', async () => {
+  const r = run([{ status: 429, body: { retry_after: 1.2 } }, ok()])
+  assert.equal((await r.result).kind, 'updated')
+  assert.deepEqual(r.sleeps, [retryWaitMs(1.2)])
+  const twice = run([{ status: 429, body: null, retryAfter: '2' }])
+  assert.equal((await twice.result).kind, 'failed')
+  assert.deepEqual(twice.sleeps, [2000])
+})
+
+test('refreshLeftUser: failures never throw', async () => {
+  for (const r of [{ status: 500, body: null }, null, new Error('x'), ok({ id: '999999999999999999' }), ok('text'), ok(null)]) {
+    assert.deepEqual(await run([r]).result, { kind: 'failed' })
+  }
+})
+
+test('isSnowflake accepts 15-25 digit strings only', () => {
+  assert.equal(isSnowflake(ID), true)
+  for (const v of ['123', '1'.repeat(26), '12345678901234a', '../x', null, {}]) assert.equal(isSnowflake(v), false)
 })
