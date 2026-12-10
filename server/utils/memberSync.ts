@@ -29,6 +29,27 @@ export interface DiscordUserRow {
   joined_at?: string
 }
 
+// vercel.json/nuxt.config set no maxDuration, so the function time limit is unknown:
+// the cap and the time budget keep the left-members pass bounded.
+export const LEFT_USERS_MAX_PER_RUN = 200
+export const LEFT_PASS_BUDGET_MS = 40_000
+
+/** Profile fields only: a user who left keeps server_nick, joined_at and in_guild as they are. */
+export interface LeftUserUpdate {
+  username: string
+  global_name: string | null
+  avatar_url: string | null
+  synced_at: string
+}
+
+export type LeftUserResult = { kind: 'updated', update: LeftUserUpdate } | { kind: 'notFound' } | { kind: 'failed' }
+
+export interface LeftUserResponse {
+  status: number
+  body: unknown
+  retryAfter?: unknown
+}
+
 export type MemberPage = { ok: true, members: GuildMember[] } | { ok: false }
 
 /** Discord CDN URL of a user's own avatar: .gif for animated hashes, .png otherwise, null when unset. */
@@ -51,6 +72,47 @@ export function toUserRow(member: GuildMember, syncedAt: string): DiscordUserRow
   }
   if (member.joined_at) row.joined_at = member.joined_at
   return row
+}
+
+export function toLeftUserUpdate(
+  user: { id: string, username?: string | null, global_name?: string | null, avatar?: string | null },
+  syncedAt: string
+): LeftUserUpdate {
+  return {
+    username: String(user.username || '').trim().toLowerCase(),
+    global_name: user.global_name ? String(user.global_name).trim() : null,
+    avatar_url: avatarUrl(String(user.id), user.avatar),
+    synced_at: syncedAt
+  }
+}
+
+/** Only valid IDs may be put into a Discord URL. */
+export function isSnowflake(id: unknown): id is string {
+  return typeof id === 'string' && /^\d{15,25}$/.test(id)
+}
+
+/** Looks one departed user up by ID. A 429 is retried once. Never throws. */
+export async function refreshLeftUser(
+  id: string,
+  send: (id: string) => Promise<LeftUserResponse | null>,
+  syncedAt: string,
+  sleep: (ms: number) => Promise<void>
+): Promise<LeftUserResult> {
+  try {
+    let res = await send(id)
+    if (res?.status === 429) {
+      const body = res.body as { retry_after?: unknown } | null
+      await sleep(retryWaitMs(body?.retry_after ?? res.retryAfter))
+      res = await send(id)
+    }
+    if (!res) return { kind: 'failed' }
+    if (res.status === 404) return { kind: 'notFound' }
+    const user = res.body as { id?: unknown } | null
+    if (res.status !== 200 || !user || typeof user !== 'object' || user.id !== id) return { kind: 'failed' }
+    return { kind: 'updated', update: toLeftUserUpdate(user as { id: string }, syncedAt) }
+  } catch {
+    return { kind: 'failed' }
+  }
 }
 
 /**
