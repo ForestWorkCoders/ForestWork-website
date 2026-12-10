@@ -1306,7 +1306,7 @@ export type Database = {
     Tables: {
       discord_users: {
         Row: {
-          avatar_url: string | null
+          avatar: string | null
           created_at: string
           discord_id: number
           global_name: string | null
@@ -1317,8 +1317,8 @@ export type Database = {
           username: string
         }
         Insert: {
-          avatar_url?: string | null
-          created_at?: string
+          avatar?: string | null
+          created_at?: never
           discord_id: number
           global_name?: string | null
           in_guild?: boolean
@@ -1328,8 +1328,8 @@ export type Database = {
           username: string
         }
         Update: {
-          avatar_url?: string | null
-          created_at?: string
+          avatar?: string | null
+          created_at?: never
           discord_id?: number
           global_name?: string | null
           in_guild?: boolean
@@ -1377,13 +1377,6 @@ export type Database = {
             columns: ["discord_id"]
             isOneToOne: false
             referencedRelation: "discord_users"
-            referencedColumns: ["discord_id"]
-          },
-          {
-            foreignKeyName: "member_key_redemptions_discord_id_fkey"
-            columns: ["discord_id"]
-            isOneToOne: false
-            referencedRelation: "participant_data"
             referencedColumns: ["discord_id"]
           },
           {
@@ -1453,13 +1446,6 @@ export type Database = {
             foreignKeyName: "member_profiles_discord_id_fkey"
             columns: ["discord_id"]
             isOneToOne: true
-            referencedRelation: "participant_data"
-            referencedColumns: ["discord_id"]
-          },
-          {
-            foreignKeyName: "member_profiles_discord_id_fkey"
-            columns: ["discord_id"]
-            isOneToOne: true
             referencedRelation: "v_member_boost_summary"
             referencedColumns: ["discord_id"]
           },
@@ -1467,33 +1453,6 @@ export type Database = {
       }
     }
     Views: {
-      participant_data: {
-        Row: {
-          created_at: string | null
-          discord_id: number | null
-          discord_nickname: string | null
-          discord_username: string | null
-          joined_at: string | null
-          profile_img: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          discord_id?: number | null
-          discord_nickname?: string | null
-          discord_username?: string | null
-          joined_at?: string | null
-          profile_img?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          discord_id?: number | null
-          discord_nickname?: string | null
-          discord_username?: string | null
-          joined_at?: string | null
-          profile_img?: string | null
-        }
-        Relationships: []
-      }
       v_member_boost_summary: {
         Row: {
           current_streak_months: number | null
@@ -1512,6 +1471,10 @@ export type Database = {
       }
     }
     Functions: {
+      discord_avatar_url: {
+        Args: { p_avatar: string; p_discord_id: number }
+        Returns: string
+      }
       get_level_from_xp: { Args: { p_xp: number }; Returns: number }
       increment_user_xp: {
         Args: { p_discord_id: string; p_xp_delta: number }
