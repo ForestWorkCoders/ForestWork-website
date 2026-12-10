@@ -1,13 +1,18 @@
 // server/api/cron/sync-members.get.ts
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import {
+  LEFT_PASS_BUDGET_MS,
+  LEFT_USERS_MAX_PER_RUN,
   MEMBERS_PAGE_SIZE,
   collectMembers,
   countChannelName,
   countRole,
+  isSnowflake,
   needsRename,
+  refreshLeftUser,
   retryWaitMs,
   toUserRow,
+  type LeftUserResponse,
   type MemberPage
 } from '../../utils/memberSync'
 
@@ -37,6 +42,70 @@ async function discordRequest(url: string, botToken: string, init: RequestInit =
     console.error('[Member Sync] Discord request failed:', err instanceof Error ? err.name : 'error')
     return null
   }
+}
+
+interface LeftPassSummary { checked: number, updated: number, notFound: number, failed: number, skipped: number }
+
+const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
+
+// GET /users/{id} for one departed user. null when the request itself fails.
+async function fetchDiscordUser(id: string, botToken: string): Promise<LeftUserResponse | null> {
+  try {
+    const res = await fetch(`${DISCORD_API}/users/${id}`, {
+      headers: { Authorization: `Bot ${botToken}` },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+    })
+    return { status: res.status, body: await res.json().catch(() => null), retryAfter: res.headers.get('retry-after') }
+  } catch {
+    return null
+  }
+}
+
+// Refreshes name and avatar of rows with in_guild=false. Never-synced rows go first so the cap rotates fairly.
+async function refreshLeftMembers(supabase: SupabaseClient, botToken: string): Promise<LeftPassSummary> {
+  const summary: LeftPassSummary = { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
+  const { data, error } = await supabase
+    .from('discord_users')
+    .select('discord_id')
+    .eq('in_guild', false)
+    .order('synced_at', { ascending: true, nullsFirst: true })
+    .limit(LEFT_USERS_MAX_PER_RUN)
+  if (error) {
+    console.error('[Member Sync] Left list failed:', error.message)
+    return summary
+  }
+
+  const syncedAt = new Date().toISOString()
+  const start = Date.now()
+  const ids = (data ?? []).map(r => r.discord_id as unknown)
+  for (const [i, id] of ids.entries()) {
+    if (Date.now() - start > LEFT_PASS_BUDGET_MS) {
+      summary.skipped = ids.length - i
+      break
+    }
+    if (!isSnowflake(id)) {
+      summary.failed++
+      continue
+    }
+    summary.checked++
+    const result = await refreshLeftUser(id, uid => fetchDiscordUser(uid, botToken), syncedAt, sleep)
+    if (result.kind === 'notFound') summary.notFound++
+    else if (result.kind === 'failed') summary.failed++
+    else {
+      // in_guild guard: someone who just rejoined must not be touched
+      const { error: updateError } = await supabase
+        .from('discord_users').update(result.update).eq('discord_id', id).eq('in_guild', false)
+      if (updateError) {
+        console.error('[Member Sync] Left update failed:', updateError.message)
+        summary.failed++
+      } else {
+        summary.updated++
+      }
+    }
+    await sleep(50)
+  }
+  console.log(`[Member Sync] Left pass: ${JSON.stringify(summary)}`)
+  return summary
 }
 
 export default defineEventHandler(async (event) => {
@@ -134,5 +203,16 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  return { members: members.length, upserted, markedLeft, roleCount, renamed, complete }
+  // 5. Optional (?left=1): refresh members who left, by user ID. Last, so it never delays the steps above.
+  let left: LeftPassSummary | null = null
+  if (getQuery(event).left === '1') {
+    try {
+      left = await refreshLeftMembers(supabase, botToken)
+    } catch {
+      console.error('[Member Sync] Left pass crashed')
+      left = { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
+    }
+  }
+
+  return { members: members.length, upserted, markedLeft, roleCount, renamed, complete, left }
 })

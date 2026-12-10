@@ -2,6 +2,9 @@
 # workflow calls the endpoints on a schedule instead. It holds no logic and no database or bot
 # secrets: those stay on Vercel; this job only sends the shared bearer secret.
 #
+# Once a day (the 03:xx UTC member-sync run) or on a manual run with "left_members", the member
+# sync also gets ?left=1 and refreshes members who left the server.
+#
 # Setup: a GitHub environment named "production" with secrets CRON_SECRET and CRON_BASE_URL
 # (the site origin, no trailing slash), restricted to the main branch.
 name: Cron
@@ -17,6 +20,10 @@ on:
         type: choice
         options: [sync-members, sync-curse, both]
         default: sync-members
+      left_members:
+        description: Also refresh members who left
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,8 +57,14 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           CRON_BASE_URL: ${{ secrets.CRON_BASE_URL }}
+          EVENT_NAME: ${{ github.event_name }}
+          LEFT_MEMBERS: ${{ inputs.left_members }}
         run: |
+          query=""
+          if { [ "${EVENT_NAME}" = "schedule" ] && [ "$(date -u +%H)" = "03" ]; } || [ "${LEFT_MEMBERS}" = "true" ]; then
+            query="?left=1"
+          fi
           curl --silent --show-error --fail-with-body --max-time 320 \
             --header "Authorization: Bearer ${CRON_SECRET}" \
-            "${CRON_BASE_URL}/api/cron/sync-members"
+            "${CRON_BASE_URL}/api/cron/sync-members${query}"
           echo
