@@ -135,7 +135,11 @@ test.describe('header + footer', () => {
     const open = page.getByRole('button', { name: '開啟選單' })
     await expect(open).toHaveAttribute('aria-expanded', 'false')
     await open.click()
-    const close = page.getByRole('button', { name: '關閉選單' })
+    // The open menu is a modal dialog with its own copy of the toggle; the header's copy is covered and aria-hidden.
+    // Resolve the button only once the dialog is up, or the click can bind to the covered one and retry forever.
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    const close = dialog.getByRole('button', { name: '關閉選單' })
     await expect(close).toHaveAttribute('aria-expanded', 'true')
     await close.click()
     await expect(page.getByRole('button', { name: '開啟選單' })).toHaveAttribute('aria-expanded', 'false')

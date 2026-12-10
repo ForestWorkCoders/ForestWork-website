@@ -16,6 +16,11 @@ export async function stubClipboard(page: Page) {
   })
 }
 
+/** Waits until Nuxt has hydrated the page. SSR HTML is visible and fillable before then, but its event handlers are not attached yet, so a keypress or click made earlier is silently lost. */
+export async function hydrated(page: Page) {
+  await page.waitForFunction(() => (window as any).useNuxtApp?.().isHydrating === false)
+}
+
 /** Collects uncaught errors and console errors (analytics noise skipped). */
 export function watchErrors(page: Page) {
   const errors: string[] = []
@@ -49,10 +54,10 @@ export async function noHScroll(page: Page) {
 }
 
 type GetOpts = Parameters<APIRequestContext['get']>[1]
-/** GET that retries only on socket-level errors (connect timeouts); HTTP statuses are never retried. */
+/** GET that retries only on socket-level errors (connect timeouts, a request that hangs past 12 s); HTTP statuses are never retried. */
 export async function get(request: APIRequestContext, path: string, opts?: GetOpts) {
   for (let i = 0; ; i++) {
-    try { return await request.get(path, opts) } catch (e) { if (i >= 2) throw e }
+    try { return await request.get(path, { timeout: 12_000, ...opts }) } catch (e) { if (i >= 2) throw e }
   }
 }
 
