@@ -7,7 +7,7 @@ import { processPlayerMatches } from '../server/utils/mahjongPhaseEngine.ts'
 import { buildPhases, phaseColumns } from '../server/utils/mahjongPhaseView.ts'
 import { REGULAR_TIE_CHAIN } from '../server/utils/mahjongTieBreak.ts'
 import {
-  INVITATIONAL, KOYA_CONFIG, KOYA_MATCHES, KOYA_RULE, REGULAR, SANMA, match, playerDict
+  INVITATIONAL, KOYA_CONFIG, KOYA_MATCHES, KOYA_RULE, LADDER_CONFIG, LADDER_LEAGUE, LADDER_MATCHES, LADDER_RULE, REGULAR, SANMA, match, playerDict
 } from './fixtures/mahjongPhaseFixtures.ts'
 
 const dict = playerDict(Array.from({ length: 130 }, (_, i) => i + 1))
@@ -162,4 +162,62 @@ test('existing tournaments: phases keep one group, the shared columns, and no gr
 
 test('an event has no phases', async () => {
   assert.deepEqual(buildPhases('event', KOYA_CONFIG, await koya()), [])
+})
+
+// ---------------------------------------------------------------- bubble ladder (gauntlet)
+
+const S = (n: number) => 200 + n
+const ladderDict = playerDict([201, 202, 203, 204, 205, 206])
+const ladder = async (ms: any[]) => {
+  const all = [...LADDER_LEAGUE(), ...ms]
+  const data = await processPlayerMatches(all, LADDER_RULE, LADDER_CONFIG, ladderDict, 0, new Set(), [])
+  return buildPhases('external', LADDER_CONFIG, data)
+}
+const cards = (p: any) => p.groups[0].sections[0].rounds.map((r: any) => r.matches[0])
+
+test('ladder: worked example, 4 cards chained, out flags, winner only on the last, final placings 1-6', async () => {
+  const [league, p] = await ladder(LADDER_MATCHES())
+  assert.equal(league!.stage, 'league')
+  assert.equal(p!.stage, 'gauntlet')
+  assert.equal(p!.sides, 3)
+  assert.deepEqual(p!.columns, [{ key: 'out', label: 'MATCH', main: true }])
+  const g = p!.groups[0]!
+  assert.equal(g.id, 'ladder')
+  assert.equal(g.standings, undefined)
+  assert.equal(g.rounds.length, 4)
+  assert.deepEqual(g.sections![0]!.rounds.map(r => r.title), ['Match 1', 'Match 2', 'Match 3', 'Match 4'])
+  const cs = cards(p)
+  assert.deepEqual(cs.map((c: any) => c.label), ['種子 4、5、6 加入 · Seeds 4, 5, 6 enter', '種子 3 加入 · Seed 3 enters', '種子 2 加入 · Seed 2 enters', '種子 1 加入 · Seed 1 enters'])
+  assert.deepEqual(cs.map((c: any) => c.next), [cs[1].id, cs[2].id, cs[3].id, undefined])
+  assert.deepEqual(cs.map((c: any) => c.sides.map((s: any) => s.entrant.name)), [
+    ['P204', 'P206', 'P205'], ['P203', 'P204', 'P206'], ['P203', 'P204', 'P202'], ['P203', 'P201', 'P204']
+  ])
+  assert.deepEqual(cs.map((c: any) => c.sides.map((s: any) => !!s.out)), [
+    [false, false, true], [false, false, true], [false, false, true], [false, false, false]
+  ])
+  assert.deepEqual(cs.map((c: any) => c.sides.map((s: any) => !!s.winner)), [
+    [false, false, false], [false, false, false], [false, false, false], [true, false, false]
+  ])
+  assert.deepEqual(g.placings!.map(r => [r.rank, r.entrant.name]), [
+    [1, 'P203'], [2, 'P201'], [3, 'P204'], [4, 'P202'], [5, 'P206'], [6, 'P205']
+  ])
+  assert.deepEqual(g.placings!.map(r => r.stats.out), [4, 4, 4, 3, 2, 1])
+})
+
+test('ladder: equal scores in a match follow seat order (east beats south, the lower seat is out)', async () => {
+  const [, p] = await ladder([match(1, 'ladder', [S(4), S(5), S(6)], [35000, 35000, 35000], 100)])
+  const c = cards(p)[0]
+  assert.deepEqual(c.sides.map((s: any) => s.entrant.name), ['P204', 'P205', 'P206'])
+  assert.deepEqual(c.sides.map((s: any) => !!s.out), [false, false, true])
+})
+
+test('ladder: partly played keeps all cards, unplayed ones empty, placings only 6th and 5th', async () => {
+  const [, p] = await ladder(LADDER_MATCHES(2))
+  const cs = cards(p)
+  assert.equal(cs.length, 4)
+  assert.deepEqual(cs.map((c: any) => c.sides.every((s: any) => s.entrant === null && s.score === null)), [false, false, true, true])
+  assert.deepEqual(cs.map((c: any) => c.label), ['種子 4、5、6 加入 · Seeds 4, 5, 6 enter', '種子 3 加入 · Seed 3 enters', '種子 2 加入 · Seed 2 enters', '種子 1 加入 · Seed 1 enters'])
+  assert.equal(cs[2].id, 'ladder_m3')
+  assert.equal(cs[2].sides.length, 3)
+  assert.deepEqual(p!.groups[0]!.placings!.map(r => [r.rank, r.entrant.name]), [[5, 'P206'], [6, 'P205']])
 })

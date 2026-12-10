@@ -34,6 +34,7 @@ export interface Side {
   points?: number           // mahjong: points after uma
   seat?: string             // mahjong: 東 南 西 北
   winner?: boolean
+  out?: boolean             // gauntlet: knocked out in this match (greyed)
 }
 
 export interface Match {
@@ -65,6 +66,7 @@ export interface Group {
   id: string
   title?: string
   standings?: Row[]
+  placings?: Row[]          // gauntlet: final places decided so far
   rounds: Round[]
   sections?: Section[]
 }
