@@ -66,7 +66,7 @@ async function refreshLeftMembers(supabase: SupabaseClient, botToken: string): P
   const summary: LeftPassSummary = { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
   const { data, error } = await supabase
     .from('discord_users')
-    .select('discord_id')
+    .select('discord_id::text') // bigint: read as text, a JS number would round IDs above 2^53
     .eq('in_guild', false)
     .order('synced_at', { ascending: true, nullsFirst: true })
     .limit(LEFT_USERS_MAX_PER_RUN)
