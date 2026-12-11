@@ -35,6 +35,7 @@ async function load() {
 }
 
 async function copy(key: string) {
+  let ok = true
   try {
     await navigator.clipboard.writeText(key)
   } catch {
@@ -46,9 +47,10 @@ async function copy(key: string) {
     box.style.opacity = '0'
     document.body.appendChild(box)
     box.select()
-    document.execCommand('copy')
+    ok = document.execCommand('copy')
     box.remove()
   }
+  if (!ok) return
   copiedKey.value = key
   clearTimeout(copyTimer)
   copyTimer = setTimeout(() => (copiedKey.value = null), 2000)

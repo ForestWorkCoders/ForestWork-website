@@ -162,13 +162,13 @@ const cardUi = { root: 'rounded-xl shadow-sm' }
       </div>
 
       <!-- 2. Header -->
-      <div class="-mt-14 flex items-end gap-4 px-4 sm:-mt-16 sm:px-6">
+      <div class="flex items-start gap-4 px-4 sm:px-6">
         <UAvatar
           :src="profile.avatar_url"
           :alt="title"
-          class="size-24 shrink-0 ring-4 ring-(--ui-bg) sm:size-28"
+          class="relative -mt-[4.5rem] size-24 shrink-0 ring-4 ring-(--ui-bg) sm:-mt-20 sm:size-28"
         />
-        <div class="min-w-0 pb-1">
+        <div class="min-w-0">
           <h1 class="break-words text-2xl font-extrabold leading-tight">
             {{ title }}
           </h1>
@@ -205,6 +205,8 @@ const cardUi = { root: 'rounded-xl shadow-sm' }
       <!-- 4. Overview -->
       <div
         v-show="tab === 'overview'"
+        role="tabpanel"
+        aria-label="總覽 · Overview"
         class="space-y-6"
       >
         <UCard :ui="cardUi">
@@ -268,6 +270,8 @@ const cardUi = { root: 'rounded-xl shadow-sm' }
       <ProfileKeysPanel
         v-if="isOwner && keysOpened"
         v-show="tab === 'keys'"
+        role="tabpanel"
+        aria-label="我的金鑰 · My keys"
       />
     </div>
   </UContainer>
