@@ -184,3 +184,11 @@ test('fetchPublicProfile: participants row gives account, nickname and achieveme
   assert.deepEqual(ach.order, ['id', { ascending: false }]) // last .order() call; achieved_on comes first
   assert.ok(calls.every(c => c.select && !c.select.includes('*')))
 })
+
+test('fetchPublicProfile: an achievements error degrades to [] and keeps account and nickname', async (t) => {
+  t.mock.method(console, 'error', () => {})
+  const tables = { discord_users: [{ ...user }], member_profiles: [], participants: [{ discord_id: ID, account_id: 42, nickname: 'Eagle' }] }
+  const p = await fetchPublicProfile(fakeDb(tables, 'achievements').db, ID, GUILD)
+  assert.deepEqual(p?.mahjong, { account_id: 42, nickname: 'Eagle', achievements: [] })
+  await assert.rejects(fetchPublicProfile(fakeDb(tables, 'participants').db, ID, GUILD)) // a participants error still throws
+})

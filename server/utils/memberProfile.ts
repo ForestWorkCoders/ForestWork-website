@@ -122,6 +122,16 @@ export function toOwnKey(row: Record<string, unknown>): OwnKey {
   }
 }
 
+/** Achievements are decoration: a failed query must not take the whole profile down (the sanma route degrades the same way). */
+async function achievementsOrEmpty(db: MemberDb, accountId: number): Promise<Achievement[]> {
+  try {
+    return await fetchAchievements(db, accountId)
+  } catch (err) {
+    console.error('[Member Profile] achievements query failed:', err instanceof Error ? err.message : 'error')
+    return []
+  }
+}
+
 /** null = no such member. Left members are still returned (in_guild false). Throws on a database error. */
 export async function fetchPublicProfile(db: MemberDb, id: string, guildId: string | undefined): Promise<PublicProfile | null> {
   const [user, profile, participant] = await Promise.all([
@@ -136,7 +146,7 @@ export async function fetchPublicProfile(db: MemberDb, id: string, guildId: stri
   const accountId = participant.data?.account_id
   const mahjong = accountId == null
     ? null
-    : { account_id: accountId as number, nickname: (participant.data.nickname as string | null) ?? null, achievements: await fetchAchievements(db, accountId) }
+    : { account_id: accountId as number, nickname: (participant.data.nickname as string | null) ?? null, achievements: await achievementsOrEmpty(db, accountId) }
   return toPublicProfile(user.data, profile.data, guildId, mahjong)
 }
 
