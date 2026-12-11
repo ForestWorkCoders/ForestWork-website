@@ -117,8 +117,9 @@ test.describe('profile page', () => {
         expect(text, secret).not.toContain(secret)
       }
     })
-    await test.step('no My keys tab for a different signed-in user', async () => {
-      await expect(page.getByRole('tab', { name: /Overview/ })).toBeVisible()
+    await test.step('no tab row at all for a different signed-in user (one tab = no tab bar)', async () => {
+      await expect(page.getByRole('tablist')).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: /Details/ })).toBeVisible()
       await expect(keysTab(page)).toHaveCount(0)
     })
     await test.step('screenshot light', async () => {
@@ -148,6 +149,7 @@ test.describe('profile page', () => {
     await test.step('open own profile; the My keys tab appears', async () => {
       await openProfile(page, OWNER_ID)
       await expect(page.getByRole('heading', { level: 1, name: 'Tree Keeper' })).toBeVisible()
+      await expect(page.getByRole('tablist')).toBeVisible()
       await expect(keysTab(page)).toBeVisible()
     })
     await test.step('keys endpoint has not been requested yet', async () => {
@@ -213,7 +215,8 @@ test.describe('profile page', () => {
     const keyRequests = await stub(page, { me: signedOut, profiles: { [OWNER_ID]: { body: profile() } } })
     await openProfile(page, OWNER_ID)
     await expect(page.getByRole('heading', { level: 1, name: 'Tree Keeper' })).toBeVisible()
-    await expect(page.getByRole('tab', { name: /Overview/ })).toBeVisible()
+    await expect(page.getByRole('tablist')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: /Details/ })).toBeVisible()
     await expect(keysTab(page)).toHaveCount(0)
     expect(keyRequests).toEqual([])
   })

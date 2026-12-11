@@ -52,6 +52,8 @@ export interface LeftUserUpdate {
   global_name: string | null
   avatar: string | null
   banner: string | null
+  /** A per-server banner no longer applies once the member has left */
+  guild_banner: null
   synced_at: string
 }
 
@@ -91,6 +93,7 @@ export function toLeftUserUpdate(
     global_name: user.global_name ? String(user.global_name).trim() : null,
     avatar: toImageHash(user.avatar),
     banner: toImageHash(user.banner),
+    guild_banner: null,
     synced_at: syncedAt
   }
 }

@@ -194,8 +194,9 @@ const cardUi = { root: 'rounded-xl shadow-sm' }
         </div>
       </div>
 
-      <!-- 3. Tabs -->
+      <!-- 3. Tabs: only the owner has more than one -->
       <UTabs
+        v-if="isOwner"
         v-model="tab"
         :items="tabs"
         :content="false"

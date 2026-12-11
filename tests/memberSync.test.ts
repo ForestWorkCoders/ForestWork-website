@@ -114,9 +114,11 @@ test('retryWaitMs caps the wait at 10 seconds', () => {
 
 test('toLeftUserUpdate maps like toUserRow and carries only profile fields', () => {
   const full = toLeftUserUpdate({ id: '1', username: ' Eagle ', global_name: ' Eagle G ', avatar: HASH }, 'T')
-  assert.deepEqual(full, { username: 'eagle', global_name: 'Eagle G', avatar: HASH, banner: null, synced_at: 'T' })
-  assert.deepEqual(Object.keys(full).sort(), ['avatar', 'banner', 'global_name', 'synced_at', 'username'])
+  assert.deepEqual(full, { username: 'eagle', global_name: 'Eagle G', avatar: HASH, banner: null, guild_banner: null, synced_at: 'T' })
+  assert.deepEqual(Object.keys(full).sort(), ['avatar', 'banner', 'global_name', 'guild_banner', 'synced_at', 'username'])
   assert.equal(toLeftUserUpdate({ id: '1', username: 'a', banner: `a_${HASH}` }, 'T').banner, `a_${HASH}`)
+  // a stale server banner is cleared whatever Discord sends
+  assert.equal(toLeftUserUpdate({ id: '1', username: 'a', guild_banner: HASH } as never, 'T').guild_banner, null)
   assert.equal(toLeftUserUpdate({ id: '1', username: 'a', global_name: '' }, 'T').global_name, null)
   assert.equal(toLeftUserUpdate({ id: '1', username: 'a' }, 'T').avatar, null)
   assert.equal(toLeftUserUpdate({ id: '1', username: 'a', avatar: `a_${HASH}` }, 'T').avatar, `a_${HASH}`)
@@ -139,7 +141,7 @@ const run = (responses: unknown[]) => {
 
 test('refreshLeftUser: 200 updated, 404 notFound', async () => {
   const u = await run([ok()]).result
-  assert.deepEqual(u, { kind: 'updated', update: { username: 'bob', global_name: null, avatar: null, banner: null, synced_at: 'T' } })
+  assert.deepEqual(u, { kind: 'updated', update: { username: 'bob', global_name: null, avatar: null, banner: null, guild_banner: null, synced_at: 'T' } })
   const n = await run([{ status: 404, body: null }]).result
   assert.deepEqual(n, { kind: 'notFound' })
 })
