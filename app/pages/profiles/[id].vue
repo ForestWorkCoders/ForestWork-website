@@ -1,5 +1,7 @@
 <script setup lang="ts">
-// Public member profile. The keys tab exists only for the signed-in owner and loads its data lazily (KeysPanel).
+// Public member profile. The Mahjong tab shows for members with a linked Mahjong Soul account; the keys tab only for the signed-in owner and loads lazily (KeysPanel).
+import type { Achievement } from '~/types/mahjong'
+
 interface Profile {
   discord_id: string
   username: string
@@ -12,6 +14,7 @@ interface Profile {
   in_guild: boolean
   boost: { is_boosting: boolean, since: string | null, historical_months: number }
   wallet: { server_coins: number }
+  mahjong: { account_id: number, nickname: string | null, achievements: Achievement[] } | null
 }
 
 const route = useRoute()
@@ -41,6 +44,7 @@ const tab = ref('overview')
 const keysOpened = ref(false)
 const tabs = computed(() => [
   { label: '總覽 · Overview', value: 'overview', icon: 'i-lucide-layout-grid' },
+  ...(profile.value?.mahjong ? [{ label: '雀魂 · Mahjong', value: 'mahjong', icon: 'i-lucide-trophy' }] : []),
   ...(isOwner.value ? [{ label: '我的金鑰 · My keys', value: 'keys', icon: 'i-lucide-key-round' }] : [])
 ])
 watch(tab, (t) => {
@@ -51,6 +55,10 @@ watch(isOwner, (owner) => {
     tab.value = 'overview'
     keysOpened.value = false
   }
+})
+// Never leave `tab` on a tab that no longer exists (another member's profile)
+watch(profile, () => {
+  if (!tabs.value.some(t => t.value === tab.value)) tab.value = 'overview'
 })
 
 const facts = computed(() => {
@@ -194,9 +202,9 @@ const cardUi = { root: 'rounded-xl shadow-sm' }
         </div>
       </div>
 
-      <!-- 3. Tabs: only the owner has more than one -->
+      <!-- 3. Tabs: only when there is more than Overview -->
       <UTabs
-        v-if="isOwner"
+        v-if="tabs.length > 1"
         v-model="tab"
         :items="tabs"
         :content="false"
@@ -267,7 +275,61 @@ const cardUi = { root: 'rounded-xl shadow-sm' }
         </UCard>
       </div>
 
-      <!-- 5. Keys (owner only, loaded on first view) -->
+      <!-- 5. Mahjong (public) -->
+      <div
+        v-if="profile.mahjong"
+        v-show="tab === 'mahjong'"
+        role="tabpanel"
+        aria-label="雀魂 · Mahjong"
+      >
+        <UCard :ui="cardUi">
+          <template #header>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-3">
+                <h2 class="text-lg font-bold">
+                  榮譽與成就 · Achievements
+                </h2>
+                <UBadge
+                  v-if="profile.mahjong.achievements.length"
+                  color="primary"
+                  variant="outline"
+                  :label="`${profile.mahjong.achievements.length} 項榮譽`"
+                />
+                <span
+                  v-if="profile.mahjong.nickname"
+                  class="font-mono text-sm text-muted"
+                >{{ profile.mahjong.nickname }}</span>
+              </div>
+              <UButton
+                :to="`/games/mahjongsoul/players/sanma?player=${profile.mahjong.account_id}`"
+                icon="i-lucide-chart-column"
+                color="neutral"
+                variant="soft"
+                size="sm"
+                label="三麻數據 · Sanma stats"
+              />
+            </div>
+          </template>
+          <div
+            v-if="profile.mahjong.achievements.length"
+            class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3"
+          >
+            <MahjongAchievementCard
+              v-for="a in profile.mahjong.achievements"
+              :key="`${a.tournamentId}|${a.title}|${a.date}`"
+              :achievement="a"
+            />
+          </div>
+          <p
+            v-else
+            class="py-4 text-center text-sm text-muted"
+          >
+            尚無榮譽 · No achievements yet
+          </p>
+        </UCard>
+      </div>
+
+      <!-- 6. Keys (owner only, loaded on first view) -->
       <ProfileKeysPanel
         v-if="isOwner && keysOpened"
         v-show="tab === 'keys'"
