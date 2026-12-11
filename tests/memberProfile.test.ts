@@ -30,11 +30,12 @@ interface Call { table: string, select?: string, eq: [string, unknown][], order?
 function fakeDb(tables: Record<string, Row[]>, fail?: string) {
   const calls: Call[] = []
   const db: MemberDb = {
+    schema: () => db,
     from(table: string) {
       const call: Call = { table, eq: [] }
       calls.push(call)
       const result = <T>(data: T) => fail === table ? { data: null, error: new Error('boom') } : { data, error: null }
-      const rows = () => tables[table].filter(r => call.eq.every(([, v]) => r.discord_id === v))
+      const rows = () => (tables[table] ?? []).filter(r => call.eq.every(([c, v]) => r[c] === v))
       const q = {
         select(cols: string) {
           call.select = cols
@@ -77,7 +78,8 @@ test('toPublicProfile: maps every public field and keeps the ID a string', () =>
     account_created_at: '2020-01-01T00:00:00Z', joined_at: '2021-02-03T00:00:00Z', in_guild: true,
     boost: { is_boosting: true, since: '2024-05-01T00:00:00Z', historical_months: 9 },
     wallet: { server_coins: 10, reputation: 2, twitch_coins: 3, forest_coins: 4 },
-    level: 7, xp: 1234
+    level: 7, xp: 1234,
+    mahjong: null
   })
 })
 
@@ -150,4 +152,43 @@ test('toPublicProfile: banner_url is the server banner, else the user banner, el
   assert.equal(url({}), null)
   assert.equal(noGuild({ banner: HASH, guild_banner: HASH }), `https://cdn.discordapp.com/banners/${ID}/${HASH}.png?size=1024`)
   assert.doesNotMatch(JSON.stringify(toPublicProfile({ ...user, banner: HASH }, null, GUILD)), /"banner"|guild_banner/)
+})
+
+test('fetchPublicProfile: no participants row gives mahjong null', async () => {
+  const { db } = fakeDb({ discord_users: [{ ...user }], member_profiles: [], participants: [] })
+  assert.equal((await fetchPublicProfile(db, ID, GUILD))?.mahjong, null)
+})
+
+test('fetchPublicProfile: participants row gives account, nickname and achievements newest first', async () => {
+  const tables = {
+    discord_users: [{ ...user }],
+    member_profiles: [],
+    participants: [{ discord_id: ID, account_id: 42, nickname: 'Eagle' }],
+    achievements: [
+      { account_id: 42, title: 'Champion', achieved_on: '2024-02-01', icon_url: null, tournament_id: 't1', tournament: { title: 'Cup' }, secret: 'x' },
+      { account_id: 7, title: 'Other', achieved_on: '2024-03-01', icon_url: null, tournament_id: 't2', tournament: null }
+    ]
+  }
+  const { db, calls } = fakeDb(tables)
+  const p = await fetchPublicProfile(db, ID, GUILD)
+  assert.deepEqual(p?.mahjong, {
+    account_id: 42,
+    nickname: 'Eagle',
+    achievements: [{ title: 'Champion', tournamentId: 't1', tournamentTitle: 'Cup', date: '2024-02-01', iconUrl: null }]
+  })
+  const part = calls.find(c => c.table === 'participants')!
+  assert.deepEqual(part.eq, [['discord_id', ID]])
+  assert.equal(part.select, 'account_id, nickname')
+  const ach = calls.find(c => c.table === 'achievements')!
+  assert.deepEqual(ach.eq, [['account_id', 42]])
+  assert.deepEqual(ach.order, ['id', { ascending: false }]) // last .order() call; achieved_on comes first
+  assert.ok(calls.every(c => c.select && !c.select.includes('*')))
+})
+
+test('fetchPublicProfile: an achievements error degrades to [] and keeps account and nickname', async (t) => {
+  t.mock.method(console, 'error', () => {})
+  const tables = { discord_users: [{ ...user }], member_profiles: [], participants: [{ discord_id: ID, account_id: 42, nickname: 'Eagle' }] }
+  const p = await fetchPublicProfile(fakeDb(tables, 'achievements').db, ID, GUILD)
+  assert.deepEqual(p?.mahjong, { account_id: 42, nickname: 'Eagle', achievements: [] })
+  await assert.rejects(fetchPublicProfile(fakeDb(tables, 'participants').db, ID, GUILD)) // a participants error still throws
 })

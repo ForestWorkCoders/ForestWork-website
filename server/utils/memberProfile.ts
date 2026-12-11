@@ -4,10 +4,11 @@
 
 import { discordAvatarUrl, discordBannerUrl } from './discordAvatar.ts'
 import { isSnowflake } from './memberSync.ts'
+import { fetchAchievements, type Achievement } from './mahjongAchievements.ts'
 
-// Minimal client shape: `from` only. Tests pass a fake.
+// Minimal client shape: `from` and `schema` only. Tests pass a fake.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the supabase builder types are not worth mirroring
-export type MemberDb = { from: (table: string) => any }
+export type MemberDb = { from: (table: string) => any, schema(name: 'mahjong'): any }
 
 const MAX_BIGINT = 9223372036854775807n
 
@@ -20,6 +21,7 @@ export function isMemberId(id: unknown): id is string {
 // No `steam_key` and no `metadata` here, on purpose.
 export const USER_COLUMNS = 'discord_id:discord_id::text, username, global_name, server_nick, avatar, banner, guild_banner, created_at, joined_at, in_guild'
 export const PROFILE_COLUMNS = 'level, xp, is_currently_boosting, premium_since, historical_boost_months, server_coins, reputation, twitch_coins, forest_coins'
+export const PARTICIPANT_COLUMNS = 'account_id, nickname'
 export const KEY_COLUMNS = 'game_name, steam_app_id, steam_key, sent_at, redeemed_at'
 
 export interface UserRow {
@@ -62,6 +64,8 @@ export interface PublicProfile {
   wallet: { server_coins: number, reputation: number, twitch_coins: number, forest_coins: number }
   level: number
   xp: number
+  /** Linked Mahjong Soul account (mahjong.participants), else null */
+  mahjong: { account_id: number, nickname: string | null, achievements: Achievement[] } | null
 }
 
 const num = (v: unknown): number => {
@@ -70,7 +74,7 @@ const num = (v: unknown): number => {
 }
 
 /** user row + optional member_profiles row -> public profile. Built field by field: unknown columns never pass through. */
-export function toPublicProfile(user: UserRow, profile: ProfileRow | null | undefined, guildId: string | undefined): PublicProfile {
+export function toPublicProfile(user: UserRow, profile: ProfileRow | null | undefined, guildId: string | undefined, mahjong: PublicProfile['mahjong'] = null): PublicProfile {
   const p = profile ?? {}
   return {
     discord_id: user.discord_id,
@@ -94,7 +98,8 @@ export function toPublicProfile(user: UserRow, profile: ProfileRow | null | unde
       forest_coins: num(p.forest_coins)
     },
     level: num(p.level),
-    xp: num(p.xp)
+    xp: num(p.xp),
+    mahjong
   }
 }
 
@@ -117,15 +122,32 @@ export function toOwnKey(row: Record<string, unknown>): OwnKey {
   }
 }
 
+/** Achievements are decoration: a failed query must not take the whole profile down (the sanma route degrades the same way). */
+async function achievementsOrEmpty(db: MemberDb, accountId: number): Promise<Achievement[]> {
+  try {
+    return await fetchAchievements(db, accountId)
+  } catch (err) {
+    console.error('[Member Profile] achievements query failed:', err instanceof Error ? err.message : 'error')
+    return []
+  }
+}
+
 /** null = no such member. Left members are still returned (in_guild false). Throws on a database error. */
 export async function fetchPublicProfile(db: MemberDb, id: string, guildId: string | undefined): Promise<PublicProfile | null> {
-  const [user, profile] = await Promise.all([
+  const [user, profile, participant] = await Promise.all([
     db.from('discord_users').select(USER_COLUMNS).eq('discord_id', id).maybeSingle(),
-    db.from('member_profiles').select(PROFILE_COLUMNS).eq('discord_id', id).maybeSingle()
+    db.from('member_profiles').select(PROFILE_COLUMNS).eq('discord_id', id).maybeSingle(),
+    db.schema('mahjong').from('participants').select(PARTICIPANT_COLUMNS).eq('discord_id', id).maybeSingle()
   ])
   if (user.error) throw user.error
   if (profile.error) throw profile.error
-  return user.data ? toPublicProfile(user.data, profile.data, guildId) : null
+  if (participant.error) throw participant.error
+  if (!user.data) return null
+  const accountId = participant.data?.account_id
+  const mahjong = accountId == null
+    ? null
+    : { account_id: accountId as number, nickname: (participant.data.nickname as string | null) ?? null, achievements: await achievementsOrEmpty(db, accountId) }
+  return toPublicProfile(user.data, profile.data, guildId, mahjong)
 }
 
 /** Only ever filters by the ID it is given: the route passes the session's ID and nothing from the request. */

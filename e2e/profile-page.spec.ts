@@ -1,7 +1,10 @@
-// Member profile page /profiles/[id] (WL14d, #357). Date: 2026-12-11.
+// Member profile page /profiles/[id] (WL14d, #357; Mahjong tab WL14e, #358). Date: 2026-12-11.
 // Dev URL: BASE_URL=http://127.0.0.1:3100 (a local dev server started with DUMMY env only; never prod).
 // Scenarios: public view of another member, own view (keys tab, copy, redeem link, empty, error + retry, lazy fetch),
 //   signed out, left member badge, 404 / 400 not-found, phone no-horizontal-scroll, robots noindex, direct-load does not crash.
+//   WL14e Mahjong tab: visitor sees Overview + Mahjong (achievements in API order, tournament links, sanma ?player= link,
+//   trophy fallback for a broken icon), zero achievements empty state, member without Mahjong = no tab / no tab bar,
+//   owner tab order Overview, Mahjong, My keys (and without Mahjong Overview, My keys), phone no-horizontal-scroll, light + dark.
 // Preconditions: none. Every API call (/api/members/*/profile, /api/members/me/keys, /api/auth/me) and every image host
 //   is stubbed with page.route, so the run touches no database, Discord or Steam.
 // Navigation is CLIENT-SIDE (load "/", then router.push) because useFetch on a direct load runs inside the dev server,
@@ -30,6 +33,7 @@ const profile = (over: Record<string, unknown> = {}) => ({
   in_guild: true,
   boost: { is_boosting: true, since: '2022-01-02T00:00:00Z', historical_months: 3 },
   wallet: { server_coins: 12345 },
+  mahjong: null,
   // Private fields the real API never returns; if the page ever rendered them these values would show up.
   reputation: 987654, twitch: 'secret_twitch_name', forest: 424242, level: 777, xp: 565656,
   ...over
@@ -57,6 +61,8 @@ async function stub(page: Page, s: Stubs = {}) {
   const keyRequests: string[] = []
   await page.route(/^https:\/\/([^/]+\.)?(discordapp\.com|discordapp\.net|steamstatic\.com|steampowered\.com)\//, route =>
     route.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: { 'access-control-allow-origin': '*' } }))
+  // A host that fails like an unreachable icon CDN, to exercise the trophy fallback.
+  await page.route(/^https:\/\/broken\.example\.invalid\//, route => route.abort())
   await page.route('**/api/auth/me', route => json(route, 200, s.me ?? signedOut))
   await page.route('**/api/members/*/profile', (route) => {
     const id = decodeURIComponent(new URL(route.request().url()).pathname.split('/')[3])
@@ -86,6 +92,15 @@ const shot = async (page: Page, name: string) => {
   mkdirSync(SHOTS, { recursive: true })
   await page.screenshot({ path: `${SHOTS}/${name}-${test.info().project.name}.png`, fullPage: true })
 }
+const mahjongTab = (page: Page) => page.getByRole('tab', { name: /雀魂 · Mahjong/ })
+
+const ACCOUNT_ID = 11112222
+const ACHIEVEMENTS = [
+  { title: 'Champion', tournamentId: 'aaaaaaaa-0000-4000-8000-000000000003', tournamentTitle: 'Moss Cup III', date: '2026-03-01', iconUrl: 'https://cdn.discordapp.com/icons/ok.png' },
+  { title: 'Runner-up', tournamentId: 'aaaaaaaa-0000-4000-8000-000000000002', tournamentTitle: 'Fern Open', date: '2025-09-14', iconUrl: 'https://broken.example.invalid/missing.png' },
+  { title: 'Finalist', tournamentId: 'aaaaaaaa-0000-4000-8000-000000000001', tournamentTitle: 'Pine Invitational', date: '2024-12-02', iconUrl: null }
+]
+const mahjong = (achievements: unknown[] = ACHIEVEMENTS) => ({ account_id: ACCOUNT_ID, nickname: 'TanukiSan', achievements })
 const keysTab = (page: Page) => page.getByRole('tab', { name: /My keys/ })
 
 test.describe('profile page', () => {
@@ -283,5 +298,116 @@ test.describe('profile page', () => {
       page.getByRole('heading', { level: 1 }).or(page.getByText('無法載入檔案 · Could not load the profile'))
     ).toBeVisible()
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
+  })
+
+  test('PROF-12 visitor: Mahjong tab lists achievements in order with tournament links, sanma link and trophy fallback', async ({ page }) => {
+    const errors = watchErrors(page)
+    await stub(page, { me: signedOut, profiles: { [OTHER_ID]: { body: profile({ discord_id: OTHER_ID, mahjong: mahjong() }) } } })
+    await openProfile(page, OTHER_ID)
+
+    await test.step('tab bar shows Overview and Mahjong, no My keys', async () => {
+      await expect(page.getByRole('tablist')).toBeVisible()
+      await expect(page.getByRole('tab')).toHaveText([/總覽 · Overview/, /雀魂 · Mahjong/])
+      await expect(keysTab(page)).toHaveCount(0)
+    })
+    await test.step('open the Mahjong tab', async () => {
+      await mahjongTab(page).click()
+      await expect(page.getByRole('heading', { name: /榮譽與成就 · Achievements/ })).toBeVisible()
+      await expect(page.getByText('3 項榮譽')).toBeVisible()
+      await expect(page.getByText('TanukiSan')).toBeVisible()
+    })
+    const panel = page.getByRole('tabpanel', { name: '雀魂 · Mahjong' })
+    await test.step('achievements are in the given order with title, tournament link and date', async () => {
+      const links = panel.getByRole('link', { name: /Moss Cup III|Fern Open|Pine Invitational/ })
+      await expect(links).toHaveText(['Moss Cup III', 'Fern Open', 'Pine Invitational'])
+      await expect(links.nth(0)).toHaveAttribute('href', `/games/mahjongsoul/tournaments/${ACHIEVEMENTS[0]!.tournamentId}`)
+      await expect(links.nth(1)).toHaveAttribute('href', `/games/mahjongsoul/tournaments/${ACHIEVEMENTS[1]!.tournamentId}`)
+      await expect(links.nth(2)).toHaveAttribute('href', `/games/mahjongsoul/tournaments/${ACHIEVEMENTS[2]!.tournamentId}`)
+      for (const a of ACHIEVEMENTS) {
+        await expect(panel.getByText(a.title, { exact: true })).toBeVisible()
+        await expect(panel.getByText(a.date, { exact: true })).toBeVisible()
+      }
+    })
+    await test.step('Sanma stats link carries ?player=<account_id>', async () => {
+      await expect(panel.getByRole('link', { name: /三麻數據 · Sanma stats/ })).toHaveAttribute('href', `/games/mahjongsoul/players/sanma?player=${ACCOUNT_ID}`)
+    })
+    await test.step('working icon renders as an image, broken or missing icon falls back to the trophy', async () => {
+      await expect(panel.locator('img[src="https://cdn.discordapp.com/icons/ok.png"]')).toBeVisible()
+      await expect(panel.locator('img[src*="broken.example.invalid"]')).toHaveCount(0) // removed after the error event
+      await expect(panel.locator('.i-lucide\\:trophy, [class*="i-lucide-trophy"]')).toHaveCount(2)
+    })
+    await test.step('Overview is hidden while the Mahjong tab is open, and comes back', async () => {
+      await expect(page.getByRole('heading', { name: /Details/ })).toBeHidden()
+      await page.getByRole('tab', { name: /總覽 · Overview/ }).click()
+      await expect(page.getByRole('heading', { name: /Details/ })).toBeVisible()
+    })
+    expect(errors.filter(e => !/broken\.example\.invalid|ERR_FAILED|Failed to load resource/.test(e))).toEqual([])
+  })
+
+  test('PROF-13 Mahjong tab with zero achievements shows the empty state and still links to Sanma stats', async ({ page }) => {
+    await stub(page, { profiles: { [OTHER_ID]: { body: profile({ discord_id: OTHER_ID, mahjong: mahjong([]) }) } } })
+    await openProfile(page, OTHER_ID)
+    await mahjongTab(page).click()
+    const panel = page.getByRole('tabpanel', { name: '雀魂 · Mahjong' })
+    await expect(panel.getByText('尚無榮譽 · No achievements yet')).toBeVisible()
+    await expect(panel.getByText(/項榮譽/)).toHaveCount(0)
+    await expect(panel.getByRole('link', { name: /三麻數據 · Sanma stats/ })).toHaveAttribute('href', `/games/mahjongsoul/players/sanma?player=${ACCOUNT_ID}`)
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect(panel.getByText('尚無榮譽 · No achievements yet')).toBeVisible()
+  })
+
+  // One test per case: loading "/" twice in one test would wait on the home page's own slow dummy-backend fetches.
+  for (const [n, label, id] of [['14a', 'mahjong: null', OTHER_ID], ['14b', 'mahjong field missing (older API)', LEFT_ID]] as const) {
+    test(`PROF-${n} member without a Mahjong account (${label}): no Mahjong tab and a visitor gets no tab bar`, async ({ page }) => {
+      const body = profile({ discord_id: id, mahjong: null })
+      if (n === '14b') delete (body as Record<string, unknown>).mahjong
+      await stub(page, { profiles: { [id]: { body } } })
+      await openProfile(page, id)
+      await expect(page.getByRole('heading', { level: 1, name: 'Tree Keeper' })).toBeVisible()
+      await expect(page.getByRole('tablist')).toHaveCount(0)
+      await expect(mahjongTab(page)).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: /Details/ })).toBeVisible()
+      await expect(page.getByRole('heading', { name: /榮譽與成就/ })).toHaveCount(0)
+    })
+  }
+
+  test('PROF-15 owner with Mahjong: tabs are Overview, Mahjong, My keys in that order and the keys tab still works', async ({ page }) => {
+    const keyRequests = await stub(page, { me: signedInAs(OWNER_ID), profiles: { [OWNER_ID]: { body: profile({ mahjong: mahjong() }) } }, keys: () => ({ body: KEYS }) })
+    await openProfile(page, OWNER_ID)
+    await expect(page.getByRole('tab')).toHaveText([/總覽 · Overview/, /雀魂 · Mahjong/, /我的金鑰 · My keys/])
+    expect(keyRequests).toEqual([])
+    await mahjongTab(page).click()
+    await expect(page.getByText('Moss Cup III')).toBeVisible()
+    expect(keyRequests).toEqual([]) // Mahjong tab does not trigger the keys fetch
+    const keysResponse = page.waitForResponse('**/api/members/me/keys')
+    await keysTab(page).click()
+    await keysResponse
+    await expect(page.getByText('AAAAA-BBBBB-CCCCC', { exact: true })).toBeVisible()
+    await expect(page.getByText('Moss Cup III')).toBeHidden()
+  })
+
+  test('PROF-16 owner without Mahjong: Overview and My keys only', async ({ page }) => {
+    await stub(page, { me: signedInAs(OWNER_ID), profiles: { [OWNER_ID]: { body: profile({ mahjong: null }) } } })
+    await openProfile(page, OWNER_ID)
+    await expect(page.getByRole('tab')).toHaveText([/總覽 · Overview/, /我的金鑰 · My keys/])
+    await expect(mahjongTab(page)).toHaveCount(0)
+  })
+
+  test('PROF-17 Mahjong tab has no horizontal scroll and renders in light and dark', async ({ page }) => {
+    const long = [{ ...ACHIEVEMENTS[0]!, title: 'An extremely long achievement title that must truncate on a phone', tournamentTitle: 'T'.repeat(80) }, ...ACHIEVEMENTS.slice(1)]
+    await stub(page, { profiles: { [OTHER_ID]: { body: profile({ discord_id: OTHER_ID, mahjong: { ...mahjong(long), nickname: 'N'.repeat(40) } }) } } })
+    await openProfile(page, OTHER_ID)
+    await mahjongTab(page).click()
+    await expect(page.getByRole('heading', { name: /榮譽與成就 · Achievements/ })).toBeVisible()
+    await noHScroll(page)
+    for (const scheme of ['light', 'dark'] as const) {
+      await test.step(`${scheme} mode`, async () => {
+        await page.emulateMedia({ colorScheme: scheme })
+        await expect(page.locator('html')).toHaveClass(scheme === 'dark' ? /dark/ : /^((?!dark).)*$/)
+        await expect(page.getByText('Fern Open')).toBeVisible()
+        await noHScroll(page)
+        await shot(page, `mahjong-${scheme}`)
+      })
+    }
   })
 })
