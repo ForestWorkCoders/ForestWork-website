@@ -1307,9 +1307,11 @@ export type Database = {
       discord_users: {
         Row: {
           avatar: string | null
+          banner: string | null
           created_at: string
           discord_id: number
           global_name: string | null
+          guild_banner: string | null
           in_guild: boolean
           joined_at: string
           server_nick: string | null
@@ -1318,9 +1320,11 @@ export type Database = {
         }
         Insert: {
           avatar?: string | null
+          banner?: string | null
           created_at?: never
           discord_id: number
           global_name?: string | null
+          guild_banner?: string | null
           in_guild?: boolean
           joined_at?: string
           server_nick?: string | null
@@ -1329,9 +1333,11 @@ export type Database = {
         }
         Update: {
           avatar?: string | null
+          banner?: string | null
           created_at?: never
           discord_id?: number
           global_name?: string | null
+          guild_banner?: string | null
           in_guild?: boolean
           joined_at?: string
           server_nick?: string | null

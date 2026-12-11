@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
 
   let profile
   try {
-    profile = await fetchPublicProfile(serverSupabaseServiceRole(event), id)
+    profile = await fetchPublicProfile(serverSupabaseServiceRole(event), id, process.env.DISCORD_GUILD_ID)
   } catch (err) {
     console.error('[Member Profile] query failed:', err instanceof Error ? err.message : 'error')
     throw createError({ statusCode: 500, statusMessage: 'Could not load the profile' })

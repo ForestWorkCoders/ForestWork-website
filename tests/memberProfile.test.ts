@@ -17,8 +17,9 @@ import {
 
 const HASH = '0123456789abcdef0123456789abcdef'
 const ID = '1465040547584212994' // above 2^53
+const GUILD = '111222333444555666'
 const user: UserRow = {
-  discord_id: ID, username: 'eagle', global_name: 'Eagle', server_nick: 'EaglePB2', avatar: HASH,
+  discord_id: ID, username: 'eagle', global_name: 'Eagle', server_nick: 'EaglePB2', avatar: HASH, banner: null, guild_banner: null,
   created_at: '2020-01-01T00:00:00Z', joined_at: '2021-02-03T00:00:00Z', in_guild: true
 }
 
@@ -68,10 +69,11 @@ test('toPublicProfile: maps every public field and keeps the ID a string', () =>
   const p = toPublicProfile(user, {
     level: 7, xp: 1234, is_currently_boosting: true, premium_since: '2024-05-01T00:00:00Z', historical_boost_months: 9,
     server_coins: 10, reputation: 2, twitch_coins: 3, forest_coins: 4
-  })
+  }, GUILD)
   assert.deepEqual(p, {
     discord_id: ID, username: 'eagle', global_name: 'Eagle', server_nick: 'EaglePB2',
     avatar_url: `https://cdn.discordapp.com/avatars/${ID}/${HASH}.png`,
+    banner_url: null,
     account_created_at: '2020-01-01T00:00:00Z', joined_at: '2021-02-03T00:00:00Z', in_guild: true,
     boost: { is_boosting: true, since: '2024-05-01T00:00:00Z', historical_months: 9 },
     wallet: { server_coins: 10, reputation: 2, twitch_coins: 3, forest_coins: 4 },
@@ -80,7 +82,7 @@ test('toPublicProfile: maps every public field and keeps the ID a string', () =>
 })
 
 test('toPublicProfile: no member_profiles row gives defaults, a left member keeps in_guild false', () => {
-  const p = toPublicProfile({ ...user, avatar: null, in_guild: false }, null)
+  const p = toPublicProfile({ ...user, avatar: null, in_guild: false }, null, GUILD)
   assert.equal(p.in_guild, false)
   assert.match(p.avatar_url, /\/embed\/avatars\/\d\.png$/)
   assert.deepEqual(p.boost, { is_boosting: false, since: null, historical_months: 0 })
@@ -92,7 +94,7 @@ test('toPublicProfile: no member_profiles row gives defaults, a left member keep
 test('toPublicProfile: never carries steam_key, metadata or other stray columns', () => {
   const dirtyUser = { ...user, steam_key: 'AAAAA-BBBBB-CCCCC', metadata: { x: 1 } } as UserRow
   const dirtyProfile = { level: 1, steam_key: 'AAAAA-BBBBB-CCCCC', metadata: { secret: 1 } } as ProfileRow
-  const json = JSON.stringify(toPublicProfile(dirtyUser, dirtyProfile))
+  const json = JSON.stringify(toPublicProfile(dirtyUser, dirtyProfile, GUILD))
   assert.doesNotMatch(json, /steam_key|metadata|AAAAA|secret/)
 })
 
@@ -101,16 +103,18 @@ test('column lists are explicit and leave out the secrets', () => {
     assert.doesNotMatch(cols, /\*|steam_key|metadata/)
   }
   assert.match(USER_COLUMNS, /discord_id::text/)
+  assert.match(USER_COLUMNS, /\bbanner\b/)
+  assert.match(USER_COLUMNS, /\bguild_banner\b/)
   assert.doesNotMatch(KEY_COLUMNS, /\*|created_at|metadata/)
 })
 
 test('fetchPublicProfile: known member, unknown member (null), database error (throws)', async () => {
   const tables = { discord_users: [{ ...user }], member_profiles: [] as Row[] }
   const { db, calls } = fakeDb(tables)
-  assert.equal((await fetchPublicProfile(db, ID))?.username, 'eagle') // no member_profiles row: defaults
-  assert.equal(await fetchPublicProfile(db, '999999999999999999'), null)
+  assert.equal((await fetchPublicProfile(db, ID, GUILD))?.username, 'eagle') // no member_profiles row: defaults
+  assert.equal(await fetchPublicProfile(db, '999999999999999999', GUILD), null)
   assert.ok(calls.every(c => c.select && c.select !== '*'))
-  await assert.rejects(fetchPublicProfile(fakeDb(tables, 'member_profiles').db, ID))
+  await assert.rejects(fetchPublicProfile(fakeDb(tables, 'member_profiles').db, ID, GUILD))
 })
 
 test('toOwnKey: whitelists the five fields, drops created_at', () => {
@@ -134,4 +138,16 @@ test('fetchOwnKeys: filters by the given owner only, newest first; another membe
   assert.doesNotMatch(JSON.stringify(mine), /THEIR-KEY|created_at/)
   assert.deepEqual((await fetchOwnKeys(db, OTHER)).map(k => k.game_name), ['Theirs'])
   assert.deepEqual(await fetchOwnKeys(db, '1465040547584212996'), [])
+})
+
+test('toPublicProfile: banner_url is the server banner, else the user banner, else null; hashes are not exposed', () => {
+  const url = (u: Partial<UserRow>, guild: string | undefined = GUILD) => toPublicProfile({ ...user, ...u }, null, guild).banner_url
+  const noGuild = (u: Partial<UserRow>) => toPublicProfile({ ...user, ...u }, null, undefined).banner_url
+  assert.equal(url({ banner: HASH, guild_banner: HASH.replace(/0/g, '1') }),
+    `https://cdn.discordapp.com/guilds/${GUILD}/users/${ID}/banners/${HASH.replace(/0/g, '1')}.png?size=1024`)
+  assert.equal(url({ banner: HASH }), `https://cdn.discordapp.com/banners/${ID}/${HASH}.png?size=1024`)
+  assert.equal(url({ banner: `a_${HASH}` }), `https://cdn.discordapp.com/banners/${ID}/a_${HASH}.gif?size=1024`)
+  assert.equal(url({}), null)
+  assert.equal(noGuild({ banner: HASH, guild_banner: HASH }), `https://cdn.discordapp.com/banners/${ID}/${HASH}.png?size=1024`)
+  assert.doesNotMatch(JSON.stringify(toPublicProfile({ ...user, banner: HASH }, null, GUILD)), /"banner"|guild_banner/)
 })
