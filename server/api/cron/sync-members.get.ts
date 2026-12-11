@@ -6,6 +6,7 @@ import {
   MEMBERS_PAGE_SIZE,
   chunk,
   collectMembers,
+  countBanners,
   countChannelName,
   countRole,
   isSnowflake,
@@ -276,5 +277,5 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  return { members: members.length, upserted, markedLeft, roleCount, renamed, complete, boosts, left }
+  return { members: members.length, banners: countBanners(members), upserted, markedLeft, roleCount, renamed, complete, boosts, left }
 })

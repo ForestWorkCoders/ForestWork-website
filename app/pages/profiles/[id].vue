@@ -1,0 +1,274 @@
+<script setup lang="ts">
+// Public member profile. The keys tab exists only for the signed-in owner and loads its data lazily (KeysPanel).
+interface Profile {
+  discord_id: string
+  username: string
+  global_name: string | null
+  server_nick: string | null
+  avatar_url: string
+  banner_url: string | null
+  account_created_at: string | null
+  joined_at: string | null
+  in_guild: boolean
+  boost: { is_boosting: boolean, since: string | null, historical_months: number }
+  wallet: { server_coins: number }
+}
+
+const route = useRoute()
+const id = computed(() => String(route.params.id))
+const { user, isPending } = useAuth()
+
+const { data: profile, error, status, refresh } = await useFetch<Profile>(() => `/api/members/${encodeURIComponent(id.value)}/profile`)
+const notFound = computed(() => [400, 404].includes(error.value?.statusCode ?? 0))
+
+// UTC, so the server and the browser print the same text
+const dateFormat = new Intl.DateTimeFormat('zh-Hant-TW', { dateStyle: 'medium', timeZone: 'UTC' })
+const date = (iso: string | null | undefined) => (iso && !Number.isNaN(Date.parse(iso)) ? dateFormat.format(new Date(iso)) : null)
+
+const title = computed(() => profile.value?.server_nick || profile.value?.global_name || profile.value?.username || '')
+const subtitle = computed(() => {
+  const p = profile.value
+  return p?.server_nick && p.global_name && p.global_name !== p.server_nick ? p.global_name : null
+})
+
+// Banner: the member's own image, then the forest gradient when there is none or it fails to load
+const bannerFailed = ref(false)
+watch(id, () => (bannerFailed.value = false))
+
+// Auth resolves in the browser after mount: never show the keys tab until it has, so SSR and hydration agree
+const isOwner = computed(() => !isPending.value && !!user.value && String(user.value.id) === id.value)
+const tab = ref('overview')
+const keysOpened = ref(false)
+const tabs = computed(() => [
+  { label: '總覽 · Overview', value: 'overview', icon: 'i-lucide-layout-grid' },
+  ...(isOwner.value ? [{ label: '我的金鑰 · My keys', value: 'keys', icon: 'i-lucide-key-round' }] : [])
+])
+watch(tab, (t) => {
+  if (t === 'keys') keysOpened.value = true
+})
+watch(isOwner, (owner) => {
+  if (!owner) {
+    tab.value = 'overview'
+    keysOpened.value = false
+  }
+})
+
+const facts = computed(() => {
+  const p = profile.value
+  if (!p) return []
+  const boost = p.boost.is_boosting
+    ? { label: '伺服器加成 · Boosting', value: date(p.boost.since) ? `加成中 · ${date(p.boost.since)}` : '加成中' }
+    : p.boost.historical_months > 0
+      ? { label: '伺服器加成 · Boosting', value: `曾加成 ${p.boost.historical_months} 個月` }
+      : null
+  return [
+    { label: 'Discord 帳號建立 · Account since', value: date(p.account_created_at) },
+    { label: '加入伺服器 · Member since', value: date(p.joined_at) },
+    boost
+  ].filter(f => f?.value)
+})
+
+const timeline = computed(() => {
+  const p = profile.value
+  if (!p) return []
+  const items = [
+    { label: '建立 Discord 帳號 · Account created', iso: p.account_created_at },
+    { label: '加入伺服器 · Joined the server', iso: p.joined_at },
+    { label: '開始加成 · Started boosting', iso: p.boost.is_boosting ? p.boost.since : null }
+  ].filter(i => date(i.iso))
+  return items.sort((a, b) => Date.parse(a.iso!) - Date.parse(b.iso!))
+})
+
+useSeoMeta({
+  title: () => (profile.value ? `${title.value} · 林間小鎮` : '成員檔案 · 林間小鎮'),
+  robots: 'noindex, nofollow'
+})
+
+const cardUi = { root: 'rounded-xl shadow-sm' }
+</script>
+
+<template>
+  <UContainer class="py-8">
+    <!-- Loading: same shape as the page -->
+    <div
+      v-if="status === 'pending' && !profile"
+      class="space-y-6"
+      aria-busy="true"
+    >
+      <USkeleton class="aspect-[16/7] w-full rounded-xl sm:aspect-[3/1]" />
+      <div class="-mt-14 flex items-end gap-4 px-4 sm:-mt-16">
+        <USkeleton class="size-24 shrink-0 rounded-full ring-4 ring-(--ui-bg) sm:size-28" />
+        <div class="flex-1 space-y-2 pb-2">
+          <USkeleton class="h-7 w-2/3" />
+          <USkeleton class="h-5 w-1/3" />
+        </div>
+      </div>
+      <USkeleton class="h-10 w-full rounded-xl" />
+      <USkeleton class="h-40 w-full rounded-xl" />
+    </div>
+
+    <!-- Not found / bad id -->
+    <div
+      v-else-if="notFound"
+      class="mx-auto flex max-w-md flex-col items-center gap-4 py-24 text-center"
+    >
+      <UIcon
+        name="i-lucide-user-round-x"
+        class="size-12 text-muted"
+      />
+      <h1 class="text-2xl font-extrabold">
+        找不到這位成員 · Member not found
+      </h1>
+      <p class="text-sm text-muted">
+        這個檔案不存在，或連結有誤。
+      </p>
+      <UButton
+        to="/"
+        icon="i-lucide-house"
+        label="回首頁 · Back home"
+      />
+    </div>
+
+    <!-- Other errors -->
+    <UAlert
+      v-else-if="error || !profile"
+      class="mx-auto max-w-xl"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-triangle-alert"
+      title="無法載入檔案 · Could not load the profile"
+      :actions="[{ label: '重試 · Retry', color: 'neutral', variant: 'outline', onClick: () => refresh() }]"
+    />
+
+    <div
+      v-else
+      class="space-y-6"
+    >
+      <!-- 1. Banner -->
+      <div class="relative aspect-[16/7] w-full overflow-hidden rounded-xl bg-linear-to-br from-forest-700 to-forest-900 shadow-sm sm:aspect-[3/1] dark:from-forest-900 dark:to-forest-950">
+        <img
+          v-if="profile.banner_url && !bannerFailed"
+          :src="profile.banner_url"
+          alt=""
+          class="size-full object-cover"
+          @error="bannerFailed = true"
+        >
+        <img
+          v-else
+          src="/brand/svg/logo-white.svg"
+          alt=""
+          class="absolute right-6 top-1/2 h-3/5 -translate-y-1/2 opacity-10"
+        >
+      </div>
+
+      <!-- 2. Header -->
+      <div class="-mt-14 flex items-end gap-4 px-4 sm:-mt-16 sm:px-6">
+        <UAvatar
+          :src="profile.avatar_url"
+          :alt="title"
+          class="size-24 shrink-0 ring-4 ring-(--ui-bg) sm:size-28"
+        />
+        <div class="min-w-0 pb-1">
+          <h1 class="break-words text-2xl font-extrabold leading-tight">
+            {{ title }}
+          </h1>
+          <p
+            v-if="subtitle"
+            class="break-words text-base font-semibold"
+          >
+            {{ subtitle }}
+          </p>
+          <p
+            v-if="title !== profile.username"
+            class="break-all font-mono text-sm text-muted"
+          >
+            @{{ profile.username }}
+          </p>
+          <UBadge
+            v-if="!profile.in_guild"
+            class="mt-2"
+            color="neutral"
+            variant="subtle"
+            label="已離開伺服器 · Left the server"
+          />
+        </div>
+      </div>
+
+      <!-- 3. Tabs -->
+      <UTabs
+        v-model="tab"
+        :items="tabs"
+        :content="false"
+        class="w-full"
+      />
+
+      <!-- 4. Overview -->
+      <div
+        v-show="tab === 'overview'"
+        class="space-y-6"
+      >
+        <UCard :ui="cardUi">
+          <template #header>
+            <h2 class="text-lg font-bold">
+              基本資料 · Details
+            </h2>
+          </template>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div
+              v-for="f in facts"
+              :key="f!.label"
+              class="rounded-lg border border-default bg-elevated p-3"
+            >
+              <p class="text-xs font-semibold text-muted">
+                {{ f!.label }}
+              </p>
+              <p class="mt-1 font-mono text-sm">
+                {{ f!.value }}
+              </p>
+            </div>
+            <div class="rounded-lg border border-default bg-elevated p-3">
+              <p class="text-xs font-semibold text-muted">
+                鷹國幣
+              </p>
+              <p class="mt-1 font-mono text-sm">
+                {{ profile.wallet.server_coins.toLocaleString('en-US') }}
+              </p>
+            </div>
+          </div>
+        </UCard>
+
+        <UCard
+          v-if="timeline.length >= 2"
+          :ui="cardUi"
+        >
+          <template #header>
+            <h2 class="text-lg font-bold">
+              時間軸 · Timeline
+            </h2>
+          </template>
+          <ol class="ml-1.5 border-l border-default">
+            <li
+              v-for="item in timeline"
+              :key="item.label"
+              class="relative pb-5 pl-6 last:pb-0"
+            >
+              <span class="absolute -left-[5px] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-(--ui-bg-elevated)" />
+              <p class="text-sm font-semibold">
+                {{ item.label }}
+              </p>
+              <p class="font-mono text-xs text-muted">
+                {{ date(item.iso) }}
+              </p>
+            </li>
+          </ol>
+        </UCard>
+      </div>
+
+      <!-- 5. Keys (owner only, loaded on first view) -->
+      <ProfileKeysPanel
+        v-if="isOwner && keysOpened"
+        v-show="tab === 'keys'"
+      />
+    </div>
+  </UContainer>
+</template>

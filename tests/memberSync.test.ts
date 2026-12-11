@@ -13,6 +13,7 @@ import {
   refreshLeftUser,
   retryWaitMs,
   toLeftUserUpdate,
+  countBanners,
   toUserRow,
   type BoostProfile,
   type GuildMember,
@@ -34,6 +35,8 @@ test('toUserRow maps names, keeps the ID a string and marks the member as in the
     global_name: 'Eagle G',
     server_nick: 'Nick',
     avatar: null,
+    banner: null,
+    guild_banner: null,
     in_guild: true,
     synced_at: 'T'
   })
@@ -111,8 +114,9 @@ test('retryWaitMs caps the wait at 10 seconds', () => {
 
 test('toLeftUserUpdate maps like toUserRow and carries only profile fields', () => {
   const full = toLeftUserUpdate({ id: '1', username: ' Eagle ', global_name: ' Eagle G ', avatar: HASH }, 'T')
-  assert.deepEqual(full, { username: 'eagle', global_name: 'Eagle G', avatar: HASH, synced_at: 'T' })
-  assert.deepEqual(Object.keys(full).sort(), ['avatar', 'global_name', 'synced_at', 'username'])
+  assert.deepEqual(full, { username: 'eagle', global_name: 'Eagle G', avatar: HASH, banner: null, synced_at: 'T' })
+  assert.deepEqual(Object.keys(full).sort(), ['avatar', 'banner', 'global_name', 'synced_at', 'username'])
+  assert.equal(toLeftUserUpdate({ id: '1', username: 'a', banner: `a_${HASH}` }, 'T').banner, `a_${HASH}`)
   assert.equal(toLeftUserUpdate({ id: '1', username: 'a', global_name: '' }, 'T').global_name, null)
   assert.equal(toLeftUserUpdate({ id: '1', username: 'a' }, 'T').avatar, null)
   assert.equal(toLeftUserUpdate({ id: '1', username: 'a', avatar: `a_${HASH}` }, 'T').avatar, `a_${HASH}`)
@@ -135,7 +139,7 @@ const run = (responses: unknown[]) => {
 
 test('refreshLeftUser: 200 updated, 404 notFound', async () => {
   const u = await run([ok()]).result
-  assert.deepEqual(u, { kind: 'updated', update: { username: 'bob', global_name: null, avatar: null, synced_at: 'T' } })
+  assert.deepEqual(u, { kind: 'updated', update: { username: 'bob', global_name: null, avatar: null, banner: null, synced_at: 'T' } })
   const n = await run([{ status: 404, body: null }]).result
   assert.deepEqual(n, { kind: 'notFound' })
 })
@@ -250,4 +254,17 @@ test('planBoostSync: no double banking, the plan applied once leaves nothing to 
 test('chunk splits into pieces of at most the size', () => {
   assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]])
   assert.deepEqual(chunk([], 2), [])
+})
+
+test('toUserRow: banner and guild_banner follow the avatar rule (absent or malformed = null, so a removed banner clears)', () => {
+  const row = (user: object, banner?: string | null) => toUserRow({ user: { id: '1', username: 'a', ...user }, banner, roles: [] }, 'T')
+  assert.deepEqual([row({ banner: HASH }, `a_${HASH}`).banner, row({ banner: HASH }, `a_${HASH}`).guild_banner], [HASH, `a_${HASH}`])
+  assert.deepEqual([row({}).banner, row({}).guild_banner], [null, null])
+  assert.deepEqual([row({ banner: 'x' }, 'y').banner, row({ banner: 'x' }, 'y').guild_banner], [null, null])
+})
+
+test('countBanners counts valid guild and user banner hashes', () => {
+  const m = (banner?: string | null, ub?: string | null): GuildMember => ({ user: { id: '1', banner: ub }, banner, roles: [] })
+  assert.deepEqual(countBanners([m(HASH, null), m(null, HASH), m(HASH, HASH), m('bad', 'bad'), m()]), { guild: 2, user: 2 })
+  assert.deepEqual(countBanners([]), { guild: 0, user: 0 })
 })

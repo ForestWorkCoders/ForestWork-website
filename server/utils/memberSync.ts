@@ -1,7 +1,7 @@
 // Pure helpers for the Discord member sync (server/api/cron/sync-members.get.ts).
 // Nothing here touches the network or the database, so tests can import this file directly.
 
-import { toAvatarHash } from './discordAvatar.ts'
+import { toImageHash } from './discordAvatar.ts'
 
 export const MEMBERS_PAGE_SIZE = 1000
 export const MAX_RETRY_WAIT_MS = 10_000
@@ -12,8 +12,11 @@ export interface GuildMember {
     username?: string | null
     global_name?: string | null
     avatar?: string | null
+    banner?: string | null
   }
   nick?: string | null
+  /** Server banner hash */
+  banner?: string | null
   roles?: string[]
   /** ISO timestamp of when the member (last) joined the server */
   joined_at?: string | null
@@ -28,6 +31,10 @@ export interface DiscordUserRow {
   server_nick: string | null
   /** Avatar hash, null = default avatar */
   avatar: string | null
+  /** User banner hash, null = none. Always written, so a removed banner clears */
+  banner: string | null
+  /** Server banner hash, null = none. Always written */
+  guild_banner: string | null
   in_guild: true
   synced_at: string
   /** Left out when Discord does not send it, so an existing value is kept */
@@ -44,6 +51,7 @@ export interface LeftUserUpdate {
   username: string
   global_name: string | null
   avatar: string | null
+  banner: string | null
   synced_at: string
 }
 
@@ -64,7 +72,9 @@ export function toUserRow(member: GuildMember, syncedAt: string): DiscordUserRow
     username: String(user.username || '').trim().toLowerCase(),
     global_name: user.global_name ? String(user.global_name).trim() : null,
     server_nick: member.nick ? String(member.nick).trim() : null,
-    avatar: toAvatarHash(user.avatar),
+    avatar: toImageHash(user.avatar),
+    banner: toImageHash(user.banner),
+    guild_banner: toImageHash(member.banner),
     in_guild: true,
     synced_at: syncedAt
   }
@@ -73,13 +83,14 @@ export function toUserRow(member: GuildMember, syncedAt: string): DiscordUserRow
 }
 
 export function toLeftUserUpdate(
-  user: { id: string, username?: string | null, global_name?: string | null, avatar?: string | null },
+  user: { id: string, username?: string | null, global_name?: string | null, avatar?: string | null, banner?: string | null },
   syncedAt: string
 ): LeftUserUpdate {
   return {
     username: String(user.username || '').trim().toLowerCase(),
     global_name: user.global_name ? String(user.global_name).trim() : null,
-    avatar: toAvatarHash(user.avatar),
+    avatar: toImageHash(user.avatar),
+    banner: toImageHash(user.banner),
     synced_at: syncedAt
   }
 }
@@ -136,6 +147,14 @@ export async function collectMembers(
 
 export function countRole(members: GuildMember[], roleId: string): number {
   return members.reduce((n, m) => n + (Array.isArray(m.roles) && m.roles.includes(roleId) ? 1 : 0), 0)
+}
+
+/** Members with a valid server banner / user banner hash. */
+export function countBanners(members: GuildMember[]): { guild: number, user: number } {
+  return {
+    guild: members.filter(m => toImageHash(m.banner)).length,
+    user: members.filter(m => toImageHash(m.user.banner)).length
+  }
 }
 
 export function countChannelName(count: number): string {
