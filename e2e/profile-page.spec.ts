@@ -5,11 +5,13 @@
 //   WL14e Mahjong tab: visitor sees Overview + Mahjong (achievements in API order, tournament links, sanma ?player= link,
 //   trophy fallback for a broken icon), zero achievements empty state, member without Mahjong = no tab / no tab bar,
 //   owner tab order Overview, Mahjong, My keys (and without Mahjong Overview, My keys), phone no-horizontal-scroll, light + dark.
+//   Level card (XP awards): 1234 XP -> Lv. 62 at 70%, 0 XP, boundary 20 XP, dark mode, phone no-overflow, axe light + dark, screenshots.
 // Preconditions: none. Every API call (/api/members/*/profile, /api/members/me/keys, /api/auth/me) and every image host
 //   is stubbed with page.route, so the run touches no database, Discord or Steam.
 // Navigation is CLIENT-SIDE (load "/", then router.push) because useFetch on a direct load runs inside the dev server,
 //   where page.route cannot intercept it.
 import { mkdirSync } from 'node:fs'
+import AxeBuilder from '@axe-core/playwright'
 import type { Page, Route } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { hydrated, noHScroll, watchErrors } from './helpers'
@@ -409,6 +411,101 @@ test.describe('profile page', () => {
         await noHScroll(page)
         await shot(page, `mahjong-${scheme}`)
       })
+    }
+  })
+
+  // ---- Level card (XP awards) ----
+  const level = (xp: number) => ({ level: Math.floor(xp / 20) + 1, xp, into_level: xp % 20, per_level: 20 })
+  const fillOf = (page: Page) => page.getByTestId('level-progress').locator('> div')
+  const openWithXp = async (page: Page, xp: number) => {
+    await stub(page, { profiles: { [OTHER_ID]: { body: profile({ discord_id: OTHER_ID, level: level(xp) }) } } })
+    await openProfile(page, OTHER_ID)
+    await expect(page.getByTestId('level-card')).toBeVisible()
+  }
+  const fillRatio = (page: Page) => page.evaluate(() => {
+    const bar = document.querySelector('[data-testid="level-progress"]') as HTMLElement
+    const fill = bar.firstElementChild as HTMLElement
+    return { bar: bar.getBoundingClientRect().width, fill: fill.getBoundingClientRect().width }
+  })
+
+  test('PROF-18 level card: 1234 XP shows Lv. 62, 1,234 XP and a 14/20 bar filled to 70%', async ({ page }) => {
+    await openWithXp(page, 1234)
+    await expect(page.getByTestId('level-value')).toHaveText('Lv. 62')
+    await expect(page.getByTestId('level-xp')).toHaveText('1,234 XP')
+    const bar = page.getByRole('progressbar', { name: /Progress to next level/ })
+    await expect(bar).toHaveAttribute('aria-valuenow', '14')
+    await expect(bar).toHaveAttribute('aria-valuemax', '20')
+    await expect(bar).toHaveAttribute('aria-valuemin', '0')
+    await expect(fillOf(page)).toHaveCSS('width', /.+/)
+    await expect(fillOf(page)).toHaveAttribute('style', /width:\s*70%/)
+    await expect(page.getByTestId('level-card').getByText('14 / 20')).toBeVisible()
+  })
+
+  test('PROF-19 level card: 0 XP is Lv. 1 with an empty fill and a visible track', async ({ page }) => {
+    await openWithXp(page, 0)
+    await expect(page.getByTestId('level-value')).toHaveText('Lv. 1')
+    await expect(page.getByTestId('level-xp')).toHaveText('0 XP')
+    await expect(page.getByTestId('level-progress')).toHaveAttribute('aria-valuenow', '0')
+    await expect(page.getByTestId('level-progress')).toBeVisible()
+    await expect(fillOf(page)).toHaveAttribute('style', /width:\s*0%/)
+    const r = await fillRatio(page)
+    expect(r.bar).toBeGreaterThan(50)
+    expect(r.fill).toBe(0)
+  })
+
+  test('PROF-20 level card: exactly 20 XP is Lv. 2 with zero progress', async ({ page }) => {
+    await openWithXp(page, 20)
+    await expect(page.getByTestId('level-value')).toHaveText('Lv. 2')
+    await expect(page.getByTestId('level-xp')).toHaveText('20 XP')
+    await expect(page.getByTestId('level-progress')).toHaveAttribute('aria-valuenow', '0')
+    await expect(fillOf(page)).toHaveAttribute('style', /width:\s*0%/)
+  })
+
+  test('PROF-21 level card renders in dark mode with the same values', async ({ page }) => {
+    await openWithXp(page, 1234)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    await expect(page.getByTestId('level-value')).toHaveText('Lv. 62')
+    await expect(page.getByTestId('level-xp')).toBeVisible()
+    await expect(page.getByTestId('level-progress')).toHaveAttribute('aria-valuenow', '14')
+    const r = await fillRatio(page)
+    expect(r.fill / r.bar).toBeCloseTo(0.7, 1)
+  })
+
+  test('PROF-22 level card causes no horizontal scroll (large XP, both schemes)', async ({ page }) => {
+    await openWithXp(page, 987654321)
+    await expect(page.getByTestId('level-xp')).toHaveText('987,654,321 XP')
+    await noHScroll(page)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    await noHScroll(page)
+  })
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`PROF-23 axe: profile Overview with the level card has no serious/critical violations (${scheme})`, async ({ page }) => {
+      await openWithXp(page, 1234)
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect(page.locator('html')).toHaveClass(scheme === 'dark' ? /dark/ : /^((?!dark).)*$/)
+      await expect(page.getByRole('heading', { level: 1, name: 'Tree Keeper' })).toBeVisible()
+      const res = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        // Nuxt DevTools overlay exists only on the dev server, is not part of the page and is absent from production builds.
+        .exclude('nuxt-devtools-frame')
+        .analyze()
+      const bad = res.violations
+        // html-has-lang is a known site-wide finding (A11Y-F1 in a11y-axe.spec.ts), not part of this page.
+        .filter(v => (v.impact === 'serious' || v.impact === 'critical') && v.id !== 'html-has-lang')
+        .map(v => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0]!.target.join(' ')}`)
+      expect(bad).toEqual([])
+    })
+  }
+
+  test('PROF-24 screenshots of the level card in light and dark', async ({ page }) => {
+    await openWithXp(page, 1234)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect(page.locator('html')).toHaveClass(scheme === 'dark' ? /dark/ : /^((?!dark).)*$/)
+      await shot(page, `level-${scheme}`)
     }
   })
 })
