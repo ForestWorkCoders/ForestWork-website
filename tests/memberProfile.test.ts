@@ -1,0 +1,137 @@
+// Run with: pnpm test  (node's built-in test runner)
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  fetchOwnKeys,
+  fetchPublicProfile,
+  isMemberId,
+  toOwnKey,
+  toPublicProfile,
+  KEY_COLUMNS,
+  PROFILE_COLUMNS,
+  USER_COLUMNS,
+  type MemberDb,
+  type ProfileRow,
+  type UserRow
+} from '../server/utils/memberProfile.ts'
+
+const HASH = '0123456789abcdef0123456789abcdef'
+const ID = '1465040547584212994' // above 2^53
+const user: UserRow = {
+  discord_id: ID, username: 'eagle', global_name: 'Eagle', server_nick: 'EaglePB2', avatar: HASH,
+  created_at: '2020-01-01T00:00:00Z', joined_at: '2021-02-03T00:00:00Z', in_guild: true
+}
+
+// Fake client: records every query, answers from `tables` filtered by the .eq() value.
+type Row = Record<string, unknown>
+interface Call { table: string, select?: string, eq: [string, unknown][], order?: unknown }
+
+function fakeDb(tables: Record<string, Row[]>, fail?: string) {
+  const calls: Call[] = []
+  const db: MemberDb = {
+    from(table: string) {
+      const call: Call = { table, eq: [] }
+      calls.push(call)
+      const result = <T>(data: T) => fail === table ? { data: null, error: new Error('boom') } : { data, error: null }
+      const rows = () => tables[table].filter(r => call.eq.every(([, v]) => r.discord_id === v))
+      const q = {
+        select(cols: string) {
+          call.select = cols
+          return q
+        },
+        eq(c: string, v: unknown) {
+          call.eq.push([c, v])
+          return q
+        },
+        order(c: string, o: unknown) {
+          call.order = [c, o]
+          return q
+        },
+        maybeSingle: async () => result(rows()[0] ?? null),
+        then: (ok: (r: unknown) => unknown) => ok(result(rows()))
+      }
+      return q
+    }
+  }
+  return { db, calls }
+}
+
+test('isMemberId: snowflakes that fit a bigint only', () => {
+  assert.ok(isMemberId(ID))
+  assert.ok(isMemberId('9223372036854775807'))
+  for (const bad of ['', 'abc', '123', '12345678901234567890', '9223372036854775808', '-1', '1e18', ' 1465040547584212994', undefined, 5, null]) {
+    assert.equal(isMemberId(bad), false, String(bad))
+  }
+})
+
+test('toPublicProfile: maps every public field and keeps the ID a string', () => {
+  const p = toPublicProfile(user, {
+    level: 7, xp: 1234, is_currently_boosting: true, premium_since: '2024-05-01T00:00:00Z', historical_boost_months: 9,
+    server_coins: 10, reputation: 2, twitch_coins: 3, forest_coins: 4
+  })
+  assert.deepEqual(p, {
+    discord_id: ID, username: 'eagle', global_name: 'Eagle', server_nick: 'EaglePB2',
+    avatar_url: `https://cdn.discordapp.com/avatars/${ID}/${HASH}.png`,
+    account_created_at: '2020-01-01T00:00:00Z', joined_at: '2021-02-03T00:00:00Z', in_guild: true,
+    boost: { is_boosting: true, since: '2024-05-01T00:00:00Z', historical_months: 9 },
+    wallet: { server_coins: 10, reputation: 2, twitch_coins: 3, forest_coins: 4 },
+    level: 7, xp: 1234
+  })
+})
+
+test('toPublicProfile: no member_profiles row gives defaults, a left member keeps in_guild false', () => {
+  const p = toPublicProfile({ ...user, avatar: null, in_guild: false }, null)
+  assert.equal(p.in_guild, false)
+  assert.match(p.avatar_url, /\/embed\/avatars\/\d\.png$/)
+  assert.deepEqual(p.boost, { is_boosting: false, since: null, historical_months: 0 })
+  assert.deepEqual(p.wallet, { server_coins: 0, reputation: 0, twitch_coins: 0, forest_coins: 0 })
+  assert.equal(p.level, 0)
+  assert.equal(p.xp, 0)
+})
+
+test('toPublicProfile: never carries steam_key, metadata or other stray columns', () => {
+  const dirtyUser = { ...user, steam_key: 'AAAAA-BBBBB-CCCCC', metadata: { x: 1 } } as UserRow
+  const dirtyProfile = { level: 1, steam_key: 'AAAAA-BBBBB-CCCCC', metadata: { secret: 1 } } as ProfileRow
+  const json = JSON.stringify(toPublicProfile(dirtyUser, dirtyProfile))
+  assert.doesNotMatch(json, /steam_key|metadata|AAAAA|secret/)
+})
+
+test('column lists are explicit and leave out the secrets', () => {
+  for (const cols of [USER_COLUMNS, PROFILE_COLUMNS]) {
+    assert.doesNotMatch(cols, /\*|steam_key|metadata/)
+  }
+  assert.match(USER_COLUMNS, /discord_id::text/)
+  assert.doesNotMatch(KEY_COLUMNS, /\*|created_at|metadata/)
+})
+
+test('fetchPublicProfile: known member, unknown member (null), database error (throws)', async () => {
+  const tables = { discord_users: [{ ...user }], member_profiles: [] as Row[] }
+  const { db, calls } = fakeDb(tables)
+  assert.equal((await fetchPublicProfile(db, ID))?.username, 'eagle') // no member_profiles row: defaults
+  assert.equal(await fetchPublicProfile(db, '999999999999999999'), null)
+  assert.ok(calls.every(c => c.select && c.select !== '*'))
+  await assert.rejects(fetchPublicProfile(fakeDb(tables, 'member_profiles').db, ID))
+})
+
+test('toOwnKey: whitelists the five fields, drops created_at', () => {
+  const k = toOwnKey({ id: 1, discord_id: ID, game_name: 'G', steam_app_id: 10, steam_key: 'K', sent_at: 's', redeemed_at: null, created_at: 'c' })
+  assert.deepEqual(k, { game_name: 'G', steam_app_id: 10, steam_key: 'K', sent_at: 's', redeemed_at: null })
+})
+
+test('fetchOwnKeys: filters by the given owner only, newest first; another member sees none of them', async () => {
+  const OTHER = '1465040547584212995'
+  const tables = {
+    member_key_redemptions: [
+      { discord_id: ID, game_name: 'Mine', steam_app_id: 1, steam_key: 'MINE-KEY', sent_at: '2024-01-01', redeemed_at: null, created_at: 'x' },
+      { discord_id: OTHER, game_name: 'Theirs', steam_app_id: 2, steam_key: 'THEIR-KEY', sent_at: '2024-01-02', redeemed_at: '2024-01-03', created_at: 'x' }
+    ]
+  }
+  const { db, calls } = fakeDb(tables)
+  const mine = await fetchOwnKeys(db, ID)
+  assert.deepEqual(mine.map(k => k.game_name), ['Mine'])
+  assert.deepEqual(calls[0].eq, [['discord_id', ID]])
+  assert.deepEqual(calls[0].order, ['sent_at', { ascending: false }])
+  assert.doesNotMatch(JSON.stringify(mine), /THEIR-KEY|created_at/)
+  assert.deepEqual((await fetchOwnKeys(db, OTHER)).map(k => k.game_name), ['Theirs'])
+  assert.deepEqual(await fetchOwnKeys(db, '1465040547584212996'), [])
+})

@@ -1,0 +1,134 @@
+// Public member profile and the owner-only Steam key archive.
+// Pure mapping plus two small queries over an injected client, so tests can run without Supabase.
+// The tables are server-only (RLS on, no anon grants): these functions need the service-role client.
+
+import { discordAvatarUrl } from './discordAvatar.ts'
+import { isSnowflake } from './memberSync.ts'
+
+// Minimal client shape: `from` only. Tests pass a fake.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the supabase builder types are not worth mirroring
+export type MemberDb = { from: (table: string) => any }
+
+const MAX_BIGINT = 9223372036854775807n
+
+/** A snowflake that also fits the bigint column: a longer one would make Postgres fail with "out of range" (a 500). */
+export function isMemberId(id: unknown): id is string {
+  return isSnowflake(id) && BigInt(id) <= MAX_BIGINT
+}
+
+// Explicit column lists, never `*`. IDs come back as text: a bigint above 2^53 rounds in JS.
+// No `steam_key` and no `metadata` here, on purpose.
+export const USER_COLUMNS = 'discord_id:discord_id::text, username, global_name, server_nick, avatar, created_at, joined_at, in_guild'
+export const PROFILE_COLUMNS = 'level, xp, is_currently_boosting, premium_since, historical_boost_months, server_coins, reputation, twitch_coins, forest_coins'
+export const KEY_COLUMNS = 'game_name, steam_app_id, steam_key, sent_at, redeemed_at'
+
+export interface UserRow {
+  discord_id: string
+  username: string
+  global_name: string | null
+  server_nick: string | null
+  avatar: string | null
+  created_at: string | null
+  joined_at: string | null
+  in_guild: boolean | null
+}
+
+export interface ProfileRow {
+  level?: number | string | null
+  xp?: number | string | null
+  is_currently_boosting?: boolean | null
+  premium_since?: string | null
+  historical_boost_months?: number | string | null
+  server_coins?: number | string | null
+  reputation?: number | string | null
+  twitch_coins?: number | string | null
+  forest_coins?: number | string | null
+}
+
+export interface PublicProfile {
+  discord_id: string
+  username: string
+  global_name: string | null
+  server_nick: string | null
+  avatar_url: string
+  account_created_at: string | null
+  joined_at: string | null
+  in_guild: boolean
+  boost: { is_boosting: boolean, since: string | null, historical_months: number }
+  wallet: { server_coins: number, reputation: number, twitch_coins: number, forest_coins: number }
+  level: number
+  xp: number
+}
+
+const num = (v: unknown): number => {
+  const n = Number(v)
+  return Number.isFinite(n) ? n : 0
+}
+
+/** user row + optional member_profiles row -> public profile. Built field by field: unknown columns never pass through. */
+export function toPublicProfile(user: UserRow, profile: ProfileRow | null | undefined): PublicProfile {
+  const p = profile ?? {}
+  return {
+    discord_id: user.discord_id,
+    username: user.username,
+    global_name: user.global_name ?? null,
+    server_nick: user.server_nick ?? null,
+    avatar_url: discordAvatarUrl(user.discord_id, user.avatar),
+    account_created_at: user.created_at ?? null,
+    joined_at: user.joined_at ?? null,
+    in_guild: user.in_guild === true,
+    boost: {
+      is_boosting: p.is_currently_boosting === true,
+      since: p.premium_since ?? null,
+      historical_months: num(p.historical_boost_months)
+    },
+    wallet: {
+      server_coins: num(p.server_coins),
+      reputation: num(p.reputation),
+      twitch_coins: num(p.twitch_coins),
+      forest_coins: num(p.forest_coins)
+    },
+    level: num(p.level),
+    xp: num(p.xp)
+  }
+}
+
+export interface OwnKey {
+  game_name: string
+  steam_app_id: number | null
+  steam_key: string
+  sent_at: string | null
+  redeemed_at: string | null
+}
+
+/** Whitelist: `created_at` and anything else the row carries stays behind. */
+export function toOwnKey(row: Record<string, unknown>): OwnKey {
+  return {
+    game_name: row.game_name as string,
+    steam_app_id: (row.steam_app_id as number | null) ?? null,
+    steam_key: row.steam_key as string,
+    sent_at: (row.sent_at as string | null) ?? null,
+    redeemed_at: (row.redeemed_at as string | null) ?? null
+  }
+}
+
+/** null = no such member. Left members are still returned (in_guild false). Throws on a database error. */
+export async function fetchPublicProfile(db: MemberDb, id: string): Promise<PublicProfile | null> {
+  const [user, profile] = await Promise.all([
+    db.from('discord_users').select(USER_COLUMNS).eq('discord_id', id).maybeSingle(),
+    db.from('member_profiles').select(PROFILE_COLUMNS).eq('discord_id', id).maybeSingle()
+  ])
+  if (user.error) throw user.error
+  if (profile.error) throw profile.error
+  return user.data ? toPublicProfile(user.data, profile.data) : null
+}
+
+/** Only ever filters by the ID it is given: the route passes the session's ID and nothing from the request. */
+export async function fetchOwnKeys(db: MemberDb, ownerId: string): Promise<OwnKey[]> {
+  const { data, error } = await db.from('member_key_redemptions')
+    .select(KEY_COLUMNS)
+    .eq('discord_id', ownerId)
+    .order('sent_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map(toOwnKey)
+}
