@@ -20,9 +20,26 @@ export function isMemberId(id: unknown): id is string {
 // Explicit column lists, never `*`. IDs come back as text: a bigint above 2^53 rounds in JS.
 // No `steam_key` and no `metadata` here, on purpose.
 export const USER_COLUMNS = 'discord_id:discord_id::text, username, global_name, server_nick, avatar, banner, guild_banner, created_at, joined_at, in_guild'
-export const PROFILE_COLUMNS = 'level, xp, is_currently_boosting, premium_since, historical_boost_months, server_coins, reputation, twitch_coins, forest_coins'
+export const PROFILE_COLUMNS = 'xp, is_currently_boosting, premium_since, historical_boost_months, server_coins, reputation, twitch_coins, forest_coins'
 export const PARTICIPANT_COLUMNS = 'account_id, nickname'
 export const KEY_COLUMNS = 'game_name, steam_app_id, steam_key, sent_at, redeemed_at'
+
+export const XP_PER_LEVEL = 20
+
+export interface LevelProgress {
+  level: number
+  /** Total XP: the sum of the member's awards */
+  xp: number
+  /** XP earned inside the current level, 0..per_level-1 */
+  into_level: number
+  per_level: number
+}
+
+/** The one place the level rule lives: level = floor(xp / 20) + 1. Computed, never stored. */
+export function levelFromXp(xp: number): LevelProgress {
+  const total = Number.isFinite(xp) && xp > 0 ? Math.floor(xp) : 0
+  return { level: Math.floor(total / XP_PER_LEVEL) + 1, xp: total, into_level: total % XP_PER_LEVEL, per_level: XP_PER_LEVEL }
+}
 
 export interface UserRow {
   discord_id: string
@@ -38,7 +55,6 @@ export interface UserRow {
 }
 
 export interface ProfileRow {
-  level?: number | string | null
   xp?: number | string | null
   is_currently_boosting?: boolean | null
   premium_since?: string | null
@@ -62,8 +78,7 @@ export interface PublicProfile {
   in_guild: boolean
   boost: { is_boosting: boolean, since: string | null, historical_months: number }
   wallet: { server_coins: number, reputation: number, twitch_coins: number, forest_coins: number }
-  level: number
-  xp: number
+  level: LevelProgress
   /** Linked Mahjong Soul account (mahjong.participants), else null */
   mahjong: { account_id: number, nickname: string | null, achievements: Achievement[] } | null
 }
@@ -97,8 +112,7 @@ export function toPublicProfile(user: UserRow, profile: ProfileRow | null | unde
       twitch_coins: num(p.twitch_coins),
       forest_coins: num(p.forest_coins)
     },
-    level: num(p.level),
-    xp: num(p.xp),
+    level: levelFromXp(num(p.xp)),
     mahjong
   }
 }

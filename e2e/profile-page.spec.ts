@@ -33,9 +33,10 @@ const profile = (over: Record<string, unknown> = {}) => ({
   in_guild: true,
   boost: { is_boosting: true, since: '2022-01-02T00:00:00Z', historical_months: 3 },
   wallet: { server_coins: 12345 },
+  level: { level: 11, xp: 215, into_level: 15, per_level: 20 },
   mahjong: null,
   // Private fields the real API never returns; if the page ever rendered them these values would show up.
-  reputation: 987654, twitch: 'secret_twitch_name', forest: 424242, level: 777, xp: 565656,
+  reputation: 987654, twitch: 'secret_twitch_name', forest: 424242,
   ...over
 })
 
@@ -128,7 +129,7 @@ test.describe('profile page', () => {
     })
     await test.step('no private wallet or progress values appear', async () => {
       const text = await page.locator('main').innerText()
-      for (const secret of ['987654', '987,654', 'secret_twitch_name', '424242', '424,242', '777', '565656', '565,656']) {
+      for (const secret of ['987654', '987,654', 'secret_twitch_name', '424242', '424,242']) {
         expect(text, secret).not.toContain(secret)
       }
     })
