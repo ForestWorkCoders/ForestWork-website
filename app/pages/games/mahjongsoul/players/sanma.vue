@@ -58,7 +58,15 @@ const excludeGroup = ref(false)
 const { data: playerItemsData } = await useFetch<PlayerItem[]>('/api/mahjong/players')
 const playerItems = computed(() => playerItemsData.value || [])
 
+const route = useRoute()
+// ?player=<account_id> wins over the signed-in member and the first player, when it names a known player
+const queryPlayerId = computed(() => {
+    const id = Number.parseInt(String(route.query.player ?? ''), 10)
+    return playerItems.value.some(p => p.id === id) ? id : null
+})
+
 const initialPlayerId = computed(() => {
+    if (queryPlayerId.value) return queryPlayerId.value
     if (myMahjongStatus.value?.linked && myMahjongStatus.value.player) {
         return myMahjongStatus.value.player.accountId
     }
@@ -68,7 +76,7 @@ const initialPlayerId = computed(() => {
 const selectedPlayerId = ref<number>(initialPlayerId.value)
 
 watch(myMahjongStatus, (status) => {
-    if (status?.linked && status.player) {
+    if (!queryPlayerId.value && status?.linked && status.player) {
         selectedPlayerId.value = status.player.accountId
     }
 }, { immediate: true })
@@ -356,11 +364,6 @@ interface Achievement { title: string; tournamentId: string; tournamentTitle: st
 const achievements = computed<Achievement[]>(() => {
     return (statsData.value as any)?.achievements || []
 })
-// 載入失敗的圖示網址，退回預設獎盃 (以網址記錄，換選手或重新查詢都不必重置)
-const failedAchievementIcons = ref(new Set<string>())
-const onAchievementIconError = (url: string) => {
-    failedAchievementIcons.value = new Set(failedAchievementIcons.value).add(url)
-}
 
 // 好品味互動：點擊對手卡片瞬間切換主視角，全頁自動重算該對手數據
 const inspectOpponent = (oppAccountId: number) => {
@@ -879,21 +882,7 @@ const dealInTargetOption = computed(() => {
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                <div v-for="(ach, idx) in achievements" :key="idx"
-                    class="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-accented border border-gray-100 dark:border-default">
-                    <div class="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center bg-secondary/10">
-                        <img v-if="ach.iconUrl && !failedAchievementIcons.has(ach.iconUrl)" :src="ach.iconUrl" loading="lazy"
-                            decoding="async" :alt="ach.title" class="w-8 h-8 object-contain"
-                            @error="onAchievementIconError(ach.iconUrl)">
-                        <UIcon v-else name="i-lucide-trophy" class="w-5 h-5 text-secondary" />
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-sm font-bold text-gray-900 dark:text-white truncate" :title="ach.title">{{ ach.title }}</div>
-                        <NuxtLink :to="`/games/mahjongsoul/tournaments/${ach.tournamentId}`"
-                            class="block text-xs font-mono text-primary truncate hover:underline focus-visible:underline" :title="ach.tournamentTitle">{{ ach.tournamentTitle }}</NuxtLink>
-                        <div class="text-xs font-mono text-muted">{{ ach.date }}</div>
-                    </div>
-                </div>
+                <MahjongAchievementCard v-for="ach in achievements" :key="`${ach.tournamentId}|${ach.title}|${ach.date}`" :achievement="ach" />
             </div>
         </div>
 
