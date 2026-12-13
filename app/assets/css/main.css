@@ -39,6 +39,10 @@
      slate-100 tab/table surfaces. Halfway to slate-600 is 4.8:1 even on slate-200,
      and still lighter than toned text (slate-600). Dark keeps slate-400 (5.8:1+). */
   --ui-text-muted: color-mix(in oklab, var(--ui-color-neutral-500), var(--ui-color-neutral-600));
+
+  /* Error text: Nuxt UI's red-500 is 3.8:1 on white, under AA for small text (the profile edit
+     counter is 12px). red-600 is 4.8:1. Dark keeps red-400 (restated below). */
+  --ui-error: var(--ui-color-error-600);
 }
 
 .dark {
@@ -47,6 +51,7 @@
 
   /* Must be restated: :root above also matches <html class="dark"> and, being unlayered, beats Nuxt UI's own dark value */
   --ui-text-muted: var(--ui-color-neutral-400);
+  --ui-error: var(--ui-color-error-400);
 
   /* Dark surfaces (see /brand): Ink Black page, #161B22 cards, #30363D borders.
      Nuxt UI's defaults are slate-900 / slate-800, which read navy next to Ink Black. */
