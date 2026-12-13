@@ -675,6 +675,12 @@ const forestCommands = [
         options: [
             { name: 'edit', description: '編輯我的羈絆與簡介', type: 1 },
             {
+                name: 'link',
+                description: '取得個人檔案連結（預設為自己）',
+                type: 1,
+                options: [{ name: 'member', description: '要查看的成員', type: 6, required: false }]
+            },
+            {
                 name: 'clear',
                 description: '【管理伺服器】清除某位成員的羈絆與簡介',
                 type: 1,

@@ -5,6 +5,7 @@
 // The target of a save is always the invoking user taken from the signed payload, never a form field.
 import type { H3Event } from 'h3'
 import { getSupabase } from '../../utils/supabase.ts'
+import { SITE_URL } from './site.ts'
 import { isMemberId, type MemberDb } from '../../utils/memberProfile.ts'
 import {
   BOND_STATUS_MAX, INTRO_MAX, MemberTextError, fetchMemberText, memberTextMessage, parseMemberTexts, saveMemberText,
@@ -72,8 +73,20 @@ async function handleClear(interaction: any, db: MemberDb) {
   return ephemeral(`🧹 已清除 <@${target}> 的羈絆與簡介。`, { allowed_mentions: { parse: [] } })
 }
 
+function handleLink(interaction: any) {
+  const given = interaction.data?.options?.[0]?.options?.find((o: any) => o.name === 'member')?.value
+  const target = given ?? callerOf(interaction)
+  if (!isMemberId(target)) return ephemeral('❌ 無法辨識成員。')
+  const url = `${SITE_URL}/profiles/${target}`
+  return ephemeral(`🔗 <@${target}> 的個人檔案：${url}`, {
+    allowed_mentions: { parse: [] },
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: '開啟個人檔案', url }] }]
+  })
+}
+
 export async function handleProfileCommand(interaction: any, _event?: H3Event, db: MemberDb = getSupabase()) {
   const sub = interaction.data?.options?.[0]?.name
+  if (sub === 'link') return handleLink(interaction)
   if (sub === 'clear') return handleClear(interaction, db)
   if (sub !== 'edit') return ephemeral('⚠️ 未知子指令')
   const callerId = callerOf(interaction)
