@@ -1389,10 +1389,12 @@ export type Database = {
       }
       member_profiles: {
         Row: {
+          bond_status: string | null
           created_at: string
           discord_id: number
           forest_coins: number
           historical_boost_months: number
+          intro: string | null
           is_currently_boosting: boolean
           metadata: Json
           premium_since: string | null
@@ -1403,10 +1405,12 @@ export type Database = {
           xp: number
         }
         Insert: {
+          bond_status?: string | null
           created_at?: string
           discord_id: number
           forest_coins?: number
           historical_boost_months?: number
+          intro?: string | null
           is_currently_boosting?: boolean
           metadata?: Json
           premium_since?: string | null
@@ -1417,10 +1421,12 @@ export type Database = {
           xp?: number
         }
         Update: {
+          bond_status?: string | null
           created_at?: string
           discord_id?: number
           forest_coins?: number
           historical_boost_months?: number
+          intro?: string | null
           is_currently_boosting?: boolean
           metadata?: Json
           premium_since?: string | null

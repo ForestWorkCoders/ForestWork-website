@@ -666,6 +666,27 @@ const forestCommands = [
         ],
         // 好品味：在 Discord 控制面將預設權限鎖死給管理員（雙重防禦）
         default_member_permissions: '8' // 8 代表 Administrator
+    },
+    {
+        name: 'profile',
+        description: '編輯個人檔案的羈絆與簡介',
+        // No default_member_permissions: it applies to the whole command and would hide `edit` from everyone.
+        // `clear` is enforced server-side instead (Manage Server check in server/discord/commands/profile.ts).
+        options: [
+            { name: 'edit', description: '編輯我的羈絆與簡介', type: 1 },
+            {
+                name: 'link',
+                description: '取得個人檔案連結（預設為自己）',
+                type: 1,
+                options: [{ name: 'member', description: '要查看的成員', type: 6, required: false }]
+            },
+            {
+                name: 'clear',
+                description: '【管理伺服器】清除某位成員的羈絆與簡介',
+                type: 1,
+                options: [{ name: 'member', description: '要清除的成員', type: 6, required: true }]
+            }
+        ]
     }
 ]
 

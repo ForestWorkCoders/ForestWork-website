@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import { commandRegistry } from '../../discord/commands'
 import { handleCardCommand, handleCardCreateModal, handleCardProfileModal, handleCardAutocomplete } from '../../discord/commands/card'
 import { handleLinerBattleCommand, handleLinerBattleButton, handleLinerBattleModal } from '../../discord/commands/linerbattle'
+import { handleProfileModal, PROFILE_MODAL_ID } from '../../discord/commands/profile'
 import { handleGiveQuasoContextMenu } from '../../discord/commands/quaso'
 import { handleRoomCommand } from '../../discord/commands/room'
 import { renderCurseLeaderboardPayload, renderQuasoLeaderboardPayload, renderSkillLeaderboardPayload } from '../../discord/commands/leaderboard'
@@ -172,7 +173,10 @@ export default defineEventHandler(async (event) => {
   }
 
   if (interaction.type === 5) {
-    const customId = interaction.data?.custom_id
+    const customId = interaction.data?.custom_id || ''
+    if (customId === PROFILE_MODAL_ID) {
+      return await handleProfileModal(interaction, event)
+    }
     if (customId === 'trpg_card_create_modal') {
       return await handleCardCreateModal(interaction, event)
     }
