@@ -15,6 +15,8 @@ interface Profile {
   boost: { is_boosting: boolean, since: string | null, historical_months: number }
   wallet: { server_coins: number }
   level: { level: number, xp: number, into_level: number, per_level: number }
+  bond_status: string | null
+  intro: string | null
   mahjong: { account_id: number, nickname: string | null, achievements: Achievement[] } | null
 }
 
@@ -41,6 +43,19 @@ watch(id, () => (bannerFailed.value = false))
 
 // Auth resolves in the browser after mount: never show the keys tab until it has, so SSR and hydration agree
 const isOwner = computed(() => !isPending.value && !!user.value && String(user.value.id) === id.value)
+// Edit dialog: focus goes back to the button that opened it
+const editOpen = ref(false)
+const editButton = ref<{ $el: HTMLElement } | null>(null)
+watch(editOpen, (o) => {
+  if (!o) nextTick(() => editButton.value?.$el.focus())
+})
+function onSaved(texts: { bond_status: string | null, intro: string | null }) {
+  if (profile.value) profile.value = { ...profile.value, ...texts }
+}
+
+// On a phone the bubble sits above the avatar, over the banner: give the banner room for long text (~16 chars a line)
+const bondMinHeight = computed(() => `${Math.ceil([...(profile.value?.bond_status ?? '')].length / 16) * 1.4 + 9}rem`)
+
 const tab = ref('overview')
 const keysOpened = ref(false)
 const tabs = computed(() => [
@@ -160,7 +175,11 @@ const levelPct = computed(() => {
       class="space-y-6"
     >
       <!-- 1. Banner -->
-      <div class="relative aspect-[16/7] w-full overflow-hidden rounded-xl bg-linear-to-br from-forest-700 to-forest-900 shadow-sm sm:aspect-[3/1] dark:from-forest-900 dark:to-forest-950">
+      <div
+        class="relative aspect-[16/7] w-full overflow-hidden rounded-xl bg-linear-to-br from-forest-700 to-forest-900 shadow-sm sm:aspect-[3/1] dark:from-forest-900 dark:to-forest-950"
+        :class="profile.bond_status ? 'max-sm:min-h-(--bond-min)' : ''"
+        :style="{ '--bond-min': bondMinHeight }"
+      >
         <img
           v-if="profile.banner_url && !bannerFailed"
           :src="profile.banner_url"
@@ -178,11 +197,26 @@ const levelPct = computed(() => {
 
       <!-- 2. Header -->
       <div class="flex items-start gap-4 px-4 sm:px-6">
-        <UAvatar
-          :src="profile.avatar_url"
-          :alt="title"
-          class="relative -mt-[4.5rem] size-24 shrink-0 ring-4 ring-(--ui-bg) sm:-mt-20 sm:size-28"
-        />
+        <div class="relative -mt-[4.5rem] shrink-0 sm:-mt-20">
+          <!-- Bond bubble: always visible, tail points down at the avatar -->
+          <div
+            v-if="profile.bond_status"
+            class="absolute bottom-full left-0 z-10 mb-3 w-max max-w-[calc(100vw-4rem)] rounded-xl border border-default bg-elevated px-3 py-2 text-sm text-default shadow-sm sm:max-w-sm"
+            data-testid="profile-bond"
+          >
+            <span class="sr-only">羈絆：</span>
+            <span class="whitespace-pre-line break-words">{{ profile.bond_status }}</span>
+            <span
+              class="absolute -bottom-1.5 left-9 size-3 rotate-45 border-b border-r border-default bg-elevated"
+              aria-hidden="true"
+            />
+          </div>
+          <UAvatar
+            :src="profile.avatar_url"
+            :alt="title"
+            class="size-24 ring-4 ring-(--ui-bg) sm:size-28"
+          />
+        </div>
         <div class="min-w-0">
           <h1 class="break-words text-2xl font-extrabold leading-tight">
             {{ title }}
@@ -199,6 +233,25 @@ const levelPct = computed(() => {
           >
             @{{ profile.username }}
           </p>
+          <p
+            class="mt-2 whitespace-pre-line break-words text-sm"
+            :class="profile.intro ? 'text-default' : 'text-muted'"
+            data-testid="profile-intro"
+          >
+            {{ profile.intro || '這個人好懶，什麽東西都沒留下……' }}
+          </p>
+          <UButton
+            v-if="isOwner"
+            ref="editButton"
+            class="mt-2 max-sm:min-h-11"
+            icon="i-lucide-pencil"
+            color="neutral"
+            variant="soft"
+            size="sm"
+            label="編輯簡介 · Edit"
+            data-testid="profile-edit-open"
+            @click="editOpen = true"
+          />
           <UBadge
             v-if="!profile.in_guild"
             class="mt-2"
@@ -208,6 +261,14 @@ const levelPct = computed(() => {
           />
         </div>
       </div>
+
+      <ProfileEditTextsModal
+        v-if="isOwner"
+        v-model:open="editOpen"
+        :bond-status="profile.bond_status"
+        :intro="profile.intro"
+        @saved="onSaved"
+      />
 
       <!-- 3. Tabs: only when there is more than Overview -->
       <UTabs
