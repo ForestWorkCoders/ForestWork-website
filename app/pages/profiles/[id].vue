@@ -14,6 +14,7 @@ interface Profile {
   in_guild: boolean
   boost: { is_boosting: boolean, since: string | null, historical_months: number }
   wallet: { server_coins: number }
+  level: { level: number, xp: number, into_level: number, per_level: number }
   mahjong: { account_id: number, nickname: string | null, achievements: Achievement[] } | null
 }
 
@@ -93,6 +94,12 @@ useSeoMeta({
 })
 
 const cardUi = { root: 'rounded-xl shadow-sm' }
+
+// Bar fill 0..100%; a member with no XP gets an empty track
+const levelPct = computed(() => {
+  const l = profile.value?.level
+  return l && l.per_level > 0 ? Math.min(100, Math.max(0, (l.into_level / l.per_level) * 100)) : 0
+})
 </script>
 
 <template>
@@ -218,6 +225,48 @@ const cardUi = { root: 'rounded-xl shadow-sm' }
         aria-label="總覽 · Overview"
         class="space-y-6"
       >
+        <UCard
+          :ui="cardUi"
+          data-testid="level-card"
+        >
+          <template #header>
+            <h2 class="text-lg font-bold">
+              等級 · Level
+            </h2>
+          </template>
+          <div class="flex items-baseline justify-between gap-3">
+            <p
+              class="font-mono text-3xl font-bold text-primary"
+              data-testid="level-value"
+            >
+              Lv. {{ profile.level.level }}
+            </p>
+            <p
+              class="font-mono text-sm"
+              data-testid="level-xp"
+            >
+              {{ profile.level.xp.toLocaleString('en-US') }} XP
+            </p>
+          </div>
+          <div
+            class="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-accented"
+            role="progressbar"
+            aria-label="升級進度 · Progress to next level"
+            aria-valuemin="0"
+            :aria-valuemax="profile.level.per_level"
+            :aria-valuenow="profile.level.into_level"
+            data-testid="level-progress"
+          >
+            <div
+              class="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-500"
+              :style="{ width: `${levelPct}%` }"
+            />
+          </div>
+          <p class="mt-2 font-mono text-sm text-muted">
+            {{ profile.level.into_level }} / {{ profile.level.per_level }} 至下一級 · to next level
+          </p>
+        </UCard>
+
         <UCard :ui="cardUi">
           <template #header>
             <h2 class="text-lg font-bold">

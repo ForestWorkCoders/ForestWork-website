@@ -1385,13 +1385,6 @@ export type Database = {
             referencedRelation: "discord_users"
             referencedColumns: ["discord_id"]
           },
-          {
-            foreignKeyName: "member_key_redemptions_discord_id_fkey"
-            columns: ["discord_id"]
-            isOneToOne: false
-            referencedRelation: "v_member_boost_summary"
-            referencedColumns: ["discord_id"]
-          },
         ]
       }
       member_profiles: {
@@ -1401,7 +1394,6 @@ export type Database = {
           forest_coins: number
           historical_boost_months: number
           is_currently_boosting: boolean
-          level: number
           metadata: Json
           premium_since: string | null
           reputation: number
@@ -1416,7 +1408,6 @@ export type Database = {
           forest_coins?: number
           historical_boost_months?: number
           is_currently_boosting?: boolean
-          level?: number
           metadata?: Json
           premium_since?: string | null
           reputation?: number
@@ -1431,7 +1422,6 @@ export type Database = {
           forest_coins?: number
           historical_boost_months?: number
           is_currently_boosting?: boolean
-          level?: number
           metadata?: Json
           premium_since?: string | null
           reputation?: number
@@ -1448,52 +1438,61 @@ export type Database = {
             referencedRelation: "discord_users"
             referencedColumns: ["discord_id"]
           },
+        ]
+      }
+      member_xp_awards: {
+        Row: {
+          amount: number
+          awarded_at: string
+          created_at: string
+          discord_id: number
+          id: number
+          reason: string | null
+          source: string
+          source_ref: string
+        }
+        Insert: {
+          amount: number
+          awarded_at: string
+          created_at?: string
+          discord_id: number
+          id?: never
+          reason?: string | null
+          source: string
+          source_ref: string
+        }
+        Update: {
+          amount?: number
+          awarded_at?: string
+          created_at?: string
+          discord_id?: number
+          id?: never
+          reason?: string | null
+          source?: string
+          source_ref?: string
+        }
+        Relationships: [
           {
-            foreignKeyName: "member_profiles_discord_id_fkey"
+            foreignKeyName: "member_xp_awards_discord_id_fkey"
             columns: ["discord_id"]
-            isOneToOne: true
-            referencedRelation: "v_member_boost_summary"
+            isOneToOne: false
+            referencedRelation: "discord_users"
             referencedColumns: ["discord_id"]
           },
         ]
       }
     }
     Views: {
-      v_member_boost_summary: {
-        Row: {
-          current_streak_months: number | null
-          discord_id: number | null
-          historical_boost_months: number | null
-          is_currently_boosting: boolean | null
-          level: number | null
-          metadata: Json | null
-          premium_since: string | null
-          total_boost_months: number | null
-          updated_at: string | null
-          username: string | null
-          xp: number | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       discord_avatar_url: {
         Args: { p_avatar: string; p_discord_id: number }
         Returns: string
       }
-      get_level_from_xp: { Args: { p_xp: number }; Returns: number }
-      increment_user_xp: {
-        Args: { p_discord_id: string; p_xp_delta: number }
-        Returns: undefined
-      }
-      sync_member_boost_status: {
-        Args: {
-          p_discord_id: number
-          p_premium_since: string
-          p_username: string
-        }
-        Returns: undefined
-      }
+      member_xp_awards_after_change: { Args: never; Returns: undefined }
+      recompute_member_xp: { Args: { p_discord_id: number }; Returns: undefined }
+      sync_xp_awards: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never

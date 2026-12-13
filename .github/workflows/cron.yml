@@ -2,6 +2,8 @@
 # workflow calls the endpoints on a schedule instead. It holds no logic and no database or bot
 # secrets: those stay on Vercel; this job only sends the shared bearer secret.
 #
+# The XP sync (/api/cron/sync-xp) runs on the same hourly schedule as the member sync.
+#
 # Once a day (the 03:xx UTC member-sync run) or on a manual run with "left_members", the member
 # sync also gets ?left=1 and refreshes members who left the server.
 #
@@ -18,7 +20,7 @@ on:
       job:
         description: Which sync to run
         type: choice
-        options: [sync-members, sync-curse, both]
+        options: [sync-members, sync-curse, sync-xp, both]
         default: sync-members
       left_members:
         description: Also refresh members who left
@@ -67,4 +69,21 @@ jobs:
           curl --silent --show-error --fail-with-body --max-time 320 \
             --header "Authorization: Bearer ${CRON_SECRET}" \
             "${CRON_BASE_URL}/api/cron/sync-members${query}"
+          echo
+
+  sync-xp:
+    name: sync-xp
+    if: github.event.schedule == '47 * * * *' || inputs.job == 'sync-xp'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 7
+    steps:
+      - name: Call /api/cron/sync-xp
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          CRON_BASE_URL: ${{ secrets.CRON_BASE_URL }}
+        run: |
+          curl --silent --show-error --fail-with-body --max-time 320 \
+            --header "Authorization: Bearer ${CRON_SECRET}" \
+            "${CRON_BASE_URL}/api/cron/sync-xp"
           echo

@@ -5,6 +5,7 @@ import {
   fetchOwnKeys,
   fetchPublicProfile,
   isMemberId,
+  levelFromXp,
   toOwnKey,
   toPublicProfile,
   KEY_COLUMNS,
@@ -68,7 +69,7 @@ test('isMemberId: snowflakes that fit a bigint only', () => {
 
 test('toPublicProfile: maps every public field and keeps the ID a string', () => {
   const p = toPublicProfile(user, {
-    level: 7, xp: 1234, is_currently_boosting: true, premium_since: '2024-05-01T00:00:00Z', historical_boost_months: 9,
+    xp: 1234, is_currently_boosting: true, premium_since: '2024-05-01T00:00:00Z', historical_boost_months: 9,
     server_coins: 10, reputation: 2, twitch_coins: 3, forest_coins: 4
   }, GUILD)
   assert.deepEqual(p, {
@@ -78,7 +79,7 @@ test('toPublicProfile: maps every public field and keeps the ID a string', () =>
     account_created_at: '2020-01-01T00:00:00Z', joined_at: '2021-02-03T00:00:00Z', in_guild: true,
     boost: { is_boosting: true, since: '2024-05-01T00:00:00Z', historical_months: 9 },
     wallet: { server_coins: 10, reputation: 2, twitch_coins: 3, forest_coins: 4 },
-    level: 7, xp: 1234,
+    level: { level: 62, xp: 1234, into_level: 14, per_level: 20 },
     mahjong: null
   })
 })
@@ -89,13 +90,12 @@ test('toPublicProfile: no member_profiles row gives defaults, a left member keep
   assert.match(p.avatar_url, /\/embed\/avatars\/\d\.png$/)
   assert.deepEqual(p.boost, { is_boosting: false, since: null, historical_months: 0 })
   assert.deepEqual(p.wallet, { server_coins: 0, reputation: 0, twitch_coins: 0, forest_coins: 0 })
-  assert.equal(p.level, 0)
-  assert.equal(p.xp, 0)
+  assert.deepEqual(p.level, { level: 1, xp: 0, into_level: 0, per_level: 20 })
 })
 
 test('toPublicProfile: never carries steam_key, metadata or other stray columns', () => {
   const dirtyUser = { ...user, steam_key: 'AAAAA-BBBBB-CCCCC', metadata: { x: 1 } } as UserRow
-  const dirtyProfile = { level: 1, steam_key: 'AAAAA-BBBBB-CCCCC', metadata: { secret: 1 } } as ProfileRow
+  const dirtyProfile = { xp: 5, steam_key: 'AAAAA-BBBBB-CCCCC', metadata: { secret: 1 } } as ProfileRow
   const json = JSON.stringify(toPublicProfile(dirtyUser, dirtyProfile, GUILD))
   assert.doesNotMatch(json, /steam_key|metadata|AAAAA|secret/)
 })
@@ -191,4 +191,22 @@ test('fetchPublicProfile: an achievements error degrades to [] and keeps account
   const p = await fetchPublicProfile(fakeDb(tables, 'achievements').db, ID, GUILD)
   assert.deepEqual(p?.mahjong, { account_id: 42, nickname: 'Eagle', achievements: [] })
   await assert.rejects(fetchPublicProfile(fakeDb(tables, 'participants').db, ID, GUILD)) // a participants error still throws
+})
+
+test('levelFromXp: level = floor(xp / 20) + 1, progress = xp % 20', () => {
+  const cases: Array<[number, number, number]> = [[0, 1, 0], [1, 1, 1], [19, 1, 19], [20, 2, 0], [39, 2, 19], [40, 3, 0], [4571, 229, 11]]
+  for (const [xp, level, into] of cases) {
+    assert.deepEqual(levelFromXp(xp), { level, xp, into_level: into, per_level: 20 }, String(xp))
+  }
+})
+
+test('levelFromXp: junk input is 0 XP, never NaN or a negative level', () => {
+  for (const bad of [-5, NaN, Infinity, -Infinity]) {
+    assert.deepEqual(levelFromXp(bad), { level: 1, xp: 0, into_level: 0, per_level: 20 }, String(bad))
+  }
+})
+
+test('PROFILE_COLUMNS no longer selects the dropped level column', () => {
+  assert.doesNotMatch(PROFILE_COLUMNS, /\blevel\b/)
+  assert.match(PROFILE_COLUMNS, /\bxp\b/)
 })
