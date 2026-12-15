@@ -13,7 +13,10 @@ import {
   refreshLeftUser,
   retryWaitMs,
   toLeftUserUpdate,
-  countBanners,
+  countGuildBanners,
+  runBannerPass,
+  toBannerUpdate,
+  type BannerUpdate,
   toUserRow,
   type BoostProfile,
   type GuildMember,
@@ -35,7 +38,6 @@ test('toUserRow maps names, keeps the ID a string and marks the member as in the
     global_name: 'Eagle G',
     server_nick: 'Nick',
     avatar: null,
-    banner: null,
     guild_banner: null,
     in_guild: true,
     synced_at: 'T'
@@ -258,15 +260,119 @@ test('chunk splits into pieces of at most the size', () => {
   assert.deepEqual(chunk([], 2), [])
 })
 
-test('toUserRow: banner and guild_banner follow the avatar rule (absent or malformed = null, so a removed banner clears)', () => {
-  const row = (user: object, banner?: string | null) => toUserRow({ user: { id: '1', username: 'a', ...user }, banner, roles: [] }, 'T')
-  assert.deepEqual([row({ banner: HASH }, `a_${HASH}`).banner, row({ banner: HASH }, `a_${HASH}`).guild_banner], [HASH, `a_${HASH}`])
-  assert.deepEqual([row({}).banner, row({}).guild_banner], [null, null])
-  assert.deepEqual([row({ banner: 'x' }, 'y').banner, row({ banner: 'x' }, 'y').guild_banner], [null, null])
+test('toUserRow never writes banner (the hourly sync must not wipe the daily banner pass); guild_banner follows the avatar rule', () => {
+  const row = (banner?: string | null, user: object = {}) => toUserRow({ user: { id: '1', username: 'a', ...user }, banner, roles: [] }, 'T')
+  assert.equal('banner' in row(), false)
+  // even if Discord ever sent a user banner in the list, the row has no such key
+  assert.equal('banner' in row(null, { banner: HASH }), false)
+  assert.deepEqual([row(`a_${HASH}`).guild_banner, row().guild_banner, row('y').guild_banner], [`a_${HASH}`, null, null])
 })
 
-test('countBanners counts valid guild and user banner hashes', () => {
-  const m = (banner?: string | null, ub?: string | null): GuildMember => ({ user: { id: '1', banner: ub }, banner, roles: [] })
-  assert.deepEqual(countBanners([m(HASH, null), m(null, HASH), m(HASH, HASH), m('bad', 'bad'), m()]), { guild: 2, user: 2 })
-  assert.deepEqual(countBanners([]), { guild: 0, user: 0 })
+test('countGuildBanners counts valid server banner hashes only', () => {
+  const m = (banner?: string | null): GuildMember => ({ user: { id: '1' }, banner, roles: [] })
+  assert.equal(countGuildBanners([m(HASH), m(null), m(`a_${HASH}`), m('bad'), m()]), 2)
+  assert.equal(countGuildBanners([]), 0)
+})
+
+test('toBannerUpdate: valid hash stored, absent or malformed clears, always stamps the check time', () => {
+  assert.deepEqual(toBannerUpdate({ banner: HASH }, 'T'), { banner: HASH, banner_checked_at: 'T' })
+  assert.deepEqual(toBannerUpdate({ banner: `a_${HASH}` }, 'T').banner, `a_${HASH}`)
+  assert.deepEqual(toBannerUpdate({ banner: null }, 'T'), { banner: null, banner_checked_at: 'T' })
+  assert.deepEqual(toBannerUpdate({}, 'T'), { banner: null, banner_checked_at: 'T' })
+  assert.deepEqual(toBannerUpdate({ banner: 'x' }, 'T'), { banner: null, banner_checked_at: 'T' })
+})
+
+// ---- banner pass ----
+const BID = (n: number) => '100000000000000' + String(n).padStart(3, '0')
+const bannerUser = (id: string, banner?: string | null) => ({ status: 200, body: { id, banner } })
+function bannerHarness(respond: (id: string, call: number) => ReturnType<NonNullable<Parameters<typeof runBannerPass>[1]['send']>>, opts: { max?: number, budgetMs?: number, tick?: number, saveOk?: boolean } = {}) {
+  const calls: Record<string, number> = {}
+  const saved: [string, BannerUpdate][] = []
+  const sleeps: number[] = []
+  let t = 1_700_000_000_000
+  return {
+    saved, sleeps, calls,
+    run: (ids: unknown[]) => runBannerPass(ids, {
+      send: (id) => {
+        calls[id] = (calls[id] ?? 0) + 1
+        return respond(id, calls[id])
+      },
+      save: async (id, u) => {
+        saved.push([id, u])
+        return opts.saveOk !== false
+      },
+      sleep: async (ms) => { sleeps.push(ms) },
+      now: () => (t += opts.tick ?? 0),
+      max: opts.max,
+      budgetMs: opts.budgetMs
+    })
+  }
+}
+
+test('runBannerPass stores a found banner, and null clears a removed one', async () => {
+  const h = bannerHarness(async id => bannerUser(id, id === BID(1) ? HASH : null))
+  const s = await h.run([BID(1), BID(2)])
+  assert.deepEqual(s, { checked: 2, updated: 2, notFound: 0, failed: 0, skipped: 0 })
+  assert.equal(h.saved[0]![1].banner, HASH)
+  assert.equal(h.saved[1]![1].banner, null)
+  assert.equal(h.saved[0]![1].banner_checked_at, h.saved[1]![1].banner_checked_at)
+})
+
+test('runBannerPass: 404 only stamps the check (no banner key), no retry', async () => {
+  const h = bannerHarness(async () => ({ status: 404, body: { message: 'Unknown User' } }))
+  const s = await h.run([BID(1)])
+  assert.deepEqual(s, { checked: 1, updated: 0, notFound: 1, failed: 0, skipped: 0 })
+  assert.deepEqual(Object.keys(h.saved[0]![1]), ['banner_checked_at'])
+  assert.equal(h.calls[BID(1)], 1)
+})
+
+test('runBannerPass: 429 waits retry_after once and retries; a second 429 is a failure that is not stamped', async () => {
+  const h = bannerHarness(async (id, call) => call === 1 ? { status: 429, body: { retry_after: 2 } } : bannerUser(id, HASH))
+  assert.equal((await h.run([BID(1)])).updated, 1)
+  assert.equal(h.calls[BID(1)], 2)
+  assert.equal(h.sleeps[0], 2000)
+
+  const stuck = bannerHarness(async () => ({ status: 429, body: { retry_after: 1 } }))
+  assert.deepEqual(await stuck.run([BID(1), BID(2)]), { checked: 2, updated: 0, notFound: 0, failed: 2, skipped: 0 })
+  assert.equal(stuck.saved.length, 0)
+})
+
+test('runBannerPass: network error, bad body, wrong id and a failed save count as failed; the run goes on', async () => {
+  const h = bannerHarness(async (id) => {
+    if (id === BID(1)) return null
+    if (id === BID(2)) return { status: 200, body: { id: BID(99) } }
+    if (id === BID(3)) return { status: 500, body: null }
+    return bannerUser(id, HASH)
+  })
+  assert.deepEqual(await h.run([BID(1), BID(2), BID(3), BID(4)]), { checked: 4, updated: 1, notFound: 0, failed: 3, skipped: 0 })
+  const bad = bannerHarness(async id => bannerUser(id, HASH), { saveOk: false })
+  assert.deepEqual(await bad.run([BID(1)]), { checked: 1, updated: 0, notFound: 0, failed: 1, skipped: 0 })
+  const sendThrows = bannerHarness(async () => {
+    throw new Error('x')
+  })
+  assert.equal((await sendThrows.run([BID(1)])).failed, 1)
+})
+
+test('runBannerPass: a non-snowflake id is never put in a URL', async () => {
+  const h = bannerHarness(async id => bannerUser(id))
+  const s = await h.run(['../me', 5, BID(1)])
+  assert.deepEqual(s, { checked: 1, updated: 1, notFound: 0, failed: 2, skipped: 0 })
+  assert.deepEqual(Object.keys(h.calls), [BID(1)])
+})
+
+test('runBannerPass: the per-run cap limits lookups', async () => {
+  const ids = Array.from({ length: 10 }, (_, i) => BID(i))
+  const h = bannerHarness(async id => bannerUser(id), { max: 3 })
+  const s = await h.run(ids)
+  assert.equal(s.checked, 3)
+  assert.deepEqual(Object.keys(h.calls), ids.slice(0, 3))
+})
+
+test('runBannerPass: the time budget stops the pass and reports the rest as skipped', async () => {
+  const ids = Array.from({ length: 10 }, (_, i) => BID(i))
+  // the clock moves 10 ms per reading; 25 ms of budget lets the first few through
+  const h = bannerHarness(async id => bannerUser(id), { budgetMs: 25, tick: 10 })
+  const s = await h.run(ids)
+  assert.ok(s.checked > 0 && s.checked < 10)
+  assert.equal(s.checked + s.skipped, 10)
 })

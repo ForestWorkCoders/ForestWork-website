@@ -12,7 +12,6 @@ export interface GuildMember {
     username?: string | null
     global_name?: string | null
     avatar?: string | null
-    banner?: string | null
   }
   nick?: string | null
   /** Server banner hash */
@@ -31,8 +30,8 @@ export interface DiscordUserRow {
   server_nick: string | null
   /** Avatar hash, null = default avatar */
   avatar: string | null
-  /** User banner hash, null = none. Always written, so a removed banner clears */
-  banner: string | null
+  // No `banner` key: the member list's user objects never carry the user's own banner, so writing it hourly
+  // would wipe what the daily banner pass stored. See refreshUserBanner / runBannerPass.
   /** Server banner hash, null = none. Always written */
   guild_banner: string | null
   in_guild: true
@@ -75,7 +74,6 @@ export function toUserRow(member: GuildMember, syncedAt: string): DiscordUserRow
     global_name: user.global_name ? String(user.global_name).trim() : null,
     server_nick: member.nick ? String(member.nick).trim() : null,
     avatar: toImageHash(user.avatar),
-    banner: toImageHash(user.banner),
     guild_banner: toImageHash(member.banner),
     in_guild: true,
     synced_at: syncedAt
@@ -103,13 +101,14 @@ export function isSnowflake(id: unknown): id is string {
   return typeof id === 'string' && /^\d{15,25}$/.test(id)
 }
 
-/** Looks one departed user up by ID. A 429 is retried once. Never throws. */
-export async function refreshLeftUser(
+type UserLookup = { kind: 'user', user: { id: string, username?: string | null, global_name?: string | null, avatar?: string | null, banner?: string | null } } | { kind: 'notFound' } | { kind: 'failed' }
+
+/** GET /users/{id} once. A 429 is retried once. Never throws. */
+async function lookupUser(
   id: string,
   send: (id: string) => Promise<LeftUserResponse | null>,
-  syncedAt: string,
   sleep: (ms: number) => Promise<void>
-): Promise<LeftUserResult> {
+): Promise<UserLookup> {
   try {
     let res = await send(id)
     if (res?.status === 429) {
@@ -121,10 +120,77 @@ export async function refreshLeftUser(
     if (res.status === 404) return { kind: 'notFound' }
     const user = res.body as { id?: unknown } | null
     if (res.status !== 200 || !user || typeof user !== 'object' || user.id !== id) return { kind: 'failed' }
-    return { kind: 'updated', update: toLeftUserUpdate(user as { id: string }, syncedAt) }
+    return { kind: 'user', user: user as { id: string } }
   } catch {
     return { kind: 'failed' }
   }
+}
+
+/** Looks one departed user up by ID. A 429 is retried once. Never throws. */
+export async function refreshLeftUser(
+  id: string,
+  send: (id: string) => Promise<LeftUserResponse | null>,
+  syncedAt: string,
+  sleep: (ms: number) => Promise<void>
+): Promise<LeftUserResult> {
+  const found = await lookupUser(id, send, sleep)
+  return found.kind === 'user' ? { kind: 'updated', update: toLeftUserUpdate(found.user, syncedAt) } : found
+}
+
+// ---- Members' own banners (daily pass, ?left=1) ----
+
+// The member list does not carry a user's own banner, so it is looked up by ID, oldest check first.
+// Cap and budget bound one run; ~1,200 members rotate over several days.
+export const BANNER_USERS_MAX_PER_RUN = 200
+export const BANNER_PASS_BUDGET_MS = 30_000
+
+/** `banner` null clears a removed banner. A 404 only stamps banner_checked_at. */
+export interface BannerUpdate { banner?: string | null, banner_checked_at: string }
+
+export interface BannerPassSummary { checked: number, updated: number, notFound: number, failed: number, skipped: number }
+
+export function toBannerUpdate(user: { banner?: string | null }, checkedAt: string): BannerUpdate {
+  return { banner: toImageHash(user.banner), banner_checked_at: checkedAt }
+}
+
+export interface BannerPassDeps {
+  send: (id: string) => Promise<LeftUserResponse | null>
+  /** Writes one update guarded by in_guild = true. true = stored. */
+  save: (id: string, update: BannerUpdate) => Promise<boolean>
+  sleep: (ms: number) => Promise<void>
+  now: () => number
+  max?: number
+  budgetMs?: number
+}
+
+/** Looks up `ids` in order until the cap or the time budget is hit. A failed lookup is not stamped, so it is retried next run. */
+export async function runBannerPass(ids: unknown[], deps: BannerPassDeps): Promise<BannerPassSummary> {
+  const summary: BannerPassSummary = { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
+  const batch = ids.slice(0, deps.max ?? BANNER_USERS_MAX_PER_RUN)
+  const checkedAt = new Date(deps.now()).toISOString()
+  const start = deps.now()
+  for (const [i, id] of batch.entries()) {
+    if (deps.now() - start > (deps.budgetMs ?? BANNER_PASS_BUDGET_MS)) {
+      summary.skipped = batch.length - i
+      break
+    }
+    if (!isSnowflake(id)) {
+      summary.failed++
+      continue
+    }
+    summary.checked++
+    const found = await lookupUser(id, deps.send, deps.sleep)
+    if (found.kind === 'failed') {
+      summary.failed++
+    } else {
+      const update = found.kind === 'user' ? toBannerUpdate(found.user, checkedAt) : { banner_checked_at: checkedAt }
+      if (!(await deps.save(id, update))) summary.failed++
+      else if (found.kind === 'user') summary.updated++
+      else summary.notFound++
+    }
+    await deps.sleep(50)
+  }
+  return summary
 }
 
 /**
@@ -152,12 +218,9 @@ export function countRole(members: GuildMember[], roleId: string): number {
   return members.reduce((n, m) => n + (Array.isArray(m.roles) && m.roles.includes(roleId) ? 1 : 0), 0)
 }
 
-/** Members with a valid server banner / user banner hash. */
-export function countBanners(members: GuildMember[]): { guild: number, user: number } {
-  return {
-    guild: members.filter(m => toImageHash(m.banner)).length,
-    user: members.filter(m => toImageHash(m.user.banner)).length
-  }
+/** Members with a valid server banner hash. The own banner is not in the member list, see runBannerPass. */
+export function countGuildBanners(members: GuildMember[]): number {
+  return members.filter(m => toImageHash(m.banner)).length
 }
 
 export function countChannelName(count: number): string {

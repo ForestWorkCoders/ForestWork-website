@@ -1,20 +1,24 @@
 // server/api/cron/sync-members.get.ts
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import {
+  BANNER_USERS_MAX_PER_RUN,
   LEFT_PASS_BUDGET_MS,
   LEFT_USERS_MAX_PER_RUN,
   MEMBERS_PAGE_SIZE,
   chunk,
   collectMembers,
-  countBanners,
+  countGuildBanners,
   countChannelName,
   countRole,
   isSnowflake,
   needsRename,
   planBoostSync,
   refreshLeftUser,
+  runBannerPass,
   retryWaitMs,
   toUserRow,
+  type BannerPassSummary,
+  type BannerUpdate,
   type BoostProfile,
   type GuildMember,
   type LeftUserResponse,
@@ -111,6 +115,36 @@ async function refreshLeftMembers(supabase: SupabaseClient, botToken: string): P
     await sleep(50)
   }
   console.log(`[Member Sync] Left pass: ${JSON.stringify(summary)}`)
+  return summary
+}
+
+// Members' own banners: in-guild members without a server banner, oldest check first (never checked first).
+// Daily only (?left=1): GET /users/{id} is one request per member.
+async function refreshMemberBanners(supabase: SupabaseClient, botToken: string): Promise<BannerPassSummary> {
+  const { data, error } = await supabase
+    .from('discord_users')
+    .select('discord_id::text') // bigint: read as text, a JS number would round IDs above 2^53
+    .eq('in_guild', true)
+    .is('guild_banner', null)
+    .order('banner_checked_at', { ascending: true, nullsFirst: true })
+    .limit(BANNER_USERS_MAX_PER_RUN)
+  if (error) {
+    console.error('[Member Sync] Banner list failed:', error.message)
+    return { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
+  }
+  const summary = await runBannerPass((data ?? []).map(r => r.discord_id as unknown), {
+    send: id => fetchDiscordUser(id, botToken),
+    save: async (id, update: BannerUpdate) => {
+      // in_guild guard: someone who just left must not be touched
+      const { error: updateError } = await supabase
+        .from('discord_users').update(update).eq('discord_id', id).eq('in_guild', true)
+      if (updateError) console.error('[Member Sync] Banner update failed:', updateError.message)
+      return !updateError
+    },
+    sleep,
+    now: Date.now
+  })
+  console.log(`[Member Sync] Banner pass: ${JSON.stringify(summary)}`)
   return summary
 }
 
@@ -266,8 +300,9 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // 5. Optional (?left=1): refresh members who left, by user ID. Last, so it never delays the steps above.
+  // 5. Optional (?left=1, the daily run): refresh members who left, then members' own banners, by user ID. Last, so it never delays the steps above.
   let left: LeftPassSummary | null = null
+  let banners: BannerPassSummary | null = null
   if (getQuery(event).left === '1') {
     try {
       left = await refreshLeftMembers(supabase, botToken)
@@ -275,7 +310,14 @@ export default defineEventHandler(async (event) => {
       console.error('[Member Sync] Left pass crashed')
       left = { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
     }
+    // Own banners, after the left pass. Same daily run, its own failure never fails the sync.
+    try {
+      banners = await refreshMemberBanners(supabase, botToken)
+    } catch {
+      console.error('[Member Sync] Banner pass crashed')
+      banners = { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
+    }
   }
 
-  return { members: members.length, banners: countBanners(members), upserted, markedLeft, roleCount, renamed, complete, boosts, left }
+  return { members: members.length, guildBanners: countGuildBanners(members), upserted, markedLeft, roleCount, renamed, complete, boosts, left, banners }
 })
