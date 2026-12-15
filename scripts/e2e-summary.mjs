@@ -1,10 +1,13 @@
 // Turns the Playwright JSON report into a scoreboard for the GitHub job summary.
 // Reads one file, writes markdown to $GITHUB_STEP_SUMMARY (or stdout when unset). Touches no .env, no Supabase.
-//   node scripts/e2e-summary.mjs [report.json]   (default test-results/report.json, target URL from $BASE_URL)
-import { appendFileSync, readFileSync } from 'node:fs'
+//   node scripts/e2e-summary.mjs [report.json]   (default test-results/report.json, target URL from $BASE_URL, suite name from $SUITE)
+// Also adds up test-results/requests.ndjson (written by e2e/fixtures.ts) so the run's cost to Vercel stays visible.
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 
 const file = process.argv[2] || 'test-results/report.json'
 const target = process.env.BASE_URL || 'unknown target'
+const suite = process.env.SUITE || 'unknown'
+const REQUESTS = 'test-results/requests.ndjson'
 const out = (md) => (process.env.GITHUB_STEP_SUMMARY ? appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n') : console.log(md))
 
 let report
@@ -51,12 +54,27 @@ const secs = Math.round((report.stats?.duration ?? 0) / 1000)
 const time = secs >= 60 ? `${Math.floor(secs / 60)}m ${String(secs % 60).padStart(2, '0')}s` : `${secs}s`
 const ok = nFailed === 0 && ran > 0
 
+// Request meter: one JSON line per test context / request fixture. A bad line is skipped, a missing file means "not measured".
+const meter = { documents: 0, browser: 0, api: 0 }
+if (existsSync(REQUESTS)) {
+  for (const l of readFileSync(REQUESTS, 'utf8').split('\n')) {
+    try {
+      const r = JSON.parse(l)
+      for (const k of Object.keys(meter)) meter[k] += Number(r[k]) || 0
+    } catch {}
+  }
+}
+const cost = existsSync(REQUESTS)
+  ? `Cost to ${target}: ${meter.documents} page loads · ${meter.browser + meter.api} requests (${meter.browser} from browsers, ${meter.api} API calls; browser count includes route-mocked ones, so it is an upper bound)`
+  : 'Cost: not measured (no request log was written)'
+
 const lines = [
   `### ${ok ? '✅' : '❌'} E2E regression: ${passed} / ${ran} passed${nFailed ? ` · ${nFailed} failed` : ''} · ${skipped} skipped (${knownBugs.size} known bugs) · ${time}`,
   '',
   ...[...byProject].map(([name, p]) => `- ${name}: ${p.passed}/${p.passed + p.failed} passed${p.failed ? `, ${p.failed} failed` : ''}, ${p.skipped} skipped`),
   '',
-  `Target: ${target}`,
+  `Suite: ${suite} · ${ran} tests run · Target: ${target}`,
+  cost,
 ]
 if (failed.length) lines.push('', '**Failed**', ...failed.slice(0, 30).map((f) => `- ${f}`), ...(failed.length > 30 ? [`- … and ${failed.length - 30} more`] : []))
 if (flaky.length) lines.push('', '**Flaky (passed on retry)**', ...flaky.map((f) => `- ${f}`))

@@ -89,11 +89,23 @@ Scripts that take `--env-file=.env` talk to the real services. Run them only whe
 pnpm exec playwright install chromium                 # once
 BASE_URL=https://forestwork.vercel.app pnpm e2e       # against production
 pnpm e2e -g PB-12                                     # one case, by its ID
+pnpm e2e --project=desktop --grep @smoke              # only the smoke set (what nightly and post-deploy CI run)
 ```
 
 Without `BASE_URL` it tests <http://localhost:3000>, so start `pnpm dev` first. The dev server reads production data through `.env`. The suite only reads, but be aware of it.
 
-CI (`.github/workflows/e2e.yml`) runs the suite on pull requests into `main` (the release PR: it waits for the Vercel Preview deployment of the PR head commit, then tests that), after every successful Production deploy, nightly on production, and on demand from the Actions tab (optional `base_url`). It is informational and not a required check. Staging merges alone do not run it. GitHub only fires the deploy and nightly triggers (and fills the badge) from the workflow file on `main`, so before the next release start it by hand. Each run writes a scoreboard to the job summary and uploads the HTML report as an artifact for 14 days. The badge at the top shows the nightly production run.
+### Smoke set and the cost of a run
+
+A full run (about 400 tests, desktop and phone) costs roughly **20,000 Vercel CDN requests**, a big slice of the Hobby plan's monthly allowance (at 100% Vercel can pause the project). So only the release PR runs everything. Tests tagged `@smoke` (a dozen, in the existing specs: `test('ID title', { tag: '@smoke' }, ...)`) are the cheap "is the site up and reading the database" check: home loads without errors, the Mahjong list, a tournament and the sanma stats page, a profile page, the CTF terminal and its leaderboard and challenge API, the Skill Test hub, the Gartic Phone list, and the Discord Activity launch (exactly one document load). Add the tag to a test only if it needs one or two page loads.
+
+| Trigger | What runs | Command |
+| --- | --- | --- |
+| Pull request into `main` (the release PR) | Full suite, both projects, against the Vercel Preview | `playwright test` |
+| After a Production deploy | Smoke, desktop only | `playwright test --project=desktop --grep @smoke` |
+| Nightly, 03:23 UTC | Smoke, desktop only | same |
+| Manual (Actions tab, "Run workflow") | `suite` input: `smoke` (default) or `full`; optional `base_url` | as above |
+
+The suite always tests a deployed site and needs no Supabase secrets. It is informational and not a required check. Staging merges alone do not run it. GitHub only fires the deploy and nightly triggers (and fills the badge) from the workflow file on `main`, so before the next release start it by hand. Each run's job summary shows the suite, the number of tests run, the number of page loads and the number of requests it made to the site (browser requests are an upper bound: route-mocked ones are counted too), and the HTML report is uploaded as an artifact for 14 days. The badge at the top shows the nightly production run. Before launching a manual `full` run against production, remember it is ~20K requests.
 
 ## Branches and releases
 

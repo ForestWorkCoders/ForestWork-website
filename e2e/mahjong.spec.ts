@@ -13,7 +13,7 @@ const smallText = (page: Page) =>
       .map((e) => `${e.tagName}:${e.textContent!.trim().slice(0, 20)}`))
 
 test.describe('mahjong list', () => {
-  test('MJ-01 list page: title, heading, three status tabs and tournament cards', async ({ page }) => {
+  test('MJ-01 list page: title, heading, three status tabs and tournament cards', { tag: '@smoke' }, async ({ page }) => {
     await page.goto(LIST)
     await expect(page).toHaveTitle('雀魂麻將 · Mahjong Soul · ForestWork')
     await expect(page.getByRole('heading', { name: '雀魂麻將 · Mahjong Soul' })).toBeVisible()
@@ -86,7 +86,7 @@ test.describe('mahjong tournament', () => {
     expect(css).toEqual({ type: 'disc', pad: '24px' })
   })
 
-  test('MJ-08 result tab: standings table, matches list and replay links', async ({ page }) => {
+  test('MJ-08 result tab: standings table, matches list and replay links', { tag: '@smoke' }, async ({ page }) => {
     await page.goto(`${t}?tab=result`)
     await expect(page.getByRole('table').first()).toBeVisible()
     expect(await page.getByRole('row').count()).toBeGreaterThanOrEqual(2)
@@ -149,7 +149,7 @@ test.describe('mahjong tournament', () => {
 test.describe('sanma player stats', () => {
   const SANMA = `${LIST}/players/sanma`
 
-  test('SAN-01 sanma page: title, sections, charts, ladder tile; ends with Major Hands and no achievements card', async ({ page }) => {
+  test('SAN-01 sanma page: title, sections, charts, ladder tile; ends with Major Hands and no achievements card', { tag: '@smoke' }, async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto(SANMA)
     await expect(page).toHaveTitle(/ · 三麻選手數據 · ForestWork$/)
@@ -188,7 +188,7 @@ test.describe('sanma player stats', () => {
     await noHScroll(page)
   })
 
-  test('SAN-05 players API lists players and a player endpoint returns placements and radar', async ({ request }) => {
+  test('SAN-05 players API lists players and a player endpoint returns placements and radar', { tag: '@smoke' }, async ({ request }) => {
     const list = await (await get(request, '/api/mahjong/players')).json()
     expect(list.length).toBeGreaterThanOrEqual(1)
     expect(list[0]).toEqual(expect.objectContaining({ id: expect.anything(), label: expect.any(String) }))

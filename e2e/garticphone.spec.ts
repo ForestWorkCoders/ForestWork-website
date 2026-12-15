@@ -7,7 +7,7 @@ const SESSION = `${LIST}/2025-07-phase_1`
 const links = (body: string) => [...body.matchAll(/href="\/games\/garticphone\/([0-9]{4}-[0-9]{2}-phase_[0-9]+)"/g)].map((m) => m[1])
 
 test.describe('gartic list', () => {
-  test('GP-01 server HTML lists the sessions (works without JS), no loading placeholder, Traditional mode name', async ({ request }) => {
+  test('GP-01 server HTML lists the sessions (works without JS), no loading placeholder, Traditional mode name', { tag: '@smoke' }, async ({ request }) => {
     const body = await html(request, LIST)
     expect(new Set(links(body)).size).toBeGreaterThanOrEqual(60)
     expect(body).not.toContain('LOADING ARCHIVES')
