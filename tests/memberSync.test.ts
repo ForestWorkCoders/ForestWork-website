@@ -15,6 +15,10 @@ import {
   toLeftUserUpdate,
   countGuildBanners,
   runBannerPass,
+  selectBannerBatch,
+  BANNER_USERS_MAX_PER_RUN,
+  BANNER_PASS_BUDGET_MS,
+  LEFT_PASS_BUDGET_MS,
   toBannerUpdate,
   type BannerUpdate,
   toUserRow,
@@ -375,4 +379,34 @@ test('runBannerPass: the time budget stops the pass and reports the rest as skip
   const s = await h.run(ids)
   assert.ok(s.checked > 0 && s.checked < 10)
   assert.equal(s.checked + s.skipped, 10)
+})
+
+test('selectBannerBatch: in-guild, no server banner, never-checked first then oldest, capped', async () => {
+  const log: unknown[][] = []
+  const q: any = {}
+  for (const m of ['select', 'eq', 'is', 'order']) q[m] = (...a: unknown[]) => { log.push([m, ...a]); return q }
+  q.limit = async (n: number) => { log.push(['limit', n]); return { data: [], error: null } }
+  await selectBannerBatch(q)
+  assert.deepEqual(log, [
+    ['select', 'discord_id::text'],
+    ['eq', 'in_guild', true],
+    ['is', 'guild_banner', null],
+    ['order', 'banner_checked_at', { ascending: true, nullsFirst: true }],
+    ['limit', BANNER_USERS_MAX_PER_RUN]
+  ])
+})
+
+test('banner batch is small and its slice is separate from, and fits beside, the left pass', () => {
+  assert.ok(BANNER_USERS_MAX_PER_RUN >= 20 && BANNER_USERS_MAX_PER_RUN <= 30)
+  assert.ok(BANNER_PASS_BUDGET_MS <= 20_000)
+  assert.ok(BANNER_PASS_BUDGET_MS + LEFT_PASS_BUDGET_MS <= 60_000)
+  // 24 hourly runs a day cover ~1,300 members in under 3 days
+  assert.ok(Math.ceil(1300 / (BANNER_USERS_MAX_PER_RUN * 24)) <= 3)
+})
+
+test('runBannerPass: a long (slow) earlier phase cannot eat its slice - the budget runs from its own start', async () => {
+  const h = bannerHarness(async id => bannerUser(id), { budgetMs: BANNER_PASS_BUDGET_MS, tick: 1 })
+  const s = await h.run(Array.from({ length: BANNER_USERS_MAX_PER_RUN }, (_, i) => BID(i)))
+  assert.equal(s.checked, BANNER_USERS_MAX_PER_RUN)
+  assert.equal(s.skipped, 0)
 })
