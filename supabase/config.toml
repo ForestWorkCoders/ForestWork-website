@@ -24,9 +24,9 @@ major_version = 17
 enabled = true
 
 [db.seed]
-# supabase/seed.sql (cron lock-down, later the test data) runs after the migrations.
+# seed.sql (cron lock-down) runs first, then seed/*.sql (invented test data), after the migrations.
 enabled = true
-sql_paths = ["./seed.sql"]
+sql_paths = ["./seed.sql", "./seed/*.sql"]
 
 [db.pooler]
 enabled = false
