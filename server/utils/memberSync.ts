@@ -31,7 +31,7 @@ export interface DiscordUserRow {
   /** Avatar hash, null = default avatar */
   avatar: string | null
   // No `banner` key: the member list's user objects never carry the user's own banner, so writing it hourly
-  // would wipe what the daily banner pass stored. See refreshUserBanner / runBannerPass.
+  // would wipe what the banner batch stored. See refreshUserBanner / runBannerPass.
   /** Server banner hash, null = none. Always written */
   guild_banner: string | null
   in_guild: true
@@ -137,12 +137,32 @@ export async function refreshLeftUser(
   return found.kind === 'user' ? { kind: 'updated', update: toLeftUserUpdate(found.user, syncedAt) } : found
 }
 
-// ---- Members' own banners (daily pass, ?left=1) ----
+// ---- Members' own banners (every sync run) ----
 
-// The member list does not carry a user's own banner, so it is looked up by ID, oldest check first.
-// Cap and budget bound one run; ~1,200 members rotate over several days.
-export const BANNER_USERS_MAX_PER_RUN = 200
-export const BANNER_PASS_BUDGET_MS = 30_000
+// The member list does not carry a user's own banner, so it is looked up by ID, never-checked first, then oldest check.
+// Every run (hourly and daily) does one small batch with its own time slice, independent of the left pass:
+// 25 members x (~0.2 s lookup + 50 ms pause) is ~6 s, the 15 s slice leaves room for a 429 wait.
+// 24 runs/day x 25 = 600 lookups/day, so ~1,300 members are all checked in about 2.2 days.
+export const BANNER_USERS_MAX_PER_RUN = 25
+export const BANNER_PASS_BUDGET_MS = 15_000
+
+/** The slice of the Supabase query builder the batch selection uses (lets tests record the calls). */
+export interface BannerBatchQuery<T> {
+  select: (columns: string) => T
+  eq: (column: string, value: boolean) => T
+  is: (column: string, value: null) => T
+  order: (column: string, opts: { ascending: boolean, nullsFirst: boolean }) => T
+  limit: (n: number) => PromiseLike<{ data: { discord_id: unknown }[] | null, error: { message: string } | null }>
+}
+
+/** In-guild members without a server banner, never-checked first, then oldest banner_checked_at. */
+export function selectBannerBatch(q: BannerBatchQuery<any>, max = BANNER_USERS_MAX_PER_RUN) {
+  return q.select('discord_id::text') // bigint: read as text, a JS number would round IDs above 2^53
+    .eq('in_guild', true)
+    .is('guild_banner', null)
+    .order('banner_checked_at', { ascending: true, nullsFirst: true })
+    .limit(max)
+}
 
 /** `banner` null clears a removed banner. A 404 only stamps banner_checked_at. */
 export interface BannerUpdate { banner?: string | null, banner_checked_at: string }

@@ -1,7 +1,6 @@
 // server/api/cron/sync-members.get.ts
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import {
-  BANNER_USERS_MAX_PER_RUN,
   LEFT_PASS_BUDGET_MS,
   LEFT_USERS_MAX_PER_RUN,
   MEMBERS_PAGE_SIZE,
@@ -16,6 +15,7 @@ import {
   refreshLeftUser,
   runBannerPass,
   retryWaitMs,
+  selectBannerBatch,
   toUserRow,
   type BannerPassSummary,
   type BannerUpdate,
@@ -119,20 +119,14 @@ async function refreshLeftMembers(supabase: SupabaseClient, botToken: string): P
 }
 
 // Members' own banners: in-guild members without a server banner, oldest check first (never checked first).
-// Daily only (?left=1): GET /users/{id} is one request per member.
+// Every run: a small batch (GET /users/{id} is one request per member) with its own time slice.
 async function refreshMemberBanners(supabase: SupabaseClient, botToken: string): Promise<BannerPassSummary> {
-  const { data, error } = await supabase
-    .from('discord_users')
-    .select('discord_id::text') // bigint: read as text, a JS number would round IDs above 2^53
-    .eq('in_guild', true)
-    .is('guild_banner', null)
-    .order('banner_checked_at', { ascending: true, nullsFirst: true })
-    .limit(BANNER_USERS_MAX_PER_RUN)
+  const { data, error } = await selectBannerBatch(supabase.from('discord_users') as never)
   if (error) {
     console.error('[Member Sync] Banner list failed:', error.message)
     return { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
   }
-  const summary = await runBannerPass((data ?? []).map(r => r.discord_id as unknown), {
+  const summary = await runBannerPass(((data ?? []) as { discord_id: unknown }[]).map(r => r.discord_id), {
     send: id => fetchDiscordUser(id, botToken),
     save: async (id, update: BannerUpdate) => {
       // in_guild guard: someone who just left must not be touched
@@ -300,22 +294,25 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // 5. Optional (?left=1, the daily run): refresh members who left, then members' own banners, by user ID. Last, so it never delays the steps above.
+  // 5. Members' own banners, every run: a small batch with its own time slice. Before the (daily, slow) left pass,
+  //    so a long left pass can never starve it; the batch is capped at 15 s so it cannot starve the left pass either.
+  //    Its own failure never fails the sync.
+  let banners: BannerPassSummary
+  try {
+    banners = await refreshMemberBanners(supabase, botToken)
+  } catch {
+    console.error('[Member Sync] Banner pass crashed')
+    banners = { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
+  }
+
+  // 6. Optional (?left=1, the daily run): refresh members who left, by user ID. Last, so it never delays the steps above.
   let left: LeftPassSummary | null = null
-  let banners: BannerPassSummary | null = null
   if (getQuery(event).left === '1') {
     try {
       left = await refreshLeftMembers(supabase, botToken)
     } catch {
       console.error('[Member Sync] Left pass crashed')
       left = { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
-    }
-    // Own banners, after the left pass. Same daily run, its own failure never fails the sync.
-    try {
-      banners = await refreshMemberBanners(supabase, botToken)
-    } catch {
-      console.error('[Member Sync] Banner pass crashed')
-      banners = { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
     }
   }
 
