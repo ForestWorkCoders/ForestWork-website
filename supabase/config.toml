@@ -1,0 +1,53 @@
+#:schema https://supabase.com/schemas/config/v1.json
+# Local Supabase stack for ForestWork: Postgres + PostgREST + the API gateway only.
+# The site does not use Supabase Auth, Realtime, Storage, Edge Functions or Studio,
+# so they stay off. Production is never touched: nothing here links to a remote project.
+project_id = "forestwork"
+
+[api]
+enabled = true
+port = 54421
+# The five schemas the site reads through the Data API.
+schemas = ["public", "mahjong", "plazmaburst", "trpg", "ctf"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+# Production has no default grants to anon/authenticated on new `public` tables;
+# the migrations grant explicitly and a guard in them refuses otherwise.
+auto_expose_new_tables = false
+
+[db]
+port = 54422
+shadow_port = 54420
+major_version = 17
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+# supabase/seed.sql (cron lock-down, later the test data) runs after the migrations.
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[db.pooler]
+enabled = false
+
+[realtime]
+enabled = false
+
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[storage]
+enabled = false
+
+[auth]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
