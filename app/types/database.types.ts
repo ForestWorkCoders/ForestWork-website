@@ -1308,6 +1308,7 @@ export type Database = {
         Row: {
           avatar: string | null
           banner: string | null
+          banner_checked_at: string | null
           created_at: string
           discord_id: number
           global_name: string | null
@@ -1321,6 +1322,7 @@ export type Database = {
         Insert: {
           avatar?: string | null
           banner?: string | null
+          banner_checked_at?: string | null
           created_at?: never
           discord_id: number
           global_name?: string | null
@@ -1334,6 +1336,7 @@ export type Database = {
         Update: {
           avatar?: string | null
           banner?: string | null
+          banner_checked_at?: string | null
           created_at?: never
           discord_id?: number
           global_name?: string | null

@@ -20,7 +20,7 @@ async function openTerminal(page: Page) {
 }
 
 test.describe('ctf terminal', () => {
-  test('CTF-01 terminal page: title, site header and footer, EXIT SESSION link, boot text', async ({ page }) => {
+  test('CTF-01 terminal page: title, site header and footer, EXIT SESSION link, boot text', { tag: '@smoke' }, async ({ page }) => {
     await openTerminal(page)
     await expect(page).toHaveTitle(/^FORESTWORK \/\/ CTF/)
     await expect(page.getByRole('banner').first()).toBeVisible()
@@ -138,13 +138,13 @@ test.describe('ctf whois (API route-mocked: nothing reaches production)', () => 
 })
 
 test.describe('ctf api (guest GETs)', () => {
-  test('CTF-10 leaderboard returns ranked rows', async ({ request }) => {
+  test('CTF-10 leaderboard returns ranked rows', { tag: '@smoke' }, async ({ request }) => {
     const rows = await (await get(request, '/api/ctf/leaderboard')).json()
     expect(rows.length).toBeGreaterThanOrEqual(1)
     expect(rows[0]).toEqual(expect.objectContaining({ rank: 1, username: expect.any(String), score: expect.any(Number) }))
   })
 
-  test('CTF-11 guest challenge list has the expected shape and ignores an operator parameter', async ({ request }) => {
+  test('CTF-11 guest challenge list has the expected shape and ignores an operator parameter', { tag: '@smoke' }, async ({ request }) => {
     const base = await (await get(request, '/api/ctf/challenges')).json()
     const spoof = await (await get(request, '/api/ctf/challenges?operator=someone')).json()
     expect(base.length).toBeGreaterThanOrEqual(1)
@@ -179,7 +179,7 @@ test.describe('discord activity host', () => {
     await expect(page.getByRole('link', { name: '[EXIT SESSION]' })).toBeVisible()
   })
 
-  test('ACT-03 launch URL loads exactly one document, loads once and ends on /activities/ctf with params intact', async ({ page }) => {
+  test('ACT-03 launch URL loads exactly one document, loads once and ends on /activities/ctf with params intact', { tag: '@smoke' }, async ({ page }) => {
     const docs: string[] = []
     let loads = 0
     page.on('request', (r) => { if (r.resourceType() === 'document' && r.frame() === page.mainFrame()) docs.push(new URL(r.url()).pathname) })

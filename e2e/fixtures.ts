@@ -2,7 +2,8 @@
 // Images from Supabase Storage are answered locally with a tiny placeholder, so a run costs ~0 bytes of storage egress.
 // Non-image objects (.md penalty posts, JSON, CTF files) pass through untouched.
 // A spec that needs the real image opts out with one line:  test.use({ stubStorageImages: false })
-import { test as base } from '@playwright/test'
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { test as base, type APIRequestContext } from '@playwright/test'
 
 export { expect } from '@playwright/test'
 
@@ -19,9 +20,43 @@ function placeholder(path: string) {
   return ext === 'gif' ? GIF : ext === 'svg' ? SVG : PNG
 }
 
+// Cost meter: how many requests to the tested site each test made. One line per test goes to REQUEST_LOG,
+// scripts/e2e-summary.mjs adds them up for the job summary. Counts what the browser asked the site for (an upper
+// bound: route-mocked requests are counted too) plus the calls made through the `request` fixture.
+const REQUEST_LOG = 'test-results/requests.ndjson'
+const API_CALLS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch'])
+const logRequests = (line: { documents?: number; browser?: number; api?: number }) => {
+  try {
+    mkdirSync('test-results', { recursive: true })
+    appendFileSync(REQUEST_LOG, JSON.stringify(line) + '\n')
+  } catch {} // the meter must never fail a test
+}
+
 export const test = base.extend<{ stubStorageImages: boolean }>({
   stubStorageImages: [true, { option: true }],
-  context: async ({ context, stubStorageImages }, use) => {
+  // Wraps the built-in `request` fixture so each get/post/... is counted.
+  request: async ({ request }, use) => {
+    let api = 0
+    await use(new Proxy(request, {
+      get(target, prop) {
+        const v = Reflect.get(target, prop, target)
+        if (typeof v !== 'function') return v
+        return (...args: unknown[]) => {
+          if (typeof prop === 'string' && API_CALLS.has(prop)) api++
+          return (v as (...a: unknown[]) => unknown).apply(target, args)
+        }
+      },
+    }) as APIRequestContext)
+    logRequests({ api })
+  },
+  context: async ({ context, stubStorageImages, baseURL }, use) => {
+    const origin = baseURL ? new URL(baseURL).origin : ''
+    const seen = { documents: 0, browser: 0 }
+    context.on('request', (r) => {
+      if (!r.url().startsWith(origin)) return
+      seen.browser++
+      if (r.resourceType() === 'document') seen.documents++
+    })
     if (stubStorageImages) {
       await context.route(STORAGE, (route) => {
         const req = route.request()
@@ -32,5 +67,6 @@ export const test = base.extend<{ stubStorageImages: boolean }>({
       })
     }
     await use(context)
+    logRequests(seen)
   },
 })

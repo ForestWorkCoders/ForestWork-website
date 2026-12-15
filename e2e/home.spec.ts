@@ -26,7 +26,7 @@ test.describe('home', () => {
     await expect(main.locator('a[href*="/tournaments/"]').first()).toBeVisible()
   })
 
-  test('HOME-03 no icon requests to api.iconify.design and no console errors', async ({ page }) => {
+  test('HOME-03 no icon requests to api.iconify.design and no console errors', { tag: '@smoke' }, async ({ page }) => {
     const errors = watchErrors(page)
     const iconify: string[] = []
     page.on('request', (r) => { if (r.url().includes('api.iconify.design')) iconify.push(r.url()) })
