@@ -297,7 +297,7 @@ test.describe('profile page', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
   })
 
-  test('PROF-11 direct load does not crash (profile UI or an error / not-found UI, never a blank page)', async ({ page }) => {
+  test('PROF-11 direct load does not crash (profile UI or an error / not-found UI, never a blank page)', { tag: '@smoke' }, async ({ page }) => {
     // The server-side fetch is outside page.route's reach, so the outcome depends on the backend: assert only that something sensible renders.
     await stub(page)
     await page.goto(`/profiles/${OWNER_ID}`)

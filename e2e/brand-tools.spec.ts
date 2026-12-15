@@ -90,7 +90,7 @@ test.describe('skill-test hub (guest, no round is played)', () => {
     await expect(page.getByText(/SANDBOX|ENV_STANDALONE/)).toHaveCount(0)
   })
 
-  test('SKT-02 hub load reads the leaderboard with GET only; no score is submitted; no console errors', async ({ page }) => {
+  test('SKT-02 hub load reads the leaderboard with GET only; no score is submitted; no console errors', { tag: '@smoke' }, async ({ page }) => {
     const errors = watchErrors(page)
     const writes = watchWrites(page)
     const board = page.waitForRequest((r) => r.url().includes('/api/activities/leaderboard'))

@@ -1,9 +1,10 @@
 # Read-only Playwright regression suite (e2e/, see README "Tests"). Informational: never a required check.
 # Runs against a deployed site, never against a build made here, so it needs no Supabase secrets.
-#   - on pull requests into main (the release PR): waits for the Vercel Preview deployment of the PR head commit, then tests it
-#   - after every successful Production deploy (main)
-#   - nightly on production (scheduled workflows only run from the default branch, i.e. after the next release)
-#   - by hand, optionally against another URL
+#   - on pull requests into main (the release PR): waits for the Vercel Preview deployment of the PR head commit, then runs the FULL suite (both projects)
+#   - after every successful Production deploy (main): SMOKE only (@smoke tests, desktop project)
+#   - nightly on production: SMOKE only (scheduled workflows only run from the default branch, i.e. after the next release)
+#   - by hand: `suite` input, smoke (default) or full, optionally against another URL
+# Why: one full run is ~20K Vercel CDN requests (Hobby allowance), a smoke run a few hundred. See README "Tests".
 # Preview deployments no longer trigger it: staging merges don't run the suite, the release PR does.
 # `deployment_status` and `schedule` only fire once this file is on the default branch (main); until the next release,
 # test it with workflow_dispatch from a branch. The pull_request trigger runs from the PR's merge ref, so it works as soon as
@@ -25,6 +26,11 @@ on:
         description: Site to test (default production)
         type: string
         default: https://forestwork.vercel.app
+      suite:
+        description: smoke = the @smoke tests on desktop (a few hundred requests); full = everything, both projects (~20K requests)
+        type: choice
+        options: [smoke, full]
+        default: smoke
 
 permissions:
   contents: read
@@ -49,6 +55,9 @@ jobs:
       group: e2e-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.deployment.environment }}
       cancel-in-progress: true
     env:
+      # Pick the suite: full only on the release PR (or when asked for by hand); every other trigger is smoke.
+      # An env var, read by the "Run the suite" step, so an input is never interpolated into a script.
+      SUITE: ${{ github.event_name == 'pull_request' && 'full' || (github.event_name == 'workflow_dispatch' && inputs.suite) || 'smoke' }}
       # Pick the target. Kept out of `run:` scripts as an env var so a URL can never be parsed as shell.
       # On pull requests the "Wait for the Preview deployment" step overwrites it (via GITHUB_ENV) with the Preview URL.
       BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url || inputs.base_url || 'https://forestwork.vercel.app' }}
@@ -98,12 +107,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - name: Run the suite
+        id: suite
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }} # only this step, not the install scripts
-        run: pnpm e2e
+        run: |
+          case "$SUITE" in
+            smoke) pnpm exec playwright test --project=desktop --grep '@smoke' ;;
+            full) pnpm exec playwright test ;;
+            *) echo "::error::SUITE must be smoke or full, got '$SUITE'"; exit 1 ;;
+          esac
+      # Skipped when the job died before the suite started (e.g. the Preview wait timed out, so nothing was checked out).
+      # That is what broke run 48459219774 with "Cannot find module .../scripts/e2e-summary.mjs": `if: always()` ran this step
+      # on a runner that had never run actions/checkout.
       - name: Scoreboard
-        if: always()
-        run: node scripts/e2e-summary.mjs
+        if: ${{ !cancelled() && steps.suite.outcome != 'skipped' }}
+        run: |
+          if [ ! -f scripts/e2e-summary.mjs ]; then
+            echo "::warning::scripts/e2e-summary.mjs is missing from the tested commit; no scoreboard"
+            exit 0
+          fi
+          node scripts/e2e-summary.mjs
       - name: Upload HTML report
         if: always()
         uses: actions/upload-artifact@v5
