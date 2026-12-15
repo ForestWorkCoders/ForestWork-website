@@ -1,7 +1,7 @@
 // Sanma stats on the member profile's Mahjong tab (WL34, #440) and on the sanma page. Date: 2026-12-15.
 // Dev URL: BASE_URL=http://127.0.0.1:3102 (a local dev server started with DUMMY Supabase env only; never prod).
 // Scenarios: (a) profile Mahjong tab shows achievements then the stats (DOM order), filters visible, preset / month input /
-//   checkbox refetch with the right query and the numbers change; (b) lazy: no sanma request and no echarts / SanmaStats script
+//   checkbox refetch with the right query and the numbers change; (b) lazy: no sanma request and no chart canvas
 //   before the tab is opened, both after; (c) sanma page keeps its seven sections, the picker and the achievements card after
 //   Major Hands, and an opponent click switches player; opponent click on the profile goes to the sanma page; (d) axe
 //   (wcag2a/2aa/21a/21aa, serious+critical fail, ALL violations written to e2e/a11y-violations.json) in light and dark on the
@@ -216,24 +216,22 @@ test.describe('profile Mahjong tab: sanma stats', () => {
 })
 
 test.describe('lazy loading', () => {
-  test('PSS-04 no sanma request and no echarts / SanmaStats script before the Mahjong tab is opened; both after', async ({ page }) => {
+  // A production build hashes chunk names, so the lazy load is detected by what it does: the sanma request and the
+  // ECharts <canvas> elements (SanmaStats is the only chart on the profile page) appear only after the tab opens.
+  test('PSS-04 no sanma request and no chart canvas before the Mahjong tab is opened; both after', async ({ page }) => {
     const sanma = await stub(page)
-    const scripts: string[] = []
-    page.on('request', (r) => { if (r.resourceType() === 'script') scripts.push(r.url()) })
-    const heavy = /echarts|zrender|vue-echarts|SanmaStats/i
     await test.step('open the profile (Overview tab)', async () => {
       await openProfile(page)
       await expect(page.getByRole('heading', { name: /基本資料/ })).toBeVisible()
     })
-    await test.step('nothing heavy has been requested', async () => {
+    await test.step('nothing chart-related has been requested or drawn', async () => {
       expect(sanma).toEqual([])
-      expect(scripts.filter(u => heavy.test(u))).toEqual([])
+      await expect(page.locator('canvas')).toHaveCount(0)
     })
     await test.step('open the Mahjong tab', () => openMahjongTab(page))
-    await test.step('the sanma request and the chart scripts now exist', async () => {
+    await test.step('the sanma request and the charts now exist', async () => {
       await expect.poll(() => sanma.length).toBeGreaterThanOrEqual(1)
-      await expect.poll(() => scripts.filter(u => /SanmaStats/i.test(u)).length).toBeGreaterThanOrEqual(1)
-      await expect.poll(() => scripts.filter(u => /echarts/i.test(u)).length).toBeGreaterThanOrEqual(1)
+      await chartsDrawn(page)
     })
     await test.step('switching tabs back and forth does not refetch', async () => {
       const n = sanma.length

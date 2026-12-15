@@ -8,12 +8,12 @@ insert into mahjong.tournaments (id, title, tier, region, created_at, updates_at
 select gen_random_uuid(),
        to_char(m, 'YYYY') || ' ' || extract(month from m)::int || '月 月賽',
        '2', 'TW', m, m + interval '27 days', '/android-chrome-192x192.png', 'Seed Organizer', 8, 'regular', null,
-       '/brand/BRAND_GUIDELINES.md'
+       '/e2e/tournament-info.md'
 from generate_series('2023-07-01 00:00+00'::timestamptz, '2026-10-01 00:00+00', interval '1 month') as m;
 
 insert into mahjong.tournaments (id, title, tier, region, created_at, updates_at, icon, organizer, "dnfThreshold", format, phase_configs, content_url)
 values ('ce54da96-2df6-433c-a0c8-1c684041ef3e', '2026 11月 月賽', '1', 'TW', '2026-11-01 00:00+00', '2026-11-28 00:00+00',
-        '/android-chrome-192x192.png', 'Seed Organizer', 8, 'regular', null, '/brand/BRAND_GUIDELINES.md');
+        '/android-chrome-192x192.png', 'Seed Organizer', 8, 'regular', null, '/e2e/tournament-info.md');
 
 insert into mahjong.rules (id, basepts, uma1, uma2, uma3, uma4, returnpts, oka)
 values ('ce54da96-2df6-433c-a0c8-1c684041ef3e', 25000, 15, 5, -5, -15, 25000, 0);
