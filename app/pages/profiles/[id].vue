@@ -58,6 +58,8 @@ const bondMinHeight = computed(() => `${Math.ceil([...(profile.value?.bond_statu
 
 const tab = ref('overview')
 const keysOpened = ref(false)
+// The sanma stats (and the charts library behind them) load when the Mahjong tab is first opened, never before
+const mahjongOpened = ref(false)
 const tabs = computed(() => [
   { label: '總覽 · Overview', value: 'overview', icon: 'i-lucide-layout-grid' },
   ...(profile.value?.mahjong ? [{ label: '雀魂 · Mahjong', value: 'mahjong', icon: 'i-lucide-trophy' }] : []),
@@ -65,7 +67,10 @@ const tabs = computed(() => [
 ])
 watch(tab, (t) => {
   if (t === 'keys') keysOpened.value = true
+  if (t === 'mahjong') mahjongOpened.value = true
 })
+// Another member: charts load again only if the Mahjong tab is the one on screen
+watch(id, () => (mahjongOpened.value = tab.value === 'mahjong'))
 watch(isOwner, (owner) => {
   if (!owner) {
     tab.value = 'overview'
@@ -437,6 +442,14 @@ const levelPct = computed(() => {
             尚無榮譽 · No achievements yet
           </p>
         </UCard>
+
+        <!-- Same filters and sections as the sanma stats page. Lazy: the chunk (with ECharts) is fetched when the tab first opens. -->
+        <LazyMahjongSanmaStats
+          v-if="mahjongOpened"
+          class="mt-6"
+          :account-id="profile.mahjong.account_id"
+          @inspect="(accountId: number) => navigateTo(`/games/mahjongsoul/players/sanma?player=${accountId}`)"
+        />
       </div>
 
       <!-- 6. Keys (owner only, loaded on first view) -->
