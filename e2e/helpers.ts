@@ -48,6 +48,11 @@ export function isPreview() {
   return new URL(test.info().project.use.baseURL!).host !== 'forestwork.vercel.app'
 }
 
+/** True when the suite runs against this machine (pnpm e2e:local): no Vercel edge, so no /_vercel/* scripts. */
+export function isLocal() {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(test.info().project.use.baseURL!).hostname)
+}
+
 export async function noHScroll(page: Page) {
   const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }))
   expect(m.sw, `scrollWidth ${m.sw} vs innerWidth ${m.iw}`).toBeLessThanOrEqual(m.iw)

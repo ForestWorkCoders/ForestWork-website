@@ -4,7 +4,7 @@
 -- Dates are in the past, so the tournament lands in the PAST tab.
 insert into plazmaburst.tournaments (id, title, tier, region, created_at, updates_at, icon, organizer, format, phase_configs, content_url)
 values ('11111111-1111-4111-8111-111111111111', '模擬 PB2 聯賽', '1', 'TW', '2026-09-01 00:00+00', '2026-11-30 00:00+00',
-        '/android-chrome-192x192.png', 'Seed Organizer', 'regular', null, '/brand/BRAND_GUIDELINES.md');
+        '/android-chrome-192x192.png', 'Seed Organizer', 'regular', null, '/e2e/tournament-info.md');
 
 insert into plazmaburst.teams (id, tournament_id, name, logo, notes, colour, short_sign)
 values
