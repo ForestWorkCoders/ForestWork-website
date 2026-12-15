@@ -183,7 +183,12 @@ export interface BannerPassDeps {
   budgetMs?: number
 }
 
-/** Looks up `ids` in order until the cap or the time budget is hit. A failed lookup is not stamped, so it is retried next run. */
+/**
+ * Looks up `ids` in order until the cap or the time budget is hit. Every member actually looked up is stamped
+ * (banner_checked_at), a failed lookup included, with no `banner` key so a stored banner survives a failure:
+ * a member that always fails goes to the back of the queue instead of pinning the head of the batch.
+ * Members skipped by the budget (or with an invalid id) were not looked up and stay unstamped.
+ */
 export async function runBannerPass(ids: unknown[], deps: BannerPassDeps): Promise<BannerPassSummary> {
   const summary: BannerPassSummary = { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
   const batch = ids.slice(0, deps.max ?? BANNER_USERS_MAX_PER_RUN)
@@ -200,14 +205,11 @@ export async function runBannerPass(ids: unknown[], deps: BannerPassDeps): Promi
     }
     summary.checked++
     const found = await lookupUser(id, deps.send, deps.sleep)
-    if (found.kind === 'failed') {
-      summary.failed++
-    } else {
-      const update = found.kind === 'user' ? toBannerUpdate(found.user, checkedAt) : { banner_checked_at: checkedAt }
-      if (!(await deps.save(id, update))) summary.failed++
-      else if (found.kind === 'user') summary.updated++
-      else summary.notFound++
-    }
+    const update = found.kind === 'user' ? toBannerUpdate(found.user, checkedAt) : { banner_checked_at: checkedAt }
+    const stored = await deps.save(id, update)
+    if (found.kind === 'failed' || !stored) summary.failed++
+    else if (found.kind === 'user') summary.updated++
+    else summary.notFound++
     await deps.sleep(50)
   }
   return summary
