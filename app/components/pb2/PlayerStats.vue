@@ -23,6 +23,21 @@ const { data: players, pending } = await useAsyncData(`pb2-stats-${props.tournam
   return data || []
 })
 
+// Games of this tournament with no match_game_stats rows (some seasons never had them)
+const { data: gamesWithoutStats } = await useAsyncData(`pb2-stats-missing-${props.tournamentId}`, async () => {
+  const { data, error } = await supabase
+    .schema('plazmaburst')
+    .from('matches')
+    .select('match_games(id, match_game_stats(count))')
+    .eq('tournament_id', props.tournamentId)
+
+  if (error) {
+    console.error('Failed to count games without stats:', error)
+    return 0
+  }
+  return (data || []).flatMap(m => m.match_games || []).filter(g => !g.match_game_stats?.[0]?.count).length
+})
+
 // ----------------------------------------------------
 // 标签页状态机
 // ----------------------------------------------------
@@ -263,11 +278,14 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
             </template>
           </BaseEsportsTable>
         </div>
+        <p v-if="gamesWithoutStats > 0" data-testid="pb2-stats-partial-note" class="mt-3 text-sm text-muted">
+          {{ gamesWithoutStats }} 場對局沒有選手數據 · {{ gamesWithoutStats }} {{ gamesWithoutStats === 1 ? 'game has' : 'games have' }} no player stats
+        </p>
       </section>
     </template>
 
-    <div v-else class="text-center py-12 text-muted">
-      No stats available for this tournament yet.
+    <div v-else data-testid="pb2-stats-empty" class="text-center py-12 text-muted">
+      本季沒有選手數據 · No player stats for this season
     </div>
   </div>
 </template>
