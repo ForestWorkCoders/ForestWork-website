@@ -80,13 +80,27 @@ export async function firstTournament(request: APIRequestContext, game: 'mahjong
   return m![0]
 }
 
-/** First PB2 match link found on the tournament's Result tab. */
+/** Match links on the page that point at a match with recorded games (the match page hides the player tables when it has none). */
+async function pb2MatchWithGames(page: Page) {
+  const links = page.locator('a[href*="/matches/"]')
+  await expect(links.first()).toBeVisible()
+  for (const href of new Set(await links.evaluateAll(as => as.map(a => a.getAttribute('href')!)))) {
+    const res = await page.request.get(`/api${href.replace('/games', '')}`)
+    if (res.ok() && (await res.json()).games?.length) return href
+  }
+  return null
+}
+
+/** First PB2 match on the tournament's Result tab that has games. The tab opens on the Playoffs bracket; the group-stage matches sit behind the Group Stage button. */
 export async function firstPb2Match(page: Page) {
   const t = await firstTournament(page.request, 'plazmaburst')
   await page.goto(`${t}?tab=result`)
-  const a = page.locator('a[href*="/matches/"]').first()
-  await expect(a).toBeVisible()
-  return (await a.getAttribute('href'))!
+  const found = await pb2MatchWithGames(page)
+  if (found) return found
+  await page.getByRole('button', { name: '小組賽 · Group Stage' }).click()
+  const grouped = await pb2MatchWithGames(page)
+  expect(grouped, `no PB2 match with games on ${t}?tab=result`).not.toBeNull()
+  return grouped!
 }
 
 /** All <loc> paths in the sitemap. */

@@ -6,11 +6,12 @@
 //   PB2OLD-C no player stats -> pb2-stats-empty; PB2OLD-D partial stats -> table stays + pb2-stats-partial-note with the count
 //   PB2OLD-AXE matrix: each view x light/dark x desktop(1280x800)/phone(375x812): content assertions, axe (serious/critical = 0), screenshot.
 // Preconditions: no login, no seed data. EVERYTHING is mocked: /api/plazmaburst/... with page.route AND the browser's Supabase REST calls
-// (http://127.0.0.1:54399/rest/v1/..., the dummy SUPABASE_URL). page.route cannot see requests the Nuxt server makes during SSR, so each
+// (any origin, path /rest/v1/...). page.route cannot see requests the Nuxt server makes during SSR, so each
 // test loads the game page and then navigates client-side through the Nuxt router (as mahjong-gauntlet.spec.ts does).
 // NOTE: the phases mock returns what phases.get.ts would produce for the data (promotedRanks = ranks of teams in the bracket);
 // the server-side rule itself is pinned by tests/pb2Qualified.test.ts.
-// Run: BASE_URL=http://localhost:3104 SUPABASE_URL=http://127.0.0.1:54399 npx playwright test e2e/pb2-older-seasons.spec.ts --project=desktop
+// Run (dev server, dummy env): BASE_URL=http://localhost:3104 npx playwright test e2e/pb2-older-seasons.spec.ts --project=desktop
+// Run (local stack): pnpm e2e:local e2e/pb2-older-seasons.spec.ts
 // Screenshots go to PB2_SHOTS (default D:/Owner/Documents/GitHub/ForestWorkWebsite-FixedCommitTimeline/5. Screenshots).
 // axe results (all violations, any impact) are written to e2e/a11y-pb2-older/<case>.json.
 import AxeBuilder from '@axe-core/playwright'
@@ -19,7 +20,6 @@ import type { Page, Route } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { hydrated, noHScroll } from './helpers'
 
-const SUPABASE = process.env.SUPABASE_URL || 'http://127.0.0.1:54399'
 const SHOTS = process.env.PB2_SHOTS || 'D:/Owner/Documents/GitHub/ForestWorkWebsite-FixedCommitTimeline/5. Screenshots'
 const AXE_DIR = 'e2e/a11y-pb2-older'
 const T = '11111111-1111-4111-8111-111111111111'
@@ -66,8 +66,9 @@ async function mockAll(page: Page, m: Mocks) {
   await page.route('**/api/plazmaburst/tournaments/*/phases*', r => json(r, m.phases ?? [phase]))
   await page.route('**/api/plazmaburst/tournaments/*/teams*', r => json(r, []))
   await page.route('**/api/plazmaburst/tournaments/*/matches/*', r => json(r, m.match ?? match({})))
-  // Browser-side Supabase (PostgREST): the stats RPC and the games-without-stats query
-  await page.route(`${SUPABASE}/**`, (r) => {
+  // Browser-side Supabase (PostgREST): the stats RPC and the games-without-stats query. Matched by path, not origin:
+  // the origin is the dummy URL of a dev server or the real local stack under `pnpm e2e:local`.
+  await page.route('**/rest/v1/**', (r) => {
     const req = r.request()
     if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
     const url = req.url()
