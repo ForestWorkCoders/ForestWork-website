@@ -39,7 +39,9 @@
  *                   team_1/team_2 teams[].name. team_1 = red, team_2 = blue.
  *                   series_1/2    numbers, or "W"/"F" for a walkover (forfeit = 1)
  *                   scheduled_utc ISO time or null. Stored as scheduled_at and completed_at.
- *                   games         [[map_id|null, score_1, score_2], ...]
+ *                   games         [[map_id|null, score_1, score_2, awarded?], ...] or objects
+ *                                 { map_id, score_1, score_2, awarded }. awarded = 1 | 2 gives the game to that
+ *                                 side (rules breach) whatever the recorded score; the score is stored as is.
  *   walkovers       optional { columns: [round, team_1, team_2, winner], rows: [...] }: league
  *                   walkovers that Toornament does not list. The legacy key
  *                   inferred_walkovers_NOT_in_toornament is read too.
@@ -51,7 +53,8 @@
  *
  * Rules: players are matched on the trimmed nickname, case-insensitively, keeping the existing
  * spelling; new players get discord_id null. Series format comes from the winner's game wins
- * (1 BO1, 2 BO3, 3 BO5, 4 BO7). Odd games (tie or no score) are stored as recorded (empty ones are skipped);
+ * (1 BO1, 2 BO3, 3 BO5, 4 BO7). A drawn league series (1-1) is stored as status Draw, its format
+ * is the smallest that fits the games played (no games: the series total). Odd games (tie or no score) are stored as recorded (empty ones are skipped);
  * the series score stands and they may only account for wins the other games do not. matches.next_match_id is set in a second pass. plazmaburst.match_games.map_id
  * is NOT NULL, so a game with no map, or a map that is not in `maps`, is skipped and listed until the
  * map exists. Existing rows are never overwritten.
@@ -83,6 +86,9 @@ export function roundTitle(round) {
 }
 
 export const formatFor = winnerScore => FORMATS[winnerScore] ?? null
+
+// A drawn series has no winner: the smallest format that fits the games played.
+export const formatForPlayed = n => (n <= 1 ? 'BO1' : n <= 3 ? 'BO3' : n <= 5 ? 'BO5' : n <= 7 ? 'BO7' : null)
 
 /** Bracket layout for one season's playoff matches: position and links, by index into `matches`. */
 export function bracketLayout(matches) {
@@ -157,7 +163,9 @@ export function parseSeason(raw, file = 'season') {
   }
 
   const matches = (raw.matches ?? []).map(m => zip(matchCols, m)).map((m) => {
-    const games = (m.games ?? []).map(g => ({ map: g[0] ?? null, a: g[1] ?? null, b: g[2] ?? null }))
+    const games = (m.games ?? []).map(g => (Array.isArray(g)
+      ? { map: g[0] ?? null, a: g[1] ?? null, b: g[2] ?? null, awarded: g[3] ?? null }
+      : { map: g.map_id ?? g.map ?? null, a: g.score_1 ?? null, b: g.score_2 ?? null, awarded: g.awarded ?? null }))
     return { ...m, games, t1: m.team_1, t2: m.team_2, forfeit: Number(m.forfeit) === 1 }
   })
   const extra = raw.walkovers ?? raw.inferred_walkovers_NOT_in_toornament
@@ -183,13 +191,16 @@ export function parseSeason(raw, file = 'season') {
     } else if (!isCount(s1) || !isCount(s2)) err(`${label}: series scores must be numbers, got ${m.series_1}/${m.series_2}`)
     let format = 'BO3'
     if (status === 'Completed' && isCount(s1) && isCount(s2)) {
-      format = formatFor(Math.max(s1, s2))
+      if (s1 === s2 && m.stage === 'league') {
+        status = 'Draw'
+        format = formatForPlayed(m.games.length || s1 + s2)
+      } else format = formatFor(Math.max(s1, s2))
       if (!format) err(`${label}: series ${s1}-${s2} is not a BO1/3/5/7 result`)
       if (m.stage === 'playoffs' && s1 === s2) err(`${label}: a playoff match cannot end ${s1}-${s2}`)
       if (m.games.length && format) checkGames(m, s1, s2, err)
     } else if (m.stage === 'playoffs') format = 'BO5'
     if (m.scheduled_utc && Number.isNaN(Date.parse(m.scheduled_utc))) err(`${label}: scheduled_utc "${m.scheduled_utc}" is not a date`)
-    rows.push({ src: label, stage: m.stage, round: m.round, slot: m.bracket_slot, no: m.no, t1: m.t1, t2: m.t2, s1, s2, status, format, date: m.scheduled_utc ? new Date(m.scheduled_utc).toISOString() : null, games: m.games, notes: m.notes ?? null, walkover: status !== 'Completed', added: false })
+    rows.push({ src: label, stage: m.stage, round: m.round, slot: m.bracket_slot, no: m.no, t1: m.t1, t2: m.t2, s1, s2, status, format, date: m.scheduled_utc ? new Date(m.scheduled_utc).toISOString() : null, games: m.games, notes: m.notes ?? null, walkover: status.startsWith('Walkover'), added: false })
   }
   for (const w of walkovers) {
     const label = `walkover ${w.round} ${w.team_1} v ${w.team_2}`
@@ -242,13 +253,20 @@ export function parseSeason(raw, file = 'season') {
   }
 }
 
-// Game scores must agree with the series. An odd game (tie or no score) decides nothing by itself: the
+// Game scores must agree with the series. A game awarded to a side counts for that side whatever the
+// recorded score (kept as recorded). An odd game (tie or no score) decides nothing by itself: the
 // series score stands (PO ruling), so odd games may only account for the wins the decisive games do not.
 function checkGames(m, s1, s2, err) {
   let w1 = 0
   let w2 = 0
   let odd = 0
   m.games.forEach((g, i) => {
+    if (g.awarded !== null && g.awarded !== 1 && g.awarded !== 2) return err(`${m.no} game ${i + 1}: awarded must be 1 or 2, got ${g.awarded}`)
+    if (g.awarded) {
+      if (g.awarded === 1) w1++
+      else w2++
+      return
+    }
     const has = g.a !== null || g.b !== null
     if (has && (!isCount(g.a) || !isCount(g.b))) return err(`${m.no} game ${i + 1}: scores must be numbers, got ${g.a}/${g.b}`)
     if (!has || g.a === g.b) odd++
@@ -376,7 +394,7 @@ export function buildPlan(s, ctx) {
     })
     return {
       key, src: r.src, phase: r.phase, red: shortOf.get(r.t1), blue: shortOf.get(r.t2), pos: r.pos ?? null, status: r.status, walkover: r.walkover, added: r.added,
-      row: { phase_tag: r.phase, red_team_score: r.s1, blue_team_score: r.s2, scheduled_at: r.date, completed_at: r.status === 'Completed' ? r.date : null, status: r.status, format: r.format, bracket_position: r.pos ?? null },
+      row: { phase_tag: r.phase, red_team_score: r.s1, blue_team_score: r.s2, scheduled_at: r.date, completed_at: ['Completed', 'Draw'].includes(r.status) ? r.date : null, status: r.status, format: r.format, bracket_position: r.pos ?? null },
       nextKey: r.nextRow ? matchKey(r.nextRow) : null,
       nextLoserKey: r.nextLoserRow ? matchKey(r.nextLoserRow) : null,
       existing: ex ?? null,
@@ -593,6 +611,7 @@ export async function main(argv) {
   for (const s of parsed) {
     const fresh = await api.all('players?select=id,nickname')
     const plan = buildPlan(s, { players: fresh, maps: await api.all('maps?select=id,pb2_map_id'), aliases: src.aliases, mapSpecs: src.maps, snap: await snapshot(api, s.tournament.title) })
+    if (plan.errors.length) throw new Error(`checks failed on the rebuilt plan for ${s.tournament.title}: ${plan.errors.join('; ')}`)
     const n = await apply(api, plan)
     const total = Object.values(n).reduce((a, b) => a + b, 0)
     changes += total

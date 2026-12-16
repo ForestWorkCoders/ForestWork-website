@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 // @ts-expect-error plain .mjs without types
-import { parseSeason, buildPlan, planCounts, bracketLayout, roundTitle, formatFor, main } from '../scripts/pb2-import.mjs'
+import { parseSeason, buildPlan, planCounts, bracketLayout, roundTitle, formatFor, formatForPlayed, main } from '../scripts/pb2-import.mjs'
 
 const sample = () => JSON.parse(readFileSync(new URL('../scripts/pb2-import.sample/season-9.json', import.meta.url), 'utf8'))
 const ctx = (over: object = {}) => ({ players: [], maps: [], aliases: {}, mapSpecs: {}, snap: undefined, ...over })
@@ -47,7 +47,7 @@ test('checks: unknown team, non-numeric score, inconsistent games, drawn playoff
   bad.matches[0][4] = 'Nobody'
   bad.matches[1][6] = 'two'
   bad.matches[2][11] = [['sample-map-one', 15, 1], ['sample-map-one', 15, 2], ['sample-map-one', 15, 3]] // 3-0 but series 1-2
-  bad.matches[4][7] = '3' // 3-3 in the playoffs
+  bad.matches[5][7] = '3' // 3-3 in the playoffs
   const errs = parseSeason(bad).errors.join('\n')
   assert.match(errs, /"Nobody" is not in teams/)
   assert.match(errs, /series scores must be numbers/)
@@ -90,7 +90,7 @@ test('an alias to nobody is an error; an unused alias is a warning', () => {
 test('maps: unknown ids are listed and their games skipped; a maps.json entry creates one', () => {
   const plan = buildPlan(parseSeason(sample()), ctx({ maps: [{ id: 'm1', pb2_map_id: 'SAMPLE-MAP-ONE' }] }))
   assert.deepEqual(plan.unmatchedMaps, ['sample-map-two'])
-  assert.equal(plan.matches.flatMap((m: any) => m.games).length, 6)
+  assert.equal(plan.matches.flatMap((m: any) => m.games).length, 8)
   assert.equal(plan.mapsToCreate.length, 0)
   const spec = { 'sample-map-one': { pb2_map_id: 'sample-map-one', name: 'One', thumbnail_url: '/x.png', category: 'arena' } }
   assert.equal(buildPlan(parseSeason(sample()), ctx({ mapSpecs: spec })).mapsToCreate.length, 1)
@@ -100,7 +100,7 @@ test('plan counts, and a plan against its own result changes nothing', () => {
   const s = parseSeason(sample())
   const maps = [{ id: 'm1', pb2_map_id: 'sample-map-one' }]
   const first = buildPlan(s, ctx({ maps }))
-  assert.equal(planCounts(first).created.matches, 9)
+  assert.equal(planCounts(first).created.matches, 10)
   assert.equal(planCounts(first).created.teams, 4)
   // Pretend everything was written: the same plan then has nothing to create.
   const teams = first.teams.map((t: any, i: number) => ({ id: `t${i}`, short_sign: t.short }))
@@ -141,4 +141,44 @@ test('prod is refused without the confirm flag and without the caller\'s env', a
 test('maps.json: a category outside the enum is a check error, before any write', () => {
   const spec = { 'sample-map-one': { pb2_map_id: 'sample-map-one', name: 'One', thumbnail_url: '/x.png', category: 'bogus' } }
   assert.match(buildPlan(parseSeason(sample()), ctx({ mapSpecs: spec })).errors.join(), /category "bogus" is not one of/)
+})
+
+test('a drawn league series is stored as Draw, format from the games played', () => {
+  const s = parseSeason(sample())
+  const draw = s.rows.find((r: any) => r.src === '#1.1.3.1')
+  assert.equal(draw.status, 'Draw')
+  assert.equal(draw.format, 'BO3') // two games played, not "winner's wins" (1 -> BO1)
+  assert.equal(draw.walkover, false)
+  assert.equal(formatForPlayed(0), 'BO1')
+  assert.equal(formatForPlayed(4), 'BO5')
+  const plan = buildPlan(s, ctx())
+  const m = plan.matches.find((x: any) => x.src === '#1.1.3.1')
+  assert.equal(m.row.status, 'Draw')
+  assert.ok(m.row.completed_at)
+  const noGames = sample()
+  noGames.matches[8][11] = []
+  assert.equal(parseSeason(noGames).rows.find((r: any) => r.src === '#1.1.3.1').format, 'BO3') // series total 2 -> BO3
+})
+
+test('a drawn playoff series is still an error', () => {
+  const bad = sample()
+  bad.matches[5][7] = '3'
+  assert.match(parseSeason(bad).errors.join(), /playoff match cannot end 3-3/)
+})
+
+test('awarded game: counts for that side, recorded score is kept', () => {
+  const s = sample() // #1.1.1.1 game 1 is recorded 8-15 but awarded to side 1: series 2-1
+  assert.deepEqual(parseSeason(s).errors, [])
+  const game = buildPlan(parseSeason(s), ctx({ maps: [{ id: 'm1', pb2_map_id: 'sample-map-one' }] })).matches.find((m: any) => m.src === '#1.1.1.1').games[0]
+  assert.deepEqual([game.red, game.blue], [8, 15])
+  s.matches[0][11][0][3] = null // without the award the same games give 1-2
+  assert.match(parseSeason(s).errors.join(), /#1\.1\.1\.1: games give 1-2/)
+  s.matches[0][11][0][3] = 3
+  assert.match(parseSeason(s).errors.join(), /awarded must be 1 or 2/)
+})
+
+test('awarded game: object form works the same', () => {
+  const s = sample()
+  s.matches[0][11][0] = { map_id: 'sample-map-one', score_1: 8, score_2: 15, awarded: 1 }
+  assert.deepEqual(parseSeason(s).errors, [])
 })
