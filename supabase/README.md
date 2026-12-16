@@ -30,6 +30,10 @@ docker exec fw-db psql -U postgres -v ON_ERROR_STOP=1 -f /baseline.sql
 
 On Git Bash, set `MSYS_NO_PATHCONV=1` so `/baseline.sql` isn't rewritten to a Windows path.
 
+## Seed data (local stack only)
+
+`pnpm db:reset` (and the first `pnpm db:start`) runs `seed.sql` and then `seed/*.sql` after the migrations. `seed.sql` pauses the `fw-sync-*` cron jobs and never creates the Vault secret `cron_secret`. `seed/` holds invented data for the e2e suite: members (Discord IDs `9000000000000000NN`), 41 mahjong tournaments with one fully seeded (the id six specs hard-code), a PB2 tournament with teams and a bracket, and three CTF challenges with flag hashes of made-up flags. Every insert names its columns, so a new nullable column does not break it. `tests/seedData.test.ts` fails if a seed holds a Discord ID outside that range, a flag-style string, or a hash that is not one of the made-up flags' hashes.
+
 ## Regenerating
 
 1. Run `scripts/generate-baseline.sql` on production (read-only) and save the `baseline` value.

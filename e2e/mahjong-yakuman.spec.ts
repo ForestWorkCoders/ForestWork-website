@@ -208,7 +208,7 @@ test('MJYK-05 PB2 stats tab loads without calling the mahjong yakuman endpoint',
     await expect(page).toHaveURL(new RegExp(PB), { timeout: 3_000 })
   }).toPass({ timeout: 20_000 })
   await page.getByRole('tab', { name: '玩家數據 · Player Stats' }).click()
-  await expect(page.getByText('No stats available for this tournament yet.')).toBeVisible()
+  await expect(page.getByTestId('pb2-stats-empty')).toBeVisible()
   await expect(page.getByTestId('yakuman-section')).toHaveCount(0)
   expect(hits).toEqual([])
   expect(writes).toEqual([])

@@ -2,7 +2,7 @@
 // The POST probes carry no cookie and an empty body: they must be REJECTED and can never write.
 import type { APIRequestContext } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { PUBLIC_PAGES, firstTournament, get, html, isPreview, sitemapPaths } from './helpers'
+import { PUBLIC_PAGES, firstTournament, get, html, isLocal, isPreview, sitemapPaths } from './helpers'
 
 const meta = (body: string, attr: 'property' | 'name', key: string) =>
   [...body.matchAll(new RegExp(`<meta[^>]+${attr}="${key}"[^>]+content="([^"]*)"`, 'g'))].map((m) => m[1])
@@ -110,6 +110,7 @@ test.describe('seo', () => {
   })
 
   test('SEO-10 Vercel analytics and speed-insights scripts are served', async ({ request }) => {
+    test.skip(isLocal(), 'the /_vercel/* scripts exist only on Vercel, not on a local server')
     for (const p of ['/_vercel/insights/script.js', '/_vercel/speed-insights/script.js']) expect((await get(request, p)).status(), p).toBe(200)
   })
 

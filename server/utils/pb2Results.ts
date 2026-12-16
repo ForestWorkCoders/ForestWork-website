@@ -99,11 +99,7 @@ export async function pb2GroupStage(supabase: SupabaseClient<Database>, tourname
         return b.w - a.w
     })
 
-    // 加上排名 (Rank) 和晉級線標記 (Qualified)
-    standings.forEach((team, index) => {
-        team.rank = index + 1
-        team.qualified = index < 6 // 假設前 6 名晉級，這個可以根據賽事配置調整
-    })
+    standings.forEach((team, index) => { team.rank = index + 1 })
 
     // 格式化賽程為陣列
     const rounds = Object.keys(roundsMap).map(phase => ({
@@ -112,6 +108,12 @@ export async function pb2GroupStage(supabase: SupabaseClient<Database>, tourname
     }))
 
     return { standings, rounds }
+}
+
+// Qualified = the team appears in a bracket match. No bracket at all (league only / in progress): nobody is qualified.
+export function markQualified<T extends { id: string }>(standings: T[], bracketTeamIds: string[]) {
+    const ids = new Set(bracketTeamIds)
+    return standings.map(t => ({ ...t, qualified: ids.has(t.id) }))
 }
 
 export async function pb2Bracket(supabase: SupabaseClient<Database>, tournamentId: string) {
@@ -124,8 +126,8 @@ export async function pb2Bracket(supabase: SupabaseClient<Database>, tournamentI
             bracket_position,
             red_team_score,
             blue_team_score,
-            red_team:teams!matches_red_team_id_fkey(short_sign, colour),
-            blue_team:teams!matches_blue_team_id_fkey(short_sign, colour),
+            red_team:teams!matches_red_team_id_fkey(id, short_sign, colour),
+            blue_team:teams!matches_blue_team_id_fkey(id, short_sign, colour),
             next_match_id,
             next_loser_match_id
         `)
@@ -138,7 +140,8 @@ export async function pb2Bracket(supabase: SupabaseClient<Database>, tournamentI
     if (!matches || matches.length === 0) {
         return {
             upperBracket: [],
-            lowerBracket: []
+            lowerBracket: [],
+            teamIds: [] as string[]
         }
     }
 
@@ -215,6 +218,7 @@ export async function pb2Bracket(supabase: SupabaseClient<Database>, tournamentI
 
     return {
         upperBracket: formatBracket(brackets.upper),
-        lowerBracket: formatBracket(brackets.lower)
+        lowerBracket: formatBracket(brackets.lower),
+        teamIds: matches.flatMap(m => [m.red_team?.id, m.blue_team?.id]).filter((id): id is string => !!id)
     }
 }

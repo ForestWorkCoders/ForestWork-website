@@ -15,6 +15,10 @@ import {
   toLeftUserUpdate,
   countGuildBanners,
   runBannerPass,
+  selectBannerBatch,
+  BANNER_USERS_MAX_PER_RUN,
+  BANNER_PASS_BUDGET_MS,
+  LEFT_PASS_BUDGET_MS,
   toBannerUpdate,
   type BannerUpdate,
   toUserRow,
@@ -260,7 +264,7 @@ test('chunk splits into pieces of at most the size', () => {
   assert.deepEqual(chunk([], 2), [])
 })
 
-test('toUserRow never writes banner (the hourly sync must not wipe the daily banner pass); guild_banner follows the avatar rule', () => {
+test('toUserRow never writes banner (the hourly sync must not wipe what the banner batch stored); guild_banner follows the avatar rule', () => {
   const row = (banner?: string | null, user: object = {}) => toUserRow({ user: { id: '1', username: 'a', ...user }, banner, roles: [] }, 'T')
   assert.equal('banner' in row(), false)
   // even if Discord ever sent a user banner in the list, the row has no such key
@@ -292,6 +296,8 @@ function bannerHarness(respond: (id: string, call: number) => ReturnType<NonNull
   let t = 1_700_000_000_000
   return {
     saved, sleeps, calls,
+    /** Moves the fake clock forward, as a long earlier phase would. */
+    advance: (ms: number) => { t += ms },
     run: (ids: unknown[]) => runBannerPass(ids, {
       send: (id) => {
         calls[id] = (calls[id] ?? 0) + 1
@@ -326,7 +332,7 @@ test('runBannerPass: 404 only stamps the check (no banner key), no retry', async
   assert.equal(h.calls[BID(1)], 1)
 })
 
-test('runBannerPass: 429 waits retry_after once and retries; a second 429 is a failure that is not stamped', async () => {
+test('runBannerPass: 429 waits retry_after once and retries; a second 429 is a failure that is only stamped', async () => {
   const h = bannerHarness(async (id, call) => call === 1 ? { status: 429, body: { retry_after: 2 } } : bannerUser(id, HASH))
   assert.equal((await h.run([BID(1)])).updated, 1)
   assert.equal(h.calls[BID(1)], 2)
@@ -334,7 +340,7 @@ test('runBannerPass: 429 waits retry_after once and retries; a second 429 is a f
 
   const stuck = bannerHarness(async () => ({ status: 429, body: { retry_after: 1 } }))
   assert.deepEqual(await stuck.run([BID(1), BID(2)]), { checked: 2, updated: 0, notFound: 0, failed: 2, skipped: 0 })
-  assert.equal(stuck.saved.length, 0)
+  assert.deepEqual(stuck.saved.map(([, u]) => Object.keys(u)), [['banner_checked_at'], ['banner_checked_at']])
 })
 
 test('runBannerPass: network error, bad body, wrong id and a failed save count as failed; the run goes on', async () => {
@@ -375,4 +381,102 @@ test('runBannerPass: the time budget stops the pass and reports the rest as skip
   const s = await h.run(ids)
   assert.ok(s.checked > 0 && s.checked < 10)
   assert.equal(s.checked + s.skipped, 10)
+})
+
+test('selectBannerBatch: in-guild, no server banner, never-checked first then oldest, capped', async () => {
+  const log: unknown[][] = []
+  const q: any = {}
+  for (const m of ['select', 'eq', 'is', 'order']) q[m] = (...a: unknown[]) => { log.push([m, ...a]); return q }
+  q.limit = async (n: number) => { log.push(['limit', n]); return { data: [], error: null } }
+  await selectBannerBatch(q)
+  assert.deepEqual(log, [
+    ['select', 'discord_id::text'],
+    ['eq', 'in_guild', true],
+    ['is', 'guild_banner', null],
+    ['order', 'banner_checked_at', { ascending: true, nullsFirst: true }],
+    ['limit', BANNER_USERS_MAX_PER_RUN]
+  ])
+})
+
+test('banner batch is small and its slice is separate from, and fits beside, the left pass', () => {
+  assert.ok(BANNER_USERS_MAX_PER_RUN >= 20 && BANNER_USERS_MAX_PER_RUN <= 30)
+  assert.ok(BANNER_PASS_BUDGET_MS <= 20_000)
+  assert.ok(BANNER_PASS_BUDGET_MS + LEFT_PASS_BUDGET_MS <= 60_000)
+  // 24 hourly runs a day cover ~1,300 members in under 3 days
+  assert.ok(Math.ceil(1300 / (BANNER_USERS_MAX_PER_RUN * 24)) <= 3)
+})
+
+test('runBannerPass: 25 always-failing ids are all stamped, with only banner_checked_at (a failure never wipes a banner)', async () => {
+  const ids = Array.from({ length: BANNER_USERS_MAX_PER_RUN }, (_, i) => BID(i))
+  const h = bannerHarness(async () => ({ status: 500, body: null }))
+  const s = await h.run(ids)
+  assert.deepEqual(s, { checked: 25, updated: 0, notFound: 0, failed: 25, skipped: 0 })
+  assert.deepEqual(h.saved.map(([id]) => id), ids)
+  for (const [, u] of h.saved) assert.deepEqual(Object.keys(u), ['banner_checked_at'])
+  // network error and a thrown send are lookups too
+  const down = bannerHarness(async () => null)
+  assert.equal((await down.run([BID(1)])).failed, 1)
+  assert.deepEqual(Object.keys(down.saved[0]![1]), ['banner_checked_at'])
+})
+
+test('runBannerPass: a failed stamp is still one failure, not two', async () => {
+  const h = bannerHarness(async () => ({ status: 500, body: null }), { saveOk: false })
+  assert.deepEqual(await h.run([BID(1)]), { checked: 1, updated: 0, notFound: 0, failed: 1, skipped: 0 })
+})
+
+test('runBannerPass: members skipped by the time budget are not stamped', async () => {
+  const ids = Array.from({ length: 10 }, (_, i) => BID(i))
+  const h = bannerHarness(async id => bannerUser(id), { budgetMs: 25, tick: 10 })
+  const s = await h.run(ids)
+  assert.ok(s.skipped > 0)
+  assert.equal(h.saved.length, s.checked)
+  assert.deepEqual(h.saved.map(([id]) => id), ids.slice(0, s.checked))
+})
+
+test('selectBannerBatch + stamped failures: the next selection reaches other members', () => {
+  // Fake table with the same ordering the query asks for: banner_checked_at ascending, nulls first.
+  type Row = { discord_id: string, banner_checked_at: string | null }
+  const rows: Row[] = Array.from({ length: 60 }, (_, i) => ({ discord_id: BID(i), banner_checked_at: null }))
+  const pick = () => {
+    const q: any = {}
+    let nullsFirst = true
+    q.select = () => q
+    q.eq = () => q
+    q.is = () => q
+    q.order = (_c: string, o: { nullsFirst: boolean }) => { nullsFirst = o.nullsFirst; return q }
+    q.limit = (n: number) => {
+      assert.equal(nullsFirst, true)
+      const sorted = [...rows].sort((a, b) => (a.banner_checked_at ?? '') < (b.banner_checked_at ?? '') ? -1 : (a.banner_checked_at ?? '') > (b.banner_checked_at ?? '') ? 1 : 0)
+      return Promise.resolve({ data: sorted.slice(0, n), error: null })
+    }
+    return selectBannerBatch(q)
+  }
+  return (async () => {
+    const failing = new Set(Array.from({ length: 25 }, (_, i) => BID(i)))
+    const first = (await pick()).data!.map(r => r.discord_id)
+    assert.deepEqual(first, Array.from({ length: 25 }, (_, i) => BID(i)))
+    // the pass looks all 25 up, they all fail, and the stamps land (T1)
+    const h = bannerHarness(async () => ({ status: 500, body: null }))
+    await h.run(first)
+    for (const [id, u] of h.saved) rows.find(r => r.discord_id === id)!.banner_checked_at = u.banner_checked_at
+    const second = (await pick()).data!.map(r => r.discord_id)
+    assert.ok(second.every(id => !failing.has(id)))
+    assert.equal(second.length, 25)
+  })()
+})
+
+test('runBannerPass: a long earlier phase cannot eat its slice - the budget runs from its own start', async () => {
+  const h = bannerHarness(async id => bannerUser(id), { budgetMs: BANNER_PASS_BUDGET_MS, tick: 1 })
+  h.advance(BANNER_PASS_BUDGET_MS + 5_000)
+  const s = await h.run(Array.from({ length: BANNER_USERS_MAX_PER_RUN }, (_, i) => BID(i)))
+  assert.equal(s.checked, BANNER_USERS_MAX_PER_RUN)
+  assert.equal(s.skipped, 0)
+})
+
+test('runBannerPass: a slow upstream (~700 ms per lookup) hits the 15 s budget and skips the rest', async () => {
+  const h = bannerHarness(async id => bannerUser(id), { budgetMs: BANNER_PASS_BUDGET_MS, tick: 700 })
+  const s = await h.run(Array.from({ length: BANNER_USERS_MAX_PER_RUN }, (_, i) => BID(i)))
+  assert.ok(s.checked < BANNER_USERS_MAX_PER_RUN)
+  assert.ok(s.skipped > 0)
+  assert.equal(s.checked + s.skipped, BANNER_USERS_MAX_PER_RUN)
 })
