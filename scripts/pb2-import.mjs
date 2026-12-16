@@ -53,7 +53,7 @@
  *
  * Rules: players are matched on the trimmed nickname, case-insensitively, keeping the existing
  * spelling; new players get discord_id null. Series format comes from the winner's game wins
- * (1 BO1, 2 BO3, 3 BO5, 4 BO7). A drawn league series (1-1) is stored as status Draw, its format
+ * (1 BO1, 2 BO3, 3 BO5, 4 BO7). A 0-0 series is a check error (not played). A drawn league series (1-1) is stored as status Draw, its format
  * is the smallest that fits the games played (no games: the series total). Odd games (tie or no score) are stored as recorded (empty ones are skipped);
  * the series score stands and they may only account for wins the other games do not. matches.next_match_id is set in a second pass. plazmaburst.match_games.map_id
  * is NOT NULL, so a game with no map, or a map that is not in `maps`, is skipped and listed until the
@@ -191,6 +191,7 @@ export function parseSeason(raw, file = 'season') {
     } else if (!isCount(s1) || !isCount(s2)) err(`${label}: series scores must be numbers, got ${m.series_1}/${m.series_2}`)
     let format = 'BO3'
     if (status === 'Completed' && isCount(s1) && isCount(s2)) {
+      if (s1 === 0 && s2 === 0) err(`${label}: a 0-0 series means not played; remove it, or enter W/F for a walkover`)
       if (s1 === s2 && m.stage === 'league') {
         status = 'Draw'
         format = formatForPlayed(m.games.length || s1 + s2)

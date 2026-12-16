@@ -156,7 +156,7 @@ test('a drawn league series is stored as Draw, format from the games played', ()
   assert.equal(m.row.status, 'Draw')
   assert.ok(m.row.completed_at)
   const noGames = sample()
-  noGames.matches[8][11] = []
+  noGames.matches[4][11] = []
   assert.equal(parseSeason(noGames).rows.find((r: any) => r.src === '#1.1.3.1').format, 'BO3') // series total 2 -> BO3
 })
 
@@ -181,4 +181,12 @@ test('awarded game: object form works the same', () => {
   const s = sample()
   s.matches[0][11][0] = { map_id: 'sample-map-one', score_1: 8, score_2: 15, awarded: 1 }
   assert.deepEqual(parseSeason(s).errors, [])
+})
+
+test('a 0-0 series is a check error naming the match, not a Draw', () => {
+  const s = sample()
+  s.matches[4][6] = '0'
+  s.matches[4][7] = '0'
+  s.matches[4][11] = []
+  assert.match(parseSeason(s).errors.join(), /#1\.1\.3\.1: a 0-0 series means not played/)
 })
