@@ -104,12 +104,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | MPL-12 | Clicking a linked name lands on that profile's Mahjong tab | click, URL, aria-selected | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-13 | Stats and playstyle APIs return `discordId` as a string or null | GET JSON | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-14 | Player sanma API opponents carry `discordId` string or null | GET JSON | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
-| MPL-15 | Only a linked account is a 301; unknown, unlinked, non-numeric, empty, over-32-bit and no-row accounts are 302 (no long cache) | GET, no redirect, table of ids | WL35 leftovers | automated (mahjong-profile-links.spec.ts) |
-| MPL-16 | Stats API: `discordId` null for a participant whose discord_id has no discord_users row (BirchGhost 10006, seed 35) | GET JSON | WL35 leftovers | automated (mahjong-profile-links.spec.ts) |
-| MPL-17 | Teams API: same participant has `discordId` null | GET JSON | WL35 leftovers | automated (mahjong-profile-links.spec.ts) |
-| MPL-18 | Phases API (standings, match cards): no `discordId` for that participant | GET JSON | WL35 leftovers | automated (mahjong-profile-links.spec.ts) |
-| MPL-19 | Teams view: that participant is plain text, linked members are links | getByRole link count | WL35 leftovers | automated (mahjong-profile-links.spec.ts) |
-| MPL-20 | Result tab: that participant is plain text in standings and match cards | link count | WL35 leftovers | automated (mahjong-profile-links.spec.ts) |
+| MPL-15 | Only a linked account is a 301; unknown, unlinked, non-numeric, empty, and over-32-bit accounts are 302 (no long cache) | GET, no redirect, table of ids | WL35 leftovers | automated (mahjong-profile-links.spec.ts) |
 | PTU-01 | Clicking the Mahjong tab sets `?tab=mahjong` with no new history entry; Overview removes it; Back leaves the profile | URL, history.length, goBack | WL35 leftovers | automated (profile-mahjong-tab-url.spec.ts) |
 | PTU-02 | Other query params survive tab changes | URL params | WL35 leftovers | automated (profile-mahjong-tab-url.spec.ts) |
 | PTU-03 | Direct load of `?tab=mahjong` selects the Mahjong tab | aria-selected | WL35 leftovers | automated (profile-mahjong-tab-url.spec.ts) |

@@ -53,8 +53,7 @@ export async function fetchPlayerDict(
       name: p.nickname || profile?.server_nick || profile?.global_name || profile?.username || `${fallbackPrefix}_${p.account_id}`,
       // A member without a custom avatar gets Discord's default one; an unknown member has no avatar
       avatar: profile ? discordAvatarUrl(profile.discord_id_str, profile.avatar) : null,
-      // Link only to a member who has a profile (a discord_users row); otherwise the name stays plain text
-      discordId: profile ? p.discord_id_str : null
+      discordId: p.discord_id_str ?? null
     })
   })
 

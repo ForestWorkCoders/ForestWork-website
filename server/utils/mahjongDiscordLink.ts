@@ -5,8 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 /**
  * Discord IDs (as text: snowflakes exceed JS number precision) of Mahjong Soul accounts.
  * Pass a service-role client: the browser roles get no grant for the Discord link.
- * An account that is unknown, not linked, or linked to a Discord ID with no discord_users row is missing from the map
- * (there is no profile to link to). A database error throws.
+ * An account that is unknown or not linked is missing from the map. A database error throws.
  */
 export async function lookupDiscordIds(admin: SupabaseClient<any, any>, accountIds: Iterable<number>): Promise<Map<number, string>> {
   const ids = Array.from(new Set(accountIds))
@@ -17,16 +16,9 @@ export async function lookupDiscordIds(admin: SupabaseClient<any, any>, accountI
     .select('account_id, discord_id_str:discord_id::text')
     .in('account_id', ids)
   if (error) throw new Error(error.message)
-  const linked = ((data ?? []) as any[]).filter(p => p.discord_id_str)
-  if (linked.length === 0) return new Map()
-  const { data: users, error: usersError } = await admin
-    .schema('public')
-    .from('discord_users')
-    .select('discord_id_str:discord_id::text')
-    .in('discord_id', linked.map(p => p.discord_id_str))
-  if (usersError) throw new Error(usersError.message)
-  const known = new Set(((users ?? []) as any[]).map(u => u.discord_id_str))
-  return new Map(linked.filter(p => known.has(p.discord_id_str)).map(p => [p.account_id, p.discord_id_str]))
+  const out = new Map<number, string>()
+  for (const p of (data ?? []) as any[]) if (p.discord_id_str) out.set(p.account_id, p.discord_id_str)
+  return out
 }
 
 export const MAHJONG_HOME = '/games/mahjongsoul'

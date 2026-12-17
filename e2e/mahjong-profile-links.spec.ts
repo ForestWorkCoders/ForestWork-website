@@ -6,13 +6,10 @@
 //   member without a Mahjong account open the Overview. (c) on a tournament page the names of linked players (standings,
 //   match cards, Player Stats) are links to /profiles/<id>?tab=mahjong, unlinked players are plain text, a click lands on the
 //   profile Mahjong tab; the stats API returns discordId as a string (linked) or null. (d) the header has no 玩家數據 item.
-//   (e) a participant whose discord_id has no discord_users row (BirchGhost, 10006): the sanma link is a 302 to the home page,
-//   the stats API gives discordId null and the Teams view and the standings/match cards show the name as plain text.
-// Preconditions: supabase/seed/35_mahjong_relay.sql (BirchGhost 10006 with discord_id 900000000000000006 and no discord_users
-//   row; 2026 10月 is a relay tournament with teams; BirchGhost plays three matches of 2026 9月); supabase/seed/10_members.sql + 20_mahjong_tournaments.sql: account 10001 (EmberFox) is linked to member
+// Preconditions: supabase/seed/35_mahjong_relay.sql (2026 10月 is a relay tournament with teams; 2026 9月 has three matches); supabase/seed/10_members.sql + 20_mahjong_tournaments.sql: account 10001 (EmberFox) is linked to member
 //   900000000000000001 and 10002 (MossKnight) to ...002; 10003-10005 (PineScout, FernWalker, OakWarden) have no Discord link;
 //   member ...003 has no Mahjong account. Read-only: GETs and navigation only.
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { firstTournament, get, hydrated, watchErrors } from './helpers'
 
@@ -21,7 +18,6 @@ const HOME = '/games/mahjongsoul'
 const EMBER = '900000000000000001'
 const MOSS = '900000000000000002'
 const NO_MAHJONG = '900000000000000003'
-const GHOST = '900000000000000006' // BirchGhost's discord_id: set on the participant, but no discord_users row exists
 const mahjongHref = (id: string) => `/profiles/${id}?tab=mahjong`
 const MAHJONG_TAB = /雀魂 · Mahjong/
 const OVERVIEW_TAB = /總覽 · Overview/
@@ -47,13 +43,13 @@ test.describe('retired sanma page redirects', () => {
 
   test('MPL-15 only a linked account is a 301 (permanent); every other answer is a 302 that browsers do not cache as permanent', async ({ request }) => {
     const answers = new Map<string, number>()
-    for (const q of ['10001', '10002', '10003', '10004', '10005', '10006', '999999999', 'abc', '', '99999999999']) {
+    for (const q of ['10001', '10002', '10003', '10004', '10005', '999999999', 'abc', '', '99999999999']) {
       const res = await get(request, `${SANMA}?player=${q}`, { maxRedirects: 0 })
       answers.set(q, res.status())
       expect(res.headers()['cache-control'] ?? '', `?player=${q} must not be cached as permanent`).not.toMatch(/immutable|max-age=([1-9]\d{5,})/)
     }
     expect(Object.fromEntries(answers)).toEqual({
-      '10001': 301, '10002': 301, '10003': 302, '10004': 302, '10005': 302, '10006': 302,
+      '10001': 301, '10002': 301, '10003': 302, '10004': 302, '10005': 302,
       '999999999': 302, abc: 302, '': 302, '99999999999': 302
     })
     expect((await get(request, SANMA, { maxRedirects: 0 })).status(), 'no ?player=').toBe(302)
@@ -65,8 +61,7 @@ test.describe('retired sanma page redirects', () => {
     ['a non-numeric id', '?player=abc'],
     ['an empty ?player=', '?player='],
     ['a number beyond 32 bits', '?player=99999999999'],
-    ['an account without a Discord link', '?player=10003'],
-    ['an account whose Discord id has no discord_users row', '?player=10006']
+    ['an account without a Discord link', '?player=10003']
   ] as const) {
     test(`MPL-02 ${label} is a 302 to the Mahjong home page`, async ({ request }) => {
       const res = await get(request, `${SANMA}${query}`, { maxRedirects: 0 })
@@ -211,80 +206,5 @@ test.describe('player names on tournament pages', () => {
     expect(res.status()).toBe(200)
     const body = await res.json()
     for (const o of body.frequentOpponents as { discordId: unknown }[]) expect(o.discordId === null || typeof o.discordId === 'string').toBe(true)
-  })
-})
-
-test.describe('a participant whose discord_id has no discord_users row (BirchGhost, 10006)', () => {
-  // Tournament ids are not hard-coded: they are looked up by title in the list API.
-  const tournamentId = async (request: APIRequestContext, title: string) => {
-    const res = await get(request, '/api/mahjong/tournaments')
-    expect(res.status()).toBe(200)
-    const { past } = await res.json() as { past: { id: string, title: string }[] }
-    const found = past.find(t => t.title === title)
-    expect(found, `tournament "${title}" in the seed`).toBeTruthy()
-    return found!.id
-  }
-  const RELAY = '2026 10月 月賽' // format relay: has the Teams tab
-  const REGULAR = '2026 9月 月賽' // BirchGhost's matches
-
-  test('MPL-16 stats API: discordId is null for the unlinked row, still a string for linked players; no endpoint leaks the id', async ({ request }) => {
-    const id = await tournamentId(request, REGULAR)
-    const res = await get(request, `/api/mahjong/tournaments/${id}/stats`)
-    expect(res.status()).toBe(200)
-    const by = new Map((await res.json() as { nickname: string, discordId: unknown }[]).map(r => [r.nickname, r.discordId]))
-    expect(by.has('BirchGhost'), 'stats lists BirchGhost').toBe(true)
-    expect(by.get('BirchGhost')).toBeNull()
-    expect(by.get('EmberFox')).toBe(EMBER)
-    // The seed has no per-round data for these matches, so the playstyle list is empty: it must at least not carry the id
-    const playstyle = await get(request, `/api/mahjong/tournaments/${id}/playstyle`)
-    expect(playstyle.status()).toBe(200)
-    expect(await playstyle.text()).not.toContain(GHOST)
-  })
-
-  test('MPL-17 teams API: discordId is null for BirchGhost, a string for linked members', async ({ request }) => {
-    const id = await tournamentId(request, RELAY)
-    const res = await get(request, `/api/mahjong/tournaments/${id}/teams`)
-    expect(res.status()).toBe(200)
-    const players = (await res.json() as { players: { name: string, discordId: unknown }[] }[]).flatMap(t => t.players)
-    const by = new Map(players.map(p => [p.name, p.discordId]))
-    expect(by.get('EmberFox')).toBe(EMBER)
-    expect(by.get('MossKnight')).toBe(MOSS)
-    expect(by.get('PineScout')).toBeNull()
-    expect(by.get('BirchGhost')).toBeNull()
-  })
-
-  test('MPL-18 phases API (standings and match cards): no discordId for BirchGhost anywhere', async ({ request }) => {
-    const id = await tournamentId(request, REGULAR)
-    const res = await get(request, `/api/mahjong/tournaments/${id}/phases`)
-    expect(res.status()).toBe(200)
-    expect(await res.text()).not.toContain(GHOST)
-  })
-
-  test('MPL-19 Teams view: BirchGhost is plain text, linked members are links', async ({ page, request }) => {
-    const id = await tournamentId(request, RELAY)
-    await page.goto(`/games/mahjongsoul/tournaments/${id}?tab=teams`)
-    const teams = page.getByRole('tabpanel').or(page.locator('main'))
-    await expect(page.getByRole('heading', { name: 'Seed Team Alpha' })).toBeVisible()
-    await test.step('linked members link to their Mahjong tab', async () => {
-      await expect(teams.getByRole('link', { name: 'EmberFox', exact: true }).first()).toHaveAttribute('href', mahjongHref(EMBER))
-      await expect(teams.getByRole('link', { name: 'MossKnight', exact: true }).first()).toHaveAttribute('href', mahjongHref(MOSS))
-    })
-    await test.step('BirchGhost (discord_id without a member row) and an unlinked player are plain text', async () => {
-      await expect(teams.getByText('BirchGhost', { exact: true })).toBeVisible()
-      await expect(teams.getByRole('link', { name: 'BirchGhost' })).toHaveCount(0)
-      await expect(teams.getByText('PineScout', { exact: true })).toBeVisible()
-      await expect(teams.getByRole('link', { name: 'PineScout' })).toHaveCount(0)
-      await expect(page.locator(`main a[href*="${GHOST}"]`)).toHaveCount(0)
-    })
-  })
-
-  test('MPL-20 Result tab: BirchGhost is plain text in the standings and in every match card', async ({ page, request }) => {
-    const id = await tournamentId(request, REGULAR)
-    await page.goto(`/games/mahjongsoul/tournaments/${id}?tab=result`)
-    await expect(page.getByRole('heading', { name: /對局紀錄/ })).toBeVisible()
-    await expect(page.locator('main').getByText('BirchGhost', { exact: true }).first()).toBeVisible()
-    await expect(page.locator('main').getByRole('link', { name: 'BirchGhost' })).toHaveCount(0)
-    await expect(page.locator(`main a[href*="${GHOST}"]`)).toHaveCount(0)
-    await expect(page.locator('main').getByRole('link', { name: 'EmberFox', exact: true }).first()).toHaveAttribute('href', mahjongHref(EMBER))
   })
 })
