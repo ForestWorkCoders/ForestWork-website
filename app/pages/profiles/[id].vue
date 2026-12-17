@@ -59,20 +59,25 @@ const bondMinHeight = computed(() => `${Math.ceil(bondLength.value / 16) * 1.4 +
 // From sm the bubble is wider (~22 chars a line) but the banner is still short up to ~900px: avatar overlap (5rem) + gap + bubble + margin
 const bondMinHeightSm = computed(() => `${5 + 0.75 + Math.ceil(bondLength.value / 22) * 1.4 + 1.2 + 0.5}rem`)
 
-// ?tab=mahjong (a link from a player's name) opens the Mahjong tab; anything else, or a member with no Mahjong account, the Overview
-const tab = ref(route.query.tab === 'mahjong' && profile.value?.mahjong ? 'mahjong' : 'overview')
 const keysOpened = ref(false)
-// The sanma stats (and the charts library behind them) load when the Mahjong tab is first opened, never before
-const mahjongOpened = ref(tab.value === 'mahjong')
 const tabs = computed(() => [
   { label: '總覽 · Overview', value: 'overview', icon: 'i-lucide-layout-grid' },
   ...(profile.value?.mahjong ? [{ label: '雀魂 · Mahjong', value: 'mahjong', icon: 'i-lucide-trophy' }] : []),
   ...(isOwner.value ? [{ label: '我的金鑰 · My keys', value: 'keys', icon: 'i-lucide-key-round' }] : [])
 ])
+// The tab named by ?tab= (a link from a player's name, back/forward, a shared URL); a tab that does not exist here means the Overview
+const queryTab = () => String(tabs.value.find(t => t.value === route.query.tab)?.value ?? 'overview')
+const tab = ref(queryTab())
+// The sanma stats (and the charts library behind them) load when the Mahjong tab is first opened, never before
+const mahjongOpened = ref(tab.value === 'mahjong')
+// The URL follows the tab (replace: no history entry per click; other query params stay; the Overview has no param)
 watch(tab, (t) => {
+  const query = { ...route.query, tab: t === 'overview' ? undefined : t } // vue-router leaves out undefined
+  if (route.query.tab !== query.tab) navigateTo({ query }, { replace: true })
   if (t === 'keys') keysOpened.value = true
   if (t === 'mahjong') mahjongOpened.value = true
 })
+watch(() => route.query.tab, () => (tab.value = queryTab()))
 // Another member: charts load again only if the Mahjong tab is the one on screen
 watch(id, () => (mahjongOpened.value = tab.value === 'mahjong'))
 watch(isOwner, (owner) => {
@@ -82,9 +87,7 @@ watch(isOwner, (owner) => {
   }
 })
 // Never leave `tab` on a tab that no longer exists (another member's profile)
-watch(profile, () => {
-  if (!tabs.value.some(t => t.value === tab.value)) tab.value = 'overview'
-})
+watch(profile, () => (tab.value = queryTab()))
 
 const facts = computed(() => {
   const p = profile.value

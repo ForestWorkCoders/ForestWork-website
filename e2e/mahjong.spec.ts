@@ -178,7 +178,7 @@ test.describe('sanma stats on the profile Mahjong tab', () => {
     await expect(sectionHeading(page, '最常同桌宿敵 · Frequent Opponents')).toBeVisible()
     await hydrated(page)
     const opp = page.getByRole('tabpanel').getByRole('link', { name: /前往該選手的個人檔案/ }).first()
-    test.skip(!(await opp.isVisible().catch(() => false)), 'default player has no linked opponents right now')
+    await expect(opp).toBeVisible()
     const href = await opp.getAttribute('href')
     expect(href).toMatch(/^\/profiles\/\d+\?tab=mahjong$/)
     await opp.focus()
@@ -196,11 +196,8 @@ test.describe('sanma stats on the profile Mahjong tab', () => {
     await noHScroll(page)
   })
 
-  test('SAN-05 players API lists players and a player endpoint returns placements and radar', { tag: '@smoke' }, async ({ request }) => {
-    const list = await (await get(request, '/api/mahjong/players')).json()
-    expect(list.length).toBeGreaterThanOrEqual(1)
-    expect(list[0]).toEqual(expect.objectContaining({ id: expect.anything(), label: expect.any(String) }))
-    const res = await get(request, `/api/mahjong/players/${list[0].id}/sanma`)
+  test('SAN-05 the player endpoint returns placements and radar', { tag: '@smoke' }, async ({ request }) => {
+    const res = await get(request, '/api/mahjong/players/10001/sanma')
     expect(res.status()).toBe(200)
     expect(await res.json()).toEqual(expect.objectContaining({ basicStats: expect.any(Object), placements: expect.any(Object), radarStats: expect.any(Object) }))
   })

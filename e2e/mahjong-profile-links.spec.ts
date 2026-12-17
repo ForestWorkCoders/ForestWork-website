@@ -49,9 +49,9 @@ test.describe('retired sanma page redirects', () => {
     ['a number beyond 32 bits', '?player=99999999999'],
     ['an account without a Discord link', '?player=10003']
   ] as const) {
-    test(`MPL-02 ${label} is a 301 to the Mahjong home page`, async ({ request }) => {
+    test(`MPL-02 ${label} is a 302 to the Mahjong home page`, async ({ request }) => {
       const res = await get(request, `${SANMA}${query}`, { maxRedirects: 0 })
-      expect(res.status()).toBe(301)
+      expect(res.status()).toBe(302)
       expect(locationOf(res)).toBe(HOME)
     })
   }

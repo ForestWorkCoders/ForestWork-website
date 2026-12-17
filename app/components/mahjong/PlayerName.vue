@@ -9,7 +9,7 @@ const to = computed(() => mahjongProfileLink(props.discordId))
   <NuxtLink
     v-if="to"
     :to="to"
-    class="hover:text-primary hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    class="hover:text-primary hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
   >
     <slot>{{ name }}</slot>
   </NuxtLink>

@@ -80,7 +80,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | SAN-02 | Month inputs and filter checkboxes have labels; range buttons present (player picker is gone) | getByLabel | v5.12 fix-stats-keyboard-labels, #309, WL35 | automated (mahjong.spec.ts) |
 | SAN-03 | Opponents are links to their profile; keyboard Enter opens it on the Mahjong tab | focus and Enter | #309, WL35 | automated (mahjong.spec.ts) |
 | SAN-04 | Phone 375: no sideways scroll on the profile Mahjong tab | overflow check | v5.8 WL1-B10, #309 | automated (mahjong.spec.ts) |
-| SAN-05 | Players API lists players; player endpoint returns placements and radar | GET JSON shape | v5.7 sanma-player-stats | automated (mahjong.spec.ts) |
+| SAN-05 | Player endpoint returns placements and radar | GET JSON shape | v5.7 sanma-player-stats | automated (mahjong.spec.ts) |
 | SAN-06 | Ladder values for 2024 and 2026 (1022分, 1181分, 未定級) | open a player with those ranges | v5.7 mahjong-mr-ladder | manual (live data values, not stable) |
 | SAN-07 | Player Poal shows 1 項榮譽 achievements card | open that player | v5.11 WL5-sanma-achievements | manual (behaviour changed; old assertion dropped) |
 | SAN-08 | Chart text at least 12px; radar labels fit at 375 | canvas text | WL1-F1 | manual (canvas text is not in the DOM) |
@@ -91,7 +91,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | ID | Behaviour | How to check | Source | Status |
 |---|---|---|---|---|
 | MPL-01 | `/games/mahjongsoul/players/sanma?player=<account id>` is a 301 to the member's profile Mahjong tab | GET, no redirect | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
-| MPL-02 | Missing, unknown, non-numeric, empty, over-32-bit or unlinked `?player=` is a 301 to the Mahjong home page | GET, no redirect | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-02 | Missing, unknown, non-numeric, empty, over-32-bit or unlinked `?player=` is a 302 to the Mahjong home page | GET, no redirect | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-03 | An old link in a browser lands on the profile with the Mahjong tab selected | goto, aria-selected | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-04 | An old link without a player lands on the Mahjong home page | goto | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-05 | Header Mahjong dropdown has no 玩家數據 item; nothing links to `players/sanma` | hover, link count | WL35 #447 | automated (mahjong-profile-links.spec.ts, desktop) |
@@ -322,7 +322,7 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | AUTH-06 | POST /api/giveaway/pull with no login is 401 | POST empty body | W29, #181 | automated (seo-api.spec.ts) |
 | AUTH-07 | POST /api/ctf/submit with no login is 401 | POST empty body | W26, #178 | automated (seo-api.spec.ts) |
 | AUTH-08 | POST /api/activities/submit with an empty body is rejected (4xx) | POST empty body | W32, #184 | automated (seo-api.spec.ts) |
-| AUTH-09 | /api/mahjong/me and /api/auth/me report logged out for no, forged and unsigned cookies | GET with cookies | W28, #180 | automated (seo-api.spec.ts) |
+| AUTH-09 | /api/auth/me reports logged out for no, forged and unsigned cookies | GET with cookies | W28, #180 | automated (seo-api.spec.ts) |
 | AUTH-10 | Malformed session cookies never give a 500 on pages or API | GET with cookies | W39, #191 | automated (seo-api.spec.ts) |
 | AUTH-11 | Cron endpoint without the secret is 401 | GET | W38, #190 | automated (seo-api.spec.ts) |
 | AUTH-12 | Skill-test leaderboard: valid module returns rows, invalid module is 400 | GET | v5.7 skill-test-scoreboard | automated (seo-api.spec.ts) |

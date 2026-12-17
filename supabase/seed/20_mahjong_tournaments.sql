@@ -19,6 +19,7 @@ insert into mahjong.rules (id, basepts, uma1, uma2, uma3, uma4, returnpts, oka)
 values ('ce54da96-2df6-433c-a0c8-1c684041ef3e', 25000, 15, 5, -5, -15, 25000, 0);
 
 -- Players. 10001 is linked to a seeded member (discord_id) and 10002 to another; the rest have no Discord link.
+-- e2e (SAN-03) relies on 10001 sitting with linked 10002 in the matches below: keep both linked to a discord_users row.
 -- Account ids avoid 1, which the stats functions treat as a placeholder.
 insert into mahjong.participants (discord_id, nickname, account_id)
 values
