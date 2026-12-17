@@ -2,9 +2,11 @@
 // Dev URL: BASE_URL from `pnpm e2e:local` (local production build + local Supabase stack with the invented seed; never prod).
 // Scenarios: clicking the Mahjong tab sets ?tab=mahjong without adding a history entry; clicking Overview removes the
 //   param; other query params survive both clicks; history back/forward (a real navigation between the two URLs) and a direct
-//   load select the right tab; ?tab=mahjong on a member without a Mahjong account stays on the Overview.
+//   load select the right tab; ?tab=mahjong on a member without a Mahjong account stays on the Overview;
+//   a reload on ?tab=keys opens "My keys" for the owner once /api/auth/me answers (PTU-07), and stays on Overview for anyone else (PTU-08).
 // Preconditions: supabase/seed/10_members.sql: member 900000000000000001 has a Mahjong account (10001), ...003 has none.
-//   Read-only: navigation and clicks only.
+//   Read-only: navigation and clicks only. PTU-07/08 stub only /api/auth/me and /api/members/me/keys (browser-side calls)
+//   and act as the seeded member EMBER; the profile itself is the real SSR response.
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { hydrated } from './helpers'
@@ -110,5 +112,51 @@ test.describe('profile tab and URL', () => {
     await expect(page.getByRole('heading', { name: /基本資料/ })).toBeVisible()
     await expect(page.getByRole('tab', { name: MAHJONG_TAB })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: STATS_HEADING })).toHaveCount(0)
+  })
+
+  const meAs = (id: string) => ({ authenticated: true, user: { id, username: 'someone', global_name: 'Someone', avatar: null } })
+  /** Holds /api/auth/me until `release()` so the profile renders first; keys are stubbed. */
+  async function stubAuth(page: Page, id: string) {
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    await page.route('**/api/auth/me', async (route) => {
+      await gate
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(meAs(id)) })
+    })
+    await page.route('**/api/members/me/keys', route =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ game_name: 'Hollow Grove', steam_app_id: 123456, steam_key: 'AAAAA-BBBBB-CCCCC', sent_at: null, redeemed_at: null }]) }))
+    return release
+  }
+  const KEYS_TAB = /我的金鑰 · My keys/
+
+  test('PTU-07 owner: a load and a reload on ?tab=keys open My keys once the me response arrives', async ({ page }) => {
+    const release = await stubAuth(page, EMBER)
+    await test.step('load: no keys tab until auth answers, then it opens', async () => {
+      await page.goto(`/profiles/${EMBER}?tab=keys`)
+      await hydrated(page)
+      await expect(page.getByRole('heading', { name: /基本資料/ })).toBeVisible()
+      await expect(page.getByRole('tab', { name: KEYS_TAB })).toHaveCount(0)
+      release()
+      await selected(page, KEYS_TAB)
+      await expect(page.getByText('AAAAA-BBBBB-CCCCC', { exact: true })).toBeVisible()
+      await expect(page).toHaveURL(/tab=keys/)
+    })
+    await test.step('reload: same result', async () => {
+      await page.reload()
+      await hydrated(page)
+      await selected(page, KEYS_TAB)
+      await expect(page.getByText('AAAAA-BBBBB-CCCCC', { exact: true })).toBeVisible()
+    })
+  })
+
+  test('PTU-08 another signed-in user: ?tab=keys stays on the Overview and no keys tab exists', async ({ page }) => {
+    const release = await stubAuth(page, '900000000000000099')
+    await page.goto(`/profiles/${EMBER}?tab=keys`)
+    await hydrated(page)
+    release()
+    await page.waitForResponse('**/api/auth/me')
+    await selected(page, OVERVIEW_TAB)
+    await expect(page.getByRole('tab', { name: KEYS_TAB })).toHaveCount(0)
+    await expect(page.getByText('AAAAA-BBBBB-CCCCC', { exact: true })).toHaveCount(0)
   })
 })
