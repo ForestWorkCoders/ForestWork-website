@@ -12,10 +12,11 @@ const profileUrl = computed(() => user.value ? `/profiles/${encodeURIComponent(u
 // 下拉選單項（使用 Nuxt UI 標準資料結構）
 const dropdownItems = computed(() => [
   [
+    // A label, not a link: 我的個人檔案 right below goes to the same page, so the keyboard gets one stop, not two
     {
+      type: 'label' as const,
       label: user.value?.global_name || user.value?.username || 'Operator',
-      slot: 'account',
-      to: profileUrl.value
+      slot: 'account'
     }
   ],
   [
@@ -58,8 +59,7 @@ const items = computed<NavigationMenuItem[]>(() => [
     children: [
       { label: '戰報一覽', to: '/games/mahjongsoul/' },
       { label: '賽事規章', to: '/games/mahjongsoul/rules' },
-      { label: '如何加入比賽場', to: '/games/mahjongsoul/how-to' },
-      { label: '玩家數據', to: '/games/mahjongsoul/players/sanma' }
+      { label: '如何加入比賽場', to: '/games/mahjongsoul/how-to' }
     ]
   },
   {
@@ -133,7 +133,7 @@ const items = computed<NavigationMenuItem[]>(() => [
               class="text-left font-mono"
               data-testid="header-profile-account"
             >
-              <p class="text-xs text-slate-400">目前登入身份</p>
+              <p class="text-xs text-muted">目前登入身份</p>
               <p class="truncate font-bold text-xs text-primary">
                 {{ item.label }}
               </p>
@@ -194,7 +194,7 @@ const items = computed<NavigationMenuItem[]>(() => [
           >
             <UAvatar
               :src="user.avatar || undefined"
-              :alt="user.username"
+              :alt="`${user.global_name || user.username} 的頭像`"
               size="xs"
             />
             我的個人檔案

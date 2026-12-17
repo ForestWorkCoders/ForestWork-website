@@ -37,7 +37,7 @@ const signed = (v: number) => (v > 0 ? `+${v}` : `${v}`)
 
         <span class="flex-1 min-w-0 truncate text-gray-900 dark:text-gray-200"
           :class="side.winner ? 'font-bold' : 'font-semibold'">
-          {{ side.entrant?.name ?? 'TBD' }}
+          <MahjongPlayerName :name="side.entrant?.name ?? 'TBD'" :discord-id="side.entrant?.discordId" />
         </span>
 
         <span class="font-mono tracking-wide text-gray-800 dark:text-gray-300" :class="{ 'font-bold': side.winner }">

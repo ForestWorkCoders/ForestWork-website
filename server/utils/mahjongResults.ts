@@ -75,7 +75,7 @@ async function processTeamMatches(supabase: any, tournamentId: string, matches: 
                 tStat.total += pts
                 tStat.games[`game_${m.tag}`] = (tStat.games[`game_${m.tag}`] || 0) + pts
 
-                matchPlayersDetails.push({ seat: p.seat, name: playerDict.get(p.id)?.name, score: p.score, pts: pts })
+                matchPlayersDetails.push({ seat: p.seat, name: playerDict.get(p.id)?.name, discordId: playerDict.get(p.id)?.discordId, score: p.score, pts: pts })
             })
 
             // matchPlayersDetails.sort((a, b) => b.pts - a.pts)

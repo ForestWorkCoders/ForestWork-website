@@ -91,6 +91,7 @@ const podiumEntries = computed(() => top3Players.value.map(player => ({
   key: player.player_id ?? player.nickname,
   name: player.nickname,
   avatar: player.avatar,
+  discordId: player.discordId,
   value: player.avg_rank?.toFixed(2) ?? '–',
   sub: `${player.play_count} 場對局`,
   axes: playstyleAxes(playstyleData.value?.find(p => p.player_id === player.player_id))
@@ -209,7 +210,7 @@ const playPercentStyles = [
               <template #nickname-cell="{ row }">
                 <div class="flex items-center gap-3">
                   <UAvatar :src="row.original.avatar" :alt="row.original.nickname" size="sm" />
-                  <span class="font-bold text-sm text-gray-900 dark:text-gray-100">{{ row.original.nickname }}</span>
+                  <MahjongPlayerName :name="row.original.nickname" :discord-id="row.original.discordId" class="font-bold text-sm text-gray-900 dark:text-gray-100" />
                 </div>
               </template>
 
@@ -250,7 +251,7 @@ const playPercentStyles = [
               <template #nickname-cell="{ row }">
                 <div class="flex items-center gap-3">
                   <UAvatar :src="row.original.avatar" :alt="row.original.nickname" size="sm" />
-                  <span class="font-bold text-sm">{{ row.original.nickname }}</span>
+                  <MahjongPlayerName :name="row.original.nickname" :discord-id="row.original.discordId" class="font-bold text-sm" />
                 </div>
               </template>
 
@@ -317,7 +318,7 @@ const playPercentStyles = [
                 :alt="r.nickname"
                 size="sm"
               />
-              <span class="font-bold text-sm text-gray-900 dark:text-white">{{ r.nickname }}</span>
+              <MahjongPlayerName :name="r.nickname" :discord-id="r.discordId" class="font-bold text-sm text-gray-900 dark:text-white" />
             </div>
             <div class="flex-1 font-semibold text-gray-900 dark:text-white">
               {{ r.is_counted ? `累計役滿 (${r.han_total}翻)` : r.yaku_names.join(' + ') }}

@@ -15,6 +15,12 @@ export default defineNuxtConfig({
     url: 'https://forestwork.vercel.app'
   },
 
+  // The signed-in dropdown's icons are named in a script (Header.vue), which the build's icon scan misses:
+  // without these the first open of the menu asks api.iconify.design for them
+  icon: {
+    clientBundle: { icons: ['lucide:user-round', 'lucide:log-out'] }
+  },
+
   app: {
     head: {
       htmlAttrs: { lang: 'zh-Hant' }

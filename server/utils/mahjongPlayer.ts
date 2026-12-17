@@ -1,10 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabase } from '~~/server/utils/supabase'
+import { lookupDiscordIds } from '~~/server/utils/mahjongDiscordLink'
 import { discordAvatarUrl } from '~~/server/utils/discordAvatar'
 
 export interface MahjongPlayerProfile {
   name: string
   avatar: string | null
+  /** The member's Discord ID as text (snowflakes exceed JS number precision); null when the player is not linked. */
+  discordId: string | null
 }
 
 export interface PlayerDictOptions {
@@ -49,9 +52,34 @@ export async function fetchPlayerDict(
     playerDict.set(p.account_id, {
       name: p.nickname || profile?.server_nick || profile?.global_name || profile?.username || `${fallbackPrefix}_${p.account_id}`,
       // A member without a custom avatar gets Discord's default one; an unknown member has no avatar
-      avatar: profile ? discordAvatarUrl(profile.discord_id_str, profile.avatar) : null
+      avatar: profile ? discordAvatarUrl(profile.discord_id_str, profile.avatar) : null,
+      discordId: p.discord_id_str ?? null
     })
   })
 
   return playerDict
+}
+
+/** Discord IDs (as text) of Mahjong Soul accounts; see lookupDiscordIds (throws on a database error). Defaults to the shared service-role client. */
+export const fetchDiscordIds = (accountIds: Iterable<number>, admin: SupabaseClient<any, any> = getSupabase()) =>
+  lookupDiscordIds(admin, accountIds)
+
+/** Same, for a page that only decorates names with links: a failed lookup is logged and the names stay plain text. */
+export async function fetchDiscordIdsOrEmpty(accountIds: Iterable<number>, admin?: SupabaseClient<any, any>): Promise<Map<number, string>> {
+  try {
+    return await fetchDiscordIds(accountIds, admin)
+  } catch (err: any) {
+    console.error('[discord ids]', err?.message)
+    return new Map()
+  }
+}
+
+/** Rows of a stats RPC (each has `player_id`) with `discordId` added. */
+export async function withDiscordIds<T extends { player_id: number }>(
+  rows: T[] | null,
+  admin?: SupabaseClient<any, any>
+): Promise<Array<T & { discordId: string | null }>> {
+  const list = rows ?? []
+  const ids = await fetchDiscordIdsOrEmpty(list.map(r => r.player_id), admin)
+  return list.map(r => ({ ...r, discordId: ids.get(r.player_id) ?? null }))
 }

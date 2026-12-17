@@ -1,4 +1,5 @@
 import { serverSupabaseServiceRole } from '#supabase/server'
+import { withDiscordIds } from '~~/server/utils/mahjongPlayer'
 
 export default defineEventHandler(async (event) => {
   // 1. 抓取 URL 里的 UUID 參數
@@ -29,5 +30,5 @@ export default defineEventHandler(async (event) => {
   }
 
   // 5. 直接吐給前端乾淨的 JSON 陣列
-  return data
+  return withDiscordIds(data, client)
 })

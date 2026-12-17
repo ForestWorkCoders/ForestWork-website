@@ -20,6 +20,7 @@ export interface PodiumEntry {
   key: string
   name: string
   avatar?: string
+  discordId?: string | null // links the name to the member's profile (Mahjong)
   value: string            // headline number, already formatted
   sub: string
   axes: PodiumAxis[] | null // null = no radar data (yet)
@@ -104,7 +105,7 @@ const cards = computed(() => props.entries.map(e => ({ ...e, option: e.axes ? ra
         <div class="p-6 flex flex-col items-center z-10 border-b border-gray-100 dark:border-default">
           <UAvatar :src="card.avatar" :alt="card.name" size="xl"
             class="ring-4 ring-gray-50 dark:ring-default shadow-lg mb-3 shrink-0 bg-gray-100 dark:bg-accented" />
-          <h3 class="text-xl font-bold text-gray-900 dark:text-white">{{ card.name }}</h3>
+          <h3 class="text-xl font-bold text-gray-900 dark:text-white"><MahjongPlayerName :name="card.name" :discord-id="card.discordId" /></h3>
           <div class="mt-2 flex items-center gap-1 font-extrabold text-2xl" :class="MEDALS[index]?.value">
             <span>{{ card.value }}</span>
             <span class="text-xs text-muted font-semibold tracking-widest ml-1">{{ valueLabel }}</span>

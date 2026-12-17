@@ -112,6 +112,6 @@ export async function sitemapPaths(request: APIRequestContext) {
 /** Pages every sweep visits. Paths only; never an ID. */
 export const PUBLIC_PAGES = [
   '/', '/brand', '/tools/giveaway', '/games/ctf', '/games/garticphone', '/games/minecraftsmp',
-  '/games/mahjongsoul', '/games/mahjongsoul/rules', '/games/mahjongsoul/how-to', '/games/mahjongsoul/players/sanma',
+  '/games/mahjongsoul', '/games/mahjongsoul/rules', '/games/mahjongsoul/how-to',
   '/games/plazmaburst', '/games/plazmaburst/rules', '/activities/skill-test',
 ]

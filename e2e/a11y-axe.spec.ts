@@ -10,6 +10,8 @@ import { test, expect } from './fixtures'
 import { PUBLIC_PAGES, firstTournament } from './helpers'
 
 const LANG = 'html-has-lang' // A11Y-F1, every page
+// Seeded member linked to a Mahjong account (supabase/seed): the sanma stats now live on the profile Mahjong tab (WL35, #447)
+const MAHJONG_TAB = '/profiles/900000000000000001?tab=mahjong'
 const KNOWN_LIGHT: Record<string, string[]> = {
   '/brand': ['color-contrast'], // F2
   '/games/ctf': ['color-contrast'], // F2
@@ -56,6 +58,12 @@ test.describe('axe (desktop, light)', () => {
     expect(found).toEqual([])
   })
 
+  test('A11Y-13 axe serious/critical on the profile Mahjong tab (sanma stats)', async ({ page }) => {
+    await page.goto(MAHJONG_TAB)
+    await expect(page.getByRole('heading', { name: '極限戰局記錄 · Major Hands' })).toBeVisible()
+    expect(await violations(page)).toEqual([])
+  })
+
   test('A11Y-15 axe serious/critical on a Gartic replay page', async ({ page }) => {
     await page.goto('/games/garticphone/2025-07-phase_1')
     await expect(page.getByRole('heading', { level: 2, name: /^Round 1/ })).toBeVisible()
@@ -81,6 +89,7 @@ test.describe('known accessibility findings', () => {
     for (const p of pages) {
       await page.goto(p)
       await expect(page.locator('h1, h2').first()).toBeVisible()
+      if (p === MAHJONG_TAB) await expect(page.getByRole('heading', { name: '極限戰局記錄 · Major Hands' })).toBeVisible() // the stats load after the profile
       found.push(...(await violations(page, [], [rule])).map((v) => `${p}: ${v}`))
     }
     expect(found).toEqual([])
@@ -91,7 +100,7 @@ test.describe('known accessibility findings', () => {
   // FINDING: low-contrast text (brand eyebrows/code, ctf h1, gartic cards, status-tab sublabels, rules eyebrows, skill-test cards).
   test.fixme('A11Y-F2 colour contrast meets WCAG AA on the listed pages', sweep('color-contrast', lightPages('color-contrast')))
   test('A11Y-F3 giveaway buttons have an accessible name', sweep('button-name', ['/tools/giveaway']))
-  test('A11Y-F4 form inputs have labels', sweep('label', ['/games/ctf', '/games/mahjongsoul/players/sanma']))
+  test('A11Y-F4 form inputs have labels', sweep('label', ['/games/ctf', MAHJONG_TAB]))
   test('A11Y-F5 icon-only links have a name', sweep('link-name', ['/games/mahjongsoul', '/games/plazmaburst']))
   test('A11Y-F7 PB2 Teams tab images have alt text', async ({ page, request }) => {
     await page.goto(`${await firstTournament(request, 'plazmaburst')}?tab=teams`)
@@ -104,5 +113,5 @@ test.describe('known accessibility findings', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(await violations(page, [], ['color-contrast'])).toEqual([])
   })
-  test('A11Y-F6 accessible names contain the visible label', sweep('label-content-name-mismatch', ['/games/mahjongsoul/players/sanma', '/activities/skill-test']))
+  test('A11Y-F6 accessible names contain the visible label', sweep('label-content-name-mismatch', [MAHJONG_TAB, '/activities/skill-test']))
 })
