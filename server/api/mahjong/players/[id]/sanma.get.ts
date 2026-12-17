@@ -4,6 +4,7 @@ import { getQuery, getRouterParam, createError } from 'h3'
 import type { Database } from '~/types/database.types'
 import { seatRanks } from '~~/server/utils/mahjongTieBreak'
 import { fetchAchievements, type Achievement } from '~~/server/utils/mahjongAchievements'
+import { fetchDiscordIdsOrEmpty } from '~~/server/utils/mahjongPlayer'
 
 function chunkArray<T>(array: T[], size: number): T[][] {
   const result: T[][] = []
@@ -547,7 +548,7 @@ export default defineEventHandler(async (event) => {
 
   const topOpponentIds = sortedOpponentEntries.map(([id]) => id)
 
-  let frequentOpponents: Array<{ accountId: number; nickname: string; count: number; rate: number }> = []
+  let frequentOpponents: Array<{ accountId: number; nickname: string; discordId: string | null; count: number; rate: number }> = []
 
   if (topOpponentIds.length > 0) {
     const { data: opponentProfiles } = await supabase
@@ -557,11 +558,14 @@ export default defineEventHandler(async (event) => {
       .in('account_id', topOpponentIds)
 
     const nameMap = new Map((opponentProfiles || []).map(p => [p.account_id, p.nickname]))
+    // Each opponent's name links to their profile (service role: the browser roles can't read the Discord link)
+    const discordMap = await fetchDiscordIdsOrEmpty(topOpponentIds)
 
     const matchTotal = filteredMatches.length
     frequentOpponents = sortedOpponentEntries.map(([oppId, count]) => ({
       accountId: oppId,
       nickname: nameMap.get(oppId) || `選手_${oppId}`,
+      discordId: discordMap.get(oppId) ?? null,
       count,
       rate: matchTotal > 0 ? Number(((count / matchTotal) * 100).toFixed(2)) : 0
     }))

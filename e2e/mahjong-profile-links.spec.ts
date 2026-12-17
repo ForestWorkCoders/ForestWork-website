@@ -1,0 +1,196 @@
+// Mahjong players link to their profile; the sanma stats page is retired (WL35, #447). Date: 2026-12-16.
+// Dev URL: BASE_URL from `pnpm e2e:local` (local production build + local Supabase stack with the invented seed; never prod).
+// Scenarios: (a) /games/mahjongsoul/players/sanma?player=<account_id> answers 301 to the linked member's profile Mahjong tab,
+//   and 301 to /games/mahjongsoul for a missing, unknown, non-numeric, empty or over-32-bit id; the redirect works in a browser.
+//   (b) /profiles/<id>?tab=mahjong opens the Mahjong tab (stats sections present, no 三麻數據 button); ?tab=bogus, no tab and a
+//   member without a Mahjong account open the Overview. (c) on a tournament page the names of linked players (standings,
+//   match cards, Player Stats) are links to /profiles/<id>?tab=mahjong, unlinked players are plain text, a click lands on the
+//   profile Mahjong tab; the stats API returns discordId as a string (linked) or null. (d) the header has no 玩家數據 item.
+// Preconditions: supabase/seed/10_members.sql + 20_mahjong_tournaments.sql: account 10001 (EmberFox) is linked to member
+//   900000000000000001 and 10002 (MossKnight) to ...002; 10003-10005 (PineScout, FernWalker, OakWarden) have no Discord link;
+//   member ...003 has no Mahjong account. Read-only: GETs and navigation only.
+import type { Page } from '@playwright/test'
+import { test, expect } from './fixtures'
+import { firstTournament, get, hydrated, watchErrors } from './helpers'
+
+const SANMA = '/games/mahjongsoul/players/sanma'
+const HOME = '/games/mahjongsoul'
+const EMBER = '900000000000000001'
+const MOSS = '900000000000000002'
+const NO_MAHJONG = '900000000000000003'
+const mahjongHref = (id: string) => `/profiles/${id}?tab=mahjong`
+const MAHJONG_TAB = /雀魂 · Mahjong/
+const OVERVIEW_TAB = /總覽 · Overview/
+const STATS_HEADING = '極限戰局記錄 · Major Hands'
+
+/** The Location header as path + query, whatever its host (the server may answer relative or absolute). */
+const locationOf = (res: { headers: () => Record<string, string> }) => {
+  const loc = res.headers().location
+  expect(loc, 'Location header').toBeTruthy()
+  const u = new URL(loc!, 'http://placeholder.invalid')
+  return u.pathname + u.search
+}
+
+test.describe('retired sanma page redirects', () => {
+  test('MPL-01 ?player=<account id> of a linked player is a 301 to that profile (Mahjong tab)', async ({ request }) => {
+    const res = await get(request, `${SANMA}?player=10001`, { maxRedirects: 0 })
+    expect(res.status()).toBe(301)
+    expect(locationOf(res)).toBe(mahjongHref(EMBER))
+    const second = await get(request, `${SANMA}?player=10002`, { maxRedirects: 0 })
+    expect(second.status()).toBe(301)
+    expect(locationOf(second)).toBe(mahjongHref(MOSS))
+  })
+
+  for (const [label, query] of [
+    ['no ?player=', ''],
+    ['an unknown account id', '?player=999999999'],
+    ['a non-numeric id', '?player=abc'],
+    ['an empty ?player=', '?player='],
+    ['a number beyond 32 bits', '?player=99999999999'],
+    ['an account without a Discord link', '?player=10003']
+  ] as const) {
+    test(`MPL-02 ${label} is a 301 to the Mahjong home page`, async ({ request }) => {
+      const res = await get(request, `${SANMA}${query}`, { maxRedirects: 0 })
+      expect(res.status()).toBe(301)
+      expect(locationOf(res)).toBe(HOME)
+    })
+  }
+
+  test('MPL-03 an old sanma link in a browser lands on the profile with the Mahjong tab selected', async ({ page }) => {
+    await page.goto(`${SANMA}?player=10001`)
+    await expect(page).toHaveURL(new RegExp(`/profiles/${EMBER}\\?tab=mahjong$`))
+    await expect(page.getByRole('tab', { name: MAHJONG_TAB })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('heading', { name: STATS_HEADING })).toBeVisible()
+  })
+
+  test('MPL-04 an old sanma link without a player in a browser lands on the Mahjong home page', async ({ page }) => {
+    await page.goto(SANMA)
+    await expect(page).toHaveURL(new RegExp(`${HOME}$`))
+    await expect(page.locator('main h1, main h2').first()).toBeVisible()
+  })
+
+  test('MPL-05 the Mahjong dropdown in the header has no 玩家數據 item and nothing links to the retired page', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'desktop project only (hover menu)')
+    await page.goto('/')
+    await hydrated(page)
+    await page.locator('header nav').getByRole('button', { name: '雀魂麻將' }).hover()
+    await expect(page.getByRole('link', { name: '如何加入比賽場' }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: '玩家數據' })).toHaveCount(0)
+    await expect(page.locator('a[href*="players/sanma"]')).toHaveCount(0)
+  })
+})
+
+test.describe('profile ?tab=mahjong', () => {
+  test('MPL-06 opens on the Mahjong tab with the stats sections and no 三麻數據 button', async ({ page }) => {
+    const errors = watchErrors(page)
+    await page.goto(`/profiles/${EMBER}?tab=mahjong`)
+    await expect(page.getByRole('tab', { name: MAHJONG_TAB })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tab', { name: OVERVIEW_TAB })).toHaveAttribute('aria-selected', 'false')
+    const panel = page.getByRole('tabpanel', { name: '雀魂 · Mahjong' })
+    await expect(panel.getByRole('heading', { name: /榮譽與成就 · Achievements/ })).toBeVisible()
+    for (const h of ['基礎戰績矩陣 · Basic Performance', '累計順位戰績 · Rank Distribution', '四維選手畫像 · Performance Radar', STATS_HEADING]) {
+      await expect(page.getByRole('heading', { name: h })).toBeVisible()
+    }
+    await expect.poll(() => page.locator('canvas').count()).toBeGreaterThanOrEqual(1)
+    await expect(page.getByRole('link', { name: /三麻數據/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /三麻數據/ })).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+  for (const [label, path] of [
+    ['an unknown tab value', `/profiles/${EMBER}?tab=bogus`],
+    ['no tab', `/profiles/${EMBER}`]
+  ] as const) {
+    test(`MPL-07 ${label} opens the Overview`, async ({ page }) => {
+      await page.goto(path)
+      await expect(page.getByRole('tab', { name: OVERVIEW_TAB })).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByRole('tab', { name: MAHJONG_TAB })).toHaveAttribute('aria-selected', 'false')
+      await expect(page.getByRole('heading', { name: STATS_HEADING })).toHaveCount(0)
+    })
+  }
+
+  test('MPL-08 ?tab=mahjong on a member without a Mahjong account opens the Overview and shows no Mahjong tab', async ({ page }) => {
+    await page.goto(`/profiles/${NO_MAHJONG}?tab=mahjong`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /基本資料/ })).toBeVisible()
+    await expect(page.getByRole('tab', { name: MAHJONG_TAB })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: STATS_HEADING })).toHaveCount(0)
+  })
+})
+
+test.describe('player names on tournament pages', () => {
+  let t: string
+  let tid: string
+  test.beforeAll(async ({ request }) => {
+    t = await firstTournament(request, 'mahjongsoul')
+    tid = t.split('/').pop()!
+  })
+
+  const main = (page: Page) => page.locator('main')
+  const nameLink = (page: Page, name: string) => main(page).getByRole('link', { name, exact: true })
+
+  test('MPL-09 result tab: linked players in the standings are links to the profile Mahjong tab, unlinked ones are plain text', async ({ page }) => {
+    await page.goto(`${t}?tab=result`)
+    const table = page.getByRole('table').first()
+    await expect(table).toBeVisible()
+    await test.step('linked players are links with the profile Mahjong-tab href', async () => {
+      await expect(table.getByRole('link', { name: 'EmberFox', exact: true })).toHaveAttribute('href', mahjongHref(EMBER))
+      await expect(table.getByRole('link', { name: 'MossKnight', exact: true })).toHaveAttribute('href', mahjongHref(MOSS))
+    })
+    await test.step('unlinked players are visible but not links', async () => {
+      await expect(table.getByText('PineScout', { exact: true })).toBeVisible()
+      await expect(table.getByRole('link', { name: 'PineScout' })).toHaveCount(0)
+      await expect(table.getByRole('link', { name: 'OakWarden' })).toHaveCount(0)
+    })
+  })
+
+  test('MPL-10 result tab: match cards link linked players the same way', async ({ page }) => {
+    await page.goto(`${t}?tab=result`)
+    await expect(page.getByRole('heading', { name: /對局紀錄/ })).toBeVisible()
+    const links = main(page).locator(`a[href="${mahjongHref(EMBER)}"]`)
+    await expect(links.first()).toBeVisible()
+    expect(await links.count(), 'EmberFox appears in the standings and in match cards').toBeGreaterThanOrEqual(2)
+    await expect(main(page).locator('a[href^="/profiles/"]:not([href$="?tab=mahjong"])')).toHaveCount(0)
+  })
+
+  test('MPL-11 stats tab: Player Stats table names link for linked players only', async ({ page }) => {
+    await page.goto(`${t}?tab=stats`)
+    await expect(page.getByRole('columnheader', { name: '選手', exact: true })).toBeVisible()
+    const table = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: '選手', exact: true }) }).first()
+    await expect(table.getByRole('link', { name: 'EmberFox', exact: true })).toHaveAttribute('href', mahjongHref(EMBER))
+    await expect(table.getByRole('link', { name: 'MossKnight', exact: true })).toHaveAttribute('href', mahjongHref(MOSS))
+    await expect(table.getByText('PineScout', { exact: true })).toBeVisible()
+    await expect(table.getByRole('link', { name: 'PineScout' })).toHaveCount(0)
+  })
+
+  test('MPL-12 clicking a linked name opens that player\'s profile on the Mahjong tab', async ({ page }) => {
+    await page.goto(`${t}?tab=stats`)
+    await hydrated(page)
+    const link = nameLink(page, 'EmberFox').first()
+    await expect(link).toBeVisible()
+    await link.click()
+    await expect(page).toHaveURL(new RegExp(`/profiles/${EMBER}\\?tab=mahjong$`))
+    await expect(page.getByRole('tab', { name: MAHJONG_TAB })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('heading', { name: STATS_HEADING })).toBeVisible()
+  })
+
+  test('MPL-13 stats API: discordId is a string for linked players and null for unlinked ones', async ({ request }) => {
+    for (const kind of ['stats', 'playstyle'] as const) {
+      const res = await get(request, `/api/mahjong/tournaments/${tid}/${kind}`)
+      expect(res.status(), kind).toBe(200)
+      const rows: { nickname: string, discordId: unknown }[] = await res.json()
+      const by = new Map(rows.map(r => [r.nickname, r.discordId]))
+      expect(by.get('EmberFox'), `${kind} EmberFox`).toBe(EMBER)
+      expect(by.get('MossKnight'), `${kind} MossKnight`).toBe(MOSS)
+      expect(by.get('PineScout'), `${kind} PineScout`).toBeNull()
+      for (const r of rows) expect(r.discordId === null || typeof r.discordId === 'string', `${kind} ${r.nickname}`).toBe(true)
+    }
+  })
+
+  test('MPL-14 the players API for a linked player lists opponents with a string discordId or null', async ({ request }) => {
+    const res = await get(request, '/api/mahjong/players/10001/sanma')
+    expect(res.status()).toBe(200)
+    const body = await res.json()
+    for (const o of body.frequentOpponents as { discordId: unknown }[]) expect(o.discordId === null || typeof o.discordId === 'string').toBe(true)
+  })
+})

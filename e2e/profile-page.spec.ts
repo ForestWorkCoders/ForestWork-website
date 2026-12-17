@@ -2,7 +2,7 @@
 // Dev URL: BASE_URL=http://127.0.0.1:3100 (a local dev server started with DUMMY env only; never prod).
 // Scenarios: public view of another member, own view (keys tab, copy, redeem link, empty, error + retry, lazy fetch),
 //   signed out, left member badge, 404 / 400 not-found, phone no-horizontal-scroll, robots noindex, direct-load does not crash.
-//   WL14e Mahjong tab: visitor sees Overview + Mahjong (achievements in API order, tournament links, sanma ?player= link,
+//   WL14e Mahjong tab: visitor sees Overview + Mahjong (achievements in API order, tournament links, no 三麻數據 button (WL35),
 //   trophy fallback for a broken icon), zero achievements empty state, member without Mahjong = no tab / no tab bar,
 //   owner tab order Overview, Mahjong, My keys (and without Mahjong Overview, My keys), phone no-horizontal-scroll, light + dark.
 //   Level card (XP awards): 1234 XP -> Lv. 62 at 70%, 0 XP, boundary 20 XP, dark mode, phone no-overflow, axe light + dark, screenshots.
@@ -307,7 +307,7 @@ test.describe('profile page', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
   })
 
-  test('PROF-12 visitor: Mahjong tab lists achievements in order with tournament links, sanma link and trophy fallback', async ({ page }) => {
+  test('PROF-12 visitor: Mahjong tab lists achievements in order with tournament links, no sanma button and trophy fallback', async ({ page }) => {
     const errors = watchErrors(page)
     await stub(page, { me: signedOut, profiles: { [OTHER_ID]: { body: profile({ discord_id: OTHER_ID, mahjong: mahjong() }) } } })
     await openProfile(page, OTHER_ID)
@@ -335,8 +335,10 @@ test.describe('profile page', () => {
         await expect(panel.getByText(a.date, { exact: true })).toBeVisible()
       }
     })
-    await test.step('Sanma stats link carries ?player=<account_id>', async () => {
-      await expect(panel.getByRole('link', { name: /三麻數據 · Sanma stats/ })).toHaveAttribute('href', `/games/mahjongsoul/players/sanma?player=${ACCOUNT_ID}`)
+    await test.step('the retired 三麻數據 · Sanma stats button is gone (WL35, #447)', async () => {
+      await expect(panel.getByRole('link', { name: /三麻數據/ })).toHaveCount(0)
+      await expect(panel.getByRole('button', { name: /三麻數據/ })).toHaveCount(0)
+      await expect(panel.locator('a[href*="players/sanma"]')).toHaveCount(0)
     })
     await test.step('working icon renders as an image, broken or missing icon falls back to the trophy', async () => {
       await expect(panel.locator('img[src="https://cdn.discordapp.com/icons/ok.png"]')).toBeVisible()
@@ -351,14 +353,15 @@ test.describe('profile page', () => {
     expect(errors.filter(e => !/broken\.example\.invalid|ERR_FAILED|Failed to load resource/.test(e))).toEqual([])
   })
 
-  test('PROF-13 Mahjong tab with zero achievements shows the empty state and still links to Sanma stats', async ({ page }) => {
+  test('PROF-13 Mahjong tab with zero achievements shows the empty state and has no Sanma stats button', async ({ page }) => {
     await stub(page, { profiles: { [OTHER_ID]: { body: profile({ discord_id: OTHER_ID, mahjong: mahjong([]) }) } } })
     await openProfile(page, OTHER_ID)
     await mahjongTab(page).click()
     const panel = page.getByRole('tabpanel', { name: '雀魂 · Mahjong' })
     await expect(panel.getByText('尚無榮譽 · No achievements yet')).toBeVisible()
     await expect(panel.getByText(/項榮譽/)).toHaveCount(0)
-    await expect(panel.getByRole('link', { name: /三麻數據 · Sanma stats/ })).toHaveAttribute('href', `/games/mahjongsoul/players/sanma?player=${ACCOUNT_ID}`)
+    await expect(panel.getByRole('link', { name: /三麻數據/ })).toHaveCount(0)
+    await expect(panel.getByRole('button', { name: /三麻數據/ })).toHaveCount(0)
     await page.emulateMedia({ colorScheme: 'light' })
     await expect(panel.getByText('尚無榮譽 · No achievements yet')).toBeVisible()
   })
@@ -765,7 +768,7 @@ test.describe('profile page', () => {
   const avatarMenu = (page: Page) => page.locator('header').getByRole('button', { name: /someone/ }).first()
   const hamburger = (page: Page) => page.getByRole('button', { name: '開啟選單' })
 
-  test('PROF-42 desktop header: avatar dropdown lists 我的個人檔案 first and the account block links to the profile', async ({ page }) => {
+  test('PROF-42 desktop header: avatar dropdown lists 我的個人檔案 as its first menu item; the account block is a plain label', async ({ page }) => {
     test.skip(isPhone(), 'dropdown is lg+ only; phone menu is PROF-43')
     await stub(page, { me: signedInAs(OWNER_ID), profiles: { [OWNER_ID]: { body: withTexts('羈絆', '簡介') } } })
     await page.goto('/')
@@ -775,11 +778,16 @@ test.describe('profile page', () => {
     await expect(items.first()).toBeVisible()
     const mine = page.getByRole('menuitem', { name: '我的個人檔案' })
     await expect(mine).toHaveAttribute('href', `/profiles/${OWNER_ID}`)
-    const account = page.getByRole('menuitem').filter({ has: page.getByTestId('header-profile-account') })
-    await expect(account).toHaveAttribute('href', `/profiles/${OWNER_ID}`)
-    await test.step('the profile item is the first real action (right after the account block)', async () => {
-      await expect(items.nth(0)).toContainText('目前登入身份')
-      await expect(items.nth(1)).toHaveText('我的個人檔案')
+    await test.step('the account block is a label: not a menu item, not a link', async () => {
+      const account = page.getByTestId('header-profile-account')
+      await expect(account).toBeVisible()
+      await expect(account).toContainText('目前登入身份')
+      await expect(page.getByRole('menuitem').filter({ has: account })).toHaveCount(0)
+      await expect(page.locator('a').filter({ has: account })).toHaveCount(0)
+    })
+    await test.step('the profile item is the first (and only) profile menu item', async () => {
+      await expect(items.first()).toHaveText('我的個人檔案')
+      await expect(page.getByRole('menu').locator(`a[href="/profiles/${OWNER_ID}"]`)).toHaveCount(1)
     })
     await test.step('clicking it opens the own profile', async () => {
       const prof = page.waitForResponse('**/api/members/*/profile')
@@ -791,15 +799,35 @@ test.describe('profile page', () => {
     })
   })
 
-  test('PROF-42b desktop header: clicking the account block opens the own profile', async ({ page }) => {
+  test('PROF-42b desktop header: the account block is not focusable and the keyboard has exactly one stop to the profile', async ({ page }) => {
     test.skip(isPhone(), 'dropdown is lg+ only')
     await stub(page, { me: signedInAs(OWNER_ID), profiles: { [OWNER_ID]: { body: withTexts(null, null) } } })
     await page.goto('/')
     await hydrated(page)
     await avatarMenu(page).click()
-    await page.getByTestId('header-profile-account').click()
-    await expect(page).toHaveURL(new RegExp(`/profiles/${OWNER_ID}$`))
-    await expect(page.getByRole('heading', { level: 1, name: 'Tree Keeper' })).toBeVisible()
+    const account = page.getByTestId('header-profile-account')
+    await expect(account).toBeVisible()
+    await test.step('nothing in or around the account block can take focus', async () => {
+      const focusable = await account.evaluate(el => ({
+        inside: el.querySelectorAll('a, button, [tabindex]').length,
+        around: !!el.closest('a, button, [role="menuitem"]'),
+        tabindex: el.closest('[tabindex]')?.getAttribute('tabindex') ?? null
+      }))
+      expect(focusable.inside).toBe(0)
+      expect(focusable.around).toBe(false)
+      expect(focusable.tabindex === null || Number(focusable.tabindex) < 0, `tabindex ${focusable.tabindex}`).toBe(true)
+    })
+    await test.step('the first arrow-key stop is 我的個人檔案, and no other stop leads to the profile', async () => {
+      await page.keyboard.press('ArrowDown')
+      await expect(page.getByRole('menuitem', { name: '我的個人檔案' })).toBeFocused()
+      const stops = await page.getByRole('menu').locator(`[href="/profiles/${OWNER_ID}"]`).count()
+      expect(stops).toBe(1)
+    })
+    await test.step('Enter on it opens the own profile', async () => {
+      await page.keyboard.press('Enter')
+      await expect(page).toHaveURL(new RegExp(`/profiles/${OWNER_ID}$`))
+      await expect(page.getByRole('heading', { level: 1, name: 'Tree Keeper' })).toBeVisible()
+    })
   })
 
   test('PROF-42c desktop header signed out: Discord login button and no avatar menu or profile link', async ({ page }) => {
@@ -814,7 +842,9 @@ test.describe('profile page', () => {
 
   test('PROF-43 phone menu signed in: 我的個人檔案 button goes to the own profile; signed out has Discord login and no profile button', async ({ page }) => {
     test.skip(!isPhone(), 'hamburger menu is a phone-width control')
-    await stub(page, { me: signedInAs(OWNER_ID), profiles: { [OWNER_ID]: { body: withTexts('羈絆', '簡介') } } })
+    const me = signedInAs(OWNER_ID)
+    me.user!.avatar = 'https://cdn.discordapp.com/avatars/1/a.png' // an image avatar, so its alt text is in the page
+    await stub(page, { me, profiles: { [OWNER_ID]: { body: withTexts('羈絆', '簡介') } } })
     await page.goto('/')
     await hydrated(page)
     await hamburger(page).click()
@@ -822,6 +852,7 @@ test.describe('profile page', () => {
     await expect(mobile).toBeVisible()
     await expect(mobile).toContainText('我的個人檔案')
     await expect(mobile).toHaveAttribute('href', `/profiles/${OWNER_ID}`)
+    await expect(mobile.getByRole('img', { name: 'Someone 的頭像' })).toHaveCount(1) // avatar alt is the display name + 的頭像 (WL35)
     await expect(page.getByRole('button', { name: 'Discord 登入' })).toHaveCount(0)
     await mobile.click()
     await expect(page).toHaveURL(new RegExp(`/profiles/${OWNER_ID}$`))

@@ -1,9 +1,11 @@
-// Mahjong Soul: list page, tournament page tabs, sanma player stats. Read-only; tournaments are discovered, never hard-coded.
+// Mahjong Soul: list page, tournament page tabs, sanma stats on the profile Mahjong tab (the standalone page was retired in WL35, #447). Read-only; tournaments are discovered, never hard-coded.
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { firstTournament, get, html, noHScroll, watchErrors } from './helpers'
+import { firstTournament, get, html, hydrated, noHScroll, watchErrors } from './helpers'
 
 const LIST = '/games/mahjongsoul'
+// Seeded member linked to Mahjong account 10001 (supabase/seed/20_mahjong_tournaments.sql)
+const PROFILE = '/profiles/900000000000000001?tab=mahjong'
 const tabsOf = (page: Page) => page.getByRole('tab')
 const details = (page: Page) => page.locator('main a[href*="/tournaments/"]')
 const smallText = (page: Page) =>
@@ -137,8 +139,8 @@ test.describe('mahjong tournament', () => {
     await noHScroll(page)
   })
 
-  test('MJ-14 no visible text under 12px on list, tournament and sanma pages', async ({ page }) => {
-    for (const p of [LIST, t, `${LIST}/players/sanma`]) {
+  test('MJ-14 no visible text under 12px on list, tournament and profile Mahjong-tab pages', async ({ page }) => {
+    for (const p of [LIST, t, PROFILE]) {
       await page.goto(p)
       await expect(page.locator('main h1, main h2').first()).toBeVisible()
       expect(await smallText(page), p).toEqual([])
@@ -146,45 +148,51 @@ test.describe('mahjong tournament', () => {
   })
 })
 
-test.describe('sanma player stats', () => {
-  const SANMA = `${LIST}/players/sanma`
+test.describe('sanma stats on the profile Mahjong tab', () => {
+  const sectionHeading = (page: Page, name: string) => page.getByRole('heading', { name })
 
-  test('SAN-01 sanma page: title, sections, charts, ladder tile; ends with Major Hands and no achievements card', { tag: '@smoke' }, async ({ page }) => {
+  test('SAN-01 profile Mahjong tab: sections, charts, ladder tile; achievements first, ends with Major Hands', { tag: '@smoke' }, async ({ page }) => {
     const errors = watchErrors(page)
-    await page.goto(SANMA)
-    await expect(page).toHaveTitle(/ · 三麻選手數據 · ForestWork$/)
+    await page.goto(PROFILE)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    for (const h of ['基礎戰績矩陣 · Basic Performance', '累計順位戰績 · Rank Distribution', '四維選手畫像 · Performance Radar', '近期競技走勢 · Recent Form']) {
-      await expect(page.getByRole('heading', { name: h })).toBeVisible()
+    await expect(page.getByRole('tab', { name: /雀魂 · Mahjong/ })).toHaveAttribute('aria-selected', 'true')
+    for (const h of ['榮譽與成就 · Achievements', '基礎戰績矩陣 · Basic Performance', '累計順位戰績 · Rank Distribution', '四維選手畫像 · Performance Radar', '近期競技走勢 · Recent Form']) {
+      await expect(sectionHeading(page, h)).toBeVisible()
     }
     await expect(page.getByText('天梯等級')).toBeVisible()
     await expect.poll(() => page.locator('canvas').count()).toBeGreaterThanOrEqual(1)
-    await expect(page.getByRole('heading', { level: 2 }).last()).toHaveText('極限戰局記錄 · Major Hands')
+    await expect(page.getByRole('tabpanel').getByRole('heading', { level: 2 }).last()).toHaveText('極限戰局記錄 · Major Hands')
     expect(errors).toEqual([])
   })
 
-  test('SAN-02 player picker has a label and the range buttons are present', async ({ page }) => {
-    await page.goto(SANMA)
-    await expect(page.getByLabel('選手 · Player')).toBeVisible()
+  test('SAN-02 the range buttons and the month / filter inputs have labels', async ({ page }) => {
+    await page.goto(PROFILE)
+    await expect(page.getByLabel('起始月份')).toBeVisible()
+    await expect(page.getByLabel('結束月份')).toBeVisible()
+    await expect(page.getByRole('checkbox', { name: /排除邀請賽/ })).toBeVisible()
     for (const r of ['生涯全部', '近12個月', '2026全年', '2025全年', '2024全年']) await expect(page.getByRole('button', { name: r })).toBeVisible()
   })
 
-  test('SAN-03 opponents are buttons; keyboard Enter switches the player', async ({ page }) => {
-    await page.goto(SANMA)
-    const opp = page.getByRole('button', { name: /切換至該選手數據/ }).first()
-    test.skip(!(await opp.isVisible().catch(() => false)), 'default player has no opponents right now')
-    const name = (await opp.innerText()).split(/\s/)[0]
+  test('SAN-03 opponents are links to their profile; keyboard Enter opens it on the Mahjong tab', async ({ page }) => {
+    await page.goto(PROFILE)
+    await expect(sectionHeading(page, '最常同桌宿敵 · Frequent Opponents')).toBeVisible()
+    await hydrated(page)
+    const opp = page.getByRole('tabpanel').getByRole('link', { name: /前往該選手的個人檔案/ }).first()
+    test.skip(!(await opp.isVisible().catch(() => false)), 'default player has no linked opponents right now')
+    const href = await opp.getAttribute('href')
+    expect(href).toMatch(/^\/profiles\/\d+\?tab=mahjong$/)
     await opp.focus()
     await expect(opp).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+    await expect(page).toHaveURL(new RegExp(`${href!.replace('?', '\\?')}$`))
+    await expect(page.getByRole('tab', { name: /雀魂 · Mahjong/ })).toHaveAttribute('aria-selected', 'true')
   })
 
   test('SAN-04 phone: no sideways scroll at 375', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phone project only')
     await page.setViewportSize({ width: 375, height: 812 })
-    await page.goto(SANMA)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.goto(PROFILE)
+    await expect(sectionHeading(page, '極限戰局記錄 · Major Hands')).toBeVisible()
     await noHScroll(page)
   })
 

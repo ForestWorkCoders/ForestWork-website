@@ -31,6 +31,7 @@ const tableRows = computed(() => {
       rank_diff: p.rank_diff,
       avatar: p.avatar,
       name: p.name,
+      discordId: p.discordId,
       total: p.points,
     }
     displayMonths.forEach(m => {
@@ -99,7 +100,7 @@ const tableMeta = {
       <template #name-cell="{ row }">
         <div class="flex items-center gap-3 min-w-[150px]">
           <UAvatar :src="row.original.avatar" :alt="row.original.name" size="sm" />
-          <span class="font-bold text-gray-900 dark:text-gray-100">{{ row.original.name }}</span>
+          <MahjongPlayerName :name="row.original.name" :discord-id="row.original.discordId" class="font-bold text-gray-900 dark:text-gray-100" />
         </div>
       </template>
 

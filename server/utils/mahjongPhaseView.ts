@@ -3,9 +3,9 @@ import type { Column, Group, Match, Phase, Round, Row, Side } from '../../app/ty
 import type { GroupData, PhaseData } from './mahjongPhaseEngine.ts'
 import { seatRanks } from './mahjongTieBreak.ts'
 
-const row = ({ rank, account_id, team_id, name, avatar, last_score, ...stats }: any): Row => ({
+const row = ({ rank, account_id, team_id, name, avatar, discordId, last_score, ...stats }: any): Row => ({
     rank,
-    entrant: { id: String(account_id ?? team_id), name, avatar: avatar ?? null },
+    entrant: { id: String(account_id ?? team_id), name, avatar: avatar ?? null, discordId: discordId ?? null },
     stats
 })
 
@@ -23,7 +23,7 @@ function rounds(matches: any[]): Round[] {
             time: m.time,
             url: m.paipu_url,
             sides: m.players.map((p: any) => ({
-                seat: p.seat, entrant: { name: p.name }, score: p.score, points: p.pts, winner: p.score === top
+                seat: p.seat, entrant: { name: p.name, discordId: p.discordId ?? null }, score: p.score, points: p.pts, winner: p.score === top
             }))
         })
     }
@@ -44,11 +44,11 @@ function gauntlet(phaseId: string, matches: any[], M: number) {
         const ranks = g ? seatRanks(g.players.map((p: any) => p.score)) : []
         const ranked = g ? g.players.map((p: any, s: number) => ({ p, rank: ranks[s]! })).sort((a: any, b: any) => a.rank - b.rank) : []
         for (const { p, rank } of ranked) {
-            if (k === M || rank === 3) placings.push({ rank: k === M ? rank : M + 3 - k, entrant: { name: p.name }, stats: { out: k } })
+            if (k === M || rank === 3) placings.push({ rank: k === M ? rank : M + 3 - k, entrant: { name: p.name, discordId: p.discordId ?? null }, stats: { out: k } })
         }
         const sides: Side[] = g
             ? ranked.map(({ p, rank }: any) => ({
-                seat: p.seat, entrant: { name: p.name }, score: p.score, points: p.pts,
+                seat: p.seat, entrant: { name: p.name, discordId: p.discordId ?? null }, score: p.score, points: p.pts,
                 ...(k === M ? { winner: rank === 1 } : { out: rank === 3 })
             }))
             : Array.from({ length: 3 }, () => ({ entrant: null, score: null }))

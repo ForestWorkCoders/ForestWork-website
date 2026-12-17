@@ -13,7 +13,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 |---|---|---|---|---|
 | HDR-01 | Header is one 64px row at 1280 and nav items do not overlap | header box height, nav item x positions | v5.12 fix-home-header, #308 | automated (home.spec.ts) |
 | HDR-02 | Header stays one 64px row at 1024 and still shows Plazma Burst 2 | resize to 1024 | v5.12 fix-home-header | automated (home.spec.ts) |
-| HDR-03 | Drop-down menus list rules, how-to, sanma stats, both Gartic pages and SMP | hover each trigger | v5.0 card-exchange-link, v5.5 header-mahjong-links | automated (home.spec.ts) |
+| HDR-03 | Drop-down menus list rules, how-to (no 玩家數據 item since WL35), both Gartic pages and SMP | hover each trigger | v5.0 card-exchange-link, v5.5 header-mahjong-links, WL35 #447 | automated (home.spec.ts) |
 | HDR-04 | CTF and how-to header links open in the same tab | `target` attribute | #160, #161 | automated (home.spec.ts) |
 | HDR-05 | Light mode shows only the black logo and wordmark | visible header images | v5.7 brand-text-logos, W44, #196 | automated (home.spec.ts) |
 | HDR-06 | Dark mode shows only the white logo and wordmark | visible header images | v5.7 brand-text-logos, W44 | automated (home.spec.ts) |
@@ -58,7 +58,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | MJ-11 | Dark mode page background is #0D1117 | computed background | WL1-B4a | automated (mahjong.spec.ts) |
 | MJ-12 | Server HTML: one Discord embed and no unresolved component tags | GET html, regex | v5.7 tournament-discord-card, v5.5 component-refactor, WL2a | automated (mahjong.spec.ts) |
 | MJ-13 | Phone: tab labels show in full, no sideways scroll | scrollWidth of tabs | W3, #155 | automated (mahjong.spec.ts) |
-| MJ-14 | No visible text under 12px on list, tournament and sanma pages | font-size scan | WL1-B6a | automated (mahjong.spec.ts) |
+| MJ-14 | No visible text under 12px on list, tournament and profile Mahjong-tab pages | font-size scan | WL1-B6a | automated (mahjong.spec.ts) |
 | MJ-15 | Running cup: Top Performers shows an explanatory message, finished cup does not | open a running cup | W11, #163 | manual (needs a running tournament; data-dependent) |
 | MJ-16 | Invitational and relay: phase toggle, `?phase=A` / `F` change counts, `?phase=../x` gives 400 | open an invitational and a relay tournament | v5.13 feat-mahjong-phase-stats | manual (needs known invitational and relay ids) |
 | MJ-17 | Event cups (鬼門盃, 役滿盃, 數番盃) show info only with no tab bar | open an event cup | v5.5 mahjong-event-pages | manual (needs a known event id) |
@@ -72,19 +72,43 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | MJ-25 | Game description paragraphs are 14px at 1280 and 375 | computed font-size | WL1-B7 | manual (selector unstable) |
 | MJ-26 | Linked-player state (personal record) after login | log in with a linked account | v5.7 sanma-personal-record | manual (needs login) |
 
-## Mahjong sanma player stats
+## Mahjong sanma stats (profile Mahjong tab)
 
 | ID | Behaviour | How to check | Source | Status |
 |---|---|---|---|---|
-| SAN-01 | Title, sections, charts, ladder tile; page ends with Major Hands; no achievements card | headings, canvas count | v5.7 sanma-player-stats, mahjong-mr-ladder, W17, WL5 | automated (mahjong.spec.ts) |
-| SAN-02 | Player picker has a label; range buttons present | getByLabel | v5.12 fix-stats-keyboard-labels, #309 | automated (mahjong.spec.ts) |
-| SAN-03 | Opponents are buttons; keyboard Enter switches the player | focus and Enter | #309 | automated (mahjong.spec.ts) |
-| SAN-04 | Phone 375: no sideways scroll | overflow check | v5.8 WL1-B10, #309 | automated (mahjong.spec.ts) |
+| SAN-01 | Profile Mahjong tab: achievements first, sections, charts, ladder tile; ends with Major Hands (@smoke, replaces the page test) | headings, canvas count | v5.7 sanma-player-stats, mahjong-mr-ladder, W17, WL5, WL35 #447 | automated (mahjong.spec.ts) |
+| SAN-02 | Month inputs and filter checkboxes have labels; range buttons present (player picker is gone) | getByLabel | v5.12 fix-stats-keyboard-labels, #309, WL35 | automated (mahjong.spec.ts) |
+| SAN-03 | Opponents are links to their profile; keyboard Enter opens it on the Mahjong tab | focus and Enter | #309, WL35 | automated (mahjong.spec.ts) |
+| SAN-04 | Phone 375: no sideways scroll on the profile Mahjong tab | overflow check | v5.8 WL1-B10, #309 | automated (mahjong.spec.ts) |
 | SAN-05 | Players API lists players; player endpoint returns placements and radar | GET JSON shape | v5.7 sanma-player-stats | automated (mahjong.spec.ts) |
 | SAN-06 | Ladder values for 2024 and 2026 (1022分, 1181分, 未定級) | open a player with those ranges | v5.7 mahjong-mr-ladder | manual (live data values, not stable) |
 | SAN-07 | Player Poal shows 1 項榮譽 achievements card | open that player | v5.11 WL5-sanma-achievements | manual (behaviour changed; old assertion dropped) |
 | SAN-08 | Chart text at least 12px; radar labels fit at 375 | canvas text | WL1-F1 | manual (canvas text is not in the DOM) |
-| SAN-09 | Focus ring is visible on opponent rows | keyboard Tab, look | #309 | manual (visual) |
+| SAN-09 | Focus ring is visible on opponent links | keyboard Tab, look | #309 | manual (visual) |
+
+## Mahjong player links and retired sanma page (WL35, #447)
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| MPL-01 | `/games/mahjongsoul/players/sanma?player=<account id>` is a 301 to the member's profile Mahjong tab | GET, no redirect | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-02 | Missing, unknown, non-numeric, empty, over-32-bit or unlinked `?player=` is a 301 to the Mahjong home page | GET, no redirect | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-03 | An old link in a browser lands on the profile with the Mahjong tab selected | goto, aria-selected | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-04 | An old link without a player lands on the Mahjong home page | goto | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-05 | Header Mahjong dropdown has no 玩家數據 item; nothing links to `players/sanma` | hover, link count | WL35 #447 | automated (mahjong-profile-links.spec.ts, desktop) |
+| MPL-06 | `/profiles/<id>?tab=mahjong` opens the Mahjong tab with the stats sections and no 三麻數據 button | aria-selected, headings | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-07 | `?tab=bogus` and no tab open the Overview | aria-selected | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-08 | `?tab=mahjong` on a member without a Mahjong account opens the Overview, no Mahjong tab | tab count | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-09 | Standings: linked names are links to `/profiles/<id>?tab=mahjong`, unlinked names plain text | href, link count | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-10 | Match cards link linked players the same way | href | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-11 | Player Stats table links linked players only | href | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-12 | Clicking a linked name lands on that profile's Mahjong tab | click, URL, aria-selected | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-13 | Stats and playstyle APIs return `discordId` as a string or null | GET JSON | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-14 | Player sanma API opponents carry `discordId` string or null | GET JSON | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| LAY-01 | Edit button appearing after auth moves nothing below it | rect before/after, 1px | #426, WL35 | automated (profile-layout-polish.spec.ts) |
+| LAY-02 | Bond-bubble tail centred on the avatar at 375 and 1280 | rect centres, 1px | #426, WL35 | automated (profile-layout-polish.spec.ts) |
+| LAY-03 | 128-character bubble stays inside the banner at 640, 672, 700 | rect top | #426, WL35 | automated (profile-layout-polish.spec.ts); FAILS at 640 (8.7px, app bug reported) |
+| LAY-04 | Default intro text is exact and its last clause never breaks at 320-640 | client rects | #426, WL35 | automated (profile-layout-polish.spec.ts) |
+| LAY-05 | Signed-in dropdown makes no icon-CDN request (user-round bundled) | request listener | #426, WL35 | automated (profile-layout-polish.spec.ts); FAILS (iconify request, app bug reported) |
 
 ## Mahjong penalty notices (Result tab)
 
@@ -254,7 +278,7 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | DC-06 | A PB2 tournament card names the tournament | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-07 | A PB2 match card names the tournament, both teams and the score | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-08 | Mahjong index has its own card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
-| DC-09 | Sanma player stats card has the generic title and no player name | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
+| DC-09 | Retired sanma page is a 301 to the Mahjong index, which keeps its own card | GET html, maxRedirects 0 | WL24, #375, WL35 #447 | automated (discord-embeds.spec.ts) |
 | DC-10 | Unknown ids (album, Mahjong tournament, PB2 tournament, PB2 match) keep the default card | GET html of a zero id | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-11 | Rules and how-to pages keep the default card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-12 | Pasting a link into Discord shows the card (Discord caches previews: add a `?v=` query) | paste in a test channel | WL24, #375 | manual (Discord renders the card; the crawler is not ours to call) |
@@ -331,10 +355,10 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | A11Y-07 | /games/mahjongsoul: none beyond the recorded findings | axe | #309 | automated (a11y-axe.spec.ts) |
 | A11Y-08 | Mahjong rules page: none beyond the recorded findings | axe | v5.12 fix-audit-contrast | automated (a11y-axe.spec.ts) |
 | A11Y-09 | Mahjong how-to page: none beyond the recorded findings | axe | v5.12 fix-audit-contrast | automated (a11y-axe.spec.ts) |
-| A11Y-10 | Sanma stats: none beyond the recorded findings | axe | #309 | automated (a11y-axe.spec.ts) |
-| A11Y-11 | /games/plazmaburst: none beyond the recorded findings | axe | #306 | automated (a11y-axe.spec.ts) |
-| A11Y-12 | PB2 rules page: none beyond the recorded findings | axe | v5.12 fix-audit-contrast | automated (a11y-axe.spec.ts) |
-| A11Y-13 | Skill-test hub: none beyond the recorded findings | axe | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-10 | /games/plazmaburst: none beyond the recorded findings | axe | #306 | automated (a11y-axe.spec.ts) |
+| A11Y-11 | PB2 rules page: none beyond the recorded findings | axe | v5.12 fix-audit-contrast | automated (a11y-axe.spec.ts) |
+| A11Y-12 | Skill-test hub: none beyond the recorded findings | axe | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-13 | Profile Mahjong tab (sanma stats; was the sanma page, A11Y-10 before WL35) | axe | #309, WL35 #447 | automated (a11y-axe.spec.ts) |
 | A11Y-14 | Mahjong tournament tabs (info, result, stats) and PB2 result and stats tabs | axe | v5.12 fix-contrast-muted-medals, #306 | automated (a11y-axe.spec.ts) |
 | A11Y-15 | Gartic replay page | axe | #309 | automated (a11y-axe.spec.ts) |
 | A11Y-16 | Dark mode: home | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
@@ -344,9 +368,9 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | A11Y-F1 | Every page sets `<html lang>` | axe html-has-lang | axe | automated (a11y-axe.spec.ts) |
 | A11Y-F2 | Colour contrast meets AA on brand, ctf, gartic, game lists, rules, how-to, skill-test | axe color-contrast | #306 | fixme (FINDING F-06) |
 | A11Y-F3 | Giveaway buttons have an accessible name | axe button-name | axe | automated (a11y-axe.spec.ts) |
-| A11Y-F4 | CTF terminal input and sanma month inputs have labels | axe label | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-F4 | CTF terminal input and the profile Mahjong tab's month inputs have labels | axe label | #309 | automated (a11y-axe.spec.ts) |
 | A11Y-F5 | Icon-only links on Mahjong and PB2 list pages have names | axe link-name | axe | automated (a11y-axe.spec.ts) |
-| A11Y-F6 | Sanma opponent buttons and a skill-test link names contain their visible text | axe label-content-name-mismatch | #309 | automated (a11y-axe.spec.ts) |
+| A11Y-F6 | Profile Mahjong tab opponent links and a skill-test link names contain their visible text | axe label-content-name-mismatch | #309 | automated (a11y-axe.spec.ts) |
 | A11Y-F7 | PB2 Teams tab images have alt text | axe image-alt | axe | automated (a11y-axe.spec.ts) |
 | A11Y-F7b | PB2 Teams tab team-tag text meets AA contrast | axe color-contrast | axe | automated (a11y-axe.spec.ts) |
 | A11Y-20 | Keyboard focus ring is visible on every interactive control | Tab through pages | #309 | manual (visual) |
@@ -363,9 +387,9 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | F-05 | `app/app.vue` | `<html>` has no `lang` on every page (axe html-has-lang) | A11Y-F1 |
 | F-06 | brand, ctf, gartic list, game lists, rules, how-to, skill-test | axe color-contrast | A11Y-F2 |
 | F-07 | `/tools/giveaway` | button without a name | A11Y-F3 |
-| F-08 | `/games/ctf`, sanma | inputs without labels | A11Y-F4 |
+| F-08 | `/games/ctf`, profile Mahjong tab | inputs without labels | A11Y-F4 |
 | F-09 | `/games/mahjongsoul`, `/games/plazmaburst` | icon-only links without names | A11Y-F5 |
-| F-10 | sanma, skill-test | label-content-name-mismatch | A11Y-F6 |
+| F-10 | profile Mahjong tab, skill-test | label-content-name-mismatch | A11Y-F6 |
 | F-11 | PB2 tournament Teams tab | team logos without alt; low contrast (both fixed: alt in v5.21, neutral tags 2026-12-02) | A11Y-F7, A11Y-F7b |
 
 ## How to run
