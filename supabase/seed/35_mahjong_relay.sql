@@ -1,14 +1,13 @@
 -- A relay tournament (2026 10月 月賽 becomes format 'relay', so it has a Teams tab) with two teams, plus a few matches in 2026 9月.
 -- It also holds BirchGhost (10006): a participant whose discord_id is set but has NO discord_users row, so the site has
 -- no profile to link to and must show the name as plain text (e2e MPL-15..17). The id keeps the invented 9000000000000000NN range.
--- The participants_discord_id_fkey foreign key forbids that state, so the insert runs with foreign-key triggers off
--- (session_replication_role = replica, this local seed only) to simulate drift the code still has to survive.
+-- participants_discord_id_fkey points at public.participant_data, not discord_users, so the state is legal: a participant_data
+-- row exists, a discord_users row does not.
 -- Its matches go to the regular 2026 9月 tournament (a relay tournament shows teams, not match cards); the 2026 11月
 -- tournament, the one most specs open, is untouched.
-set session_replication_role = replica;
+insert into public.participant_data (discord_id, discord_username) values (900000000000000006, 'birchghost');
 insert into mahjong.participants (discord_id, nickname, account_id)
 values (900000000000000006, 'BirchGhost', 10006);
-set session_replication_role = origin;
 
 insert into mahjong.player_yearly_mr (account_id, year, mr_points, matches_played)
 select 10006, y, 1150, 3 from unnest(array[2024, 2026]) as y;
