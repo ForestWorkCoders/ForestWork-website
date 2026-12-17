@@ -81,10 +81,9 @@ watch(() => route.query.tab, () => (tab.value = queryTab()))
 // Another member: charts load again only if the Mahjong tab is the one on screen
 watch(id, () => (mahjongOpened.value = tab.value === 'mahjong'))
 watch(isOwner, (owner) => {
-  if (!owner) {
-    tab.value = 'overview'
-    keysOpened.value = false
-  }
+  if (owner) return void (tab.value = queryTab()) // a reload on ?tab=keys: the tab exists only now
+  tab.value = 'overview'
+  keysOpened.value = false
 })
 // Never leave `tab` on a tab that no longer exists (another member's profile)
 watch(profile, () => (tab.value = queryTab()))

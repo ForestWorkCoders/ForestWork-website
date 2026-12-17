@@ -105,9 +105,9 @@ test.describe('discord embeds (server HTML)', () => {
     expect((await expectPageCard(request, '/games/mahjongsoul')).title).toBe('雀魂麻將 · Mahjong Soul · ForestWork')
   })
 
-  test('DC-09 the retired sanma page redirects (301) to the Mahjong index, which keeps its own card', async ({ request }) => {
+  test('DC-09 the retired sanma page redirects (302) to the Mahjong index, which keeps its own card', async ({ request }) => {
     const res = await get(request, '/games/mahjongsoul/players/sanma', { maxRedirects: 0 })
-    expect(res.status()).toBe(301)
+    expect(res.status()).toBe(302)
     expect(new URL(res.headers().location!, 'http://placeholder.invalid').pathname).toBe('/games/mahjongsoul')
     // Following the redirect (what a crawler does) ends on the Mahjong index card
     const followed = await get(request, '/games/mahjongsoul/players/sanma')
