@@ -24,5 +24,5 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, statusMessage: 'Failed to fetch playstyle stats' })
   }
 
-  return withDiscordIds(data, client)
+  return (await withDiscordIds(data, client)) as typeof data
 })

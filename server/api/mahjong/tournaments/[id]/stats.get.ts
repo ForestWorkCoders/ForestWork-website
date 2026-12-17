@@ -30,5 +30,5 @@ export default defineEventHandler(async (event) => {
   }
 
   // 5. 直接吐給前端乾淨的 JSON 陣列
-  return withDiscordIds(data, client)
+  return (await withDiscordIds(data, client)) as typeof data
 })

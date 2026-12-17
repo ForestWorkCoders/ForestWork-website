@@ -74,11 +74,12 @@ export async function fetchDiscordIdsOrEmpty(accountIds: Iterable<number>, admin
   }
 }
 
-/** Rows of a stats RPC (each has `player_id`) with `discordId` added. */
-export async function withDiscordIds<T extends { player_id: number }>(
-  rows: T[] | null,
-  admin?: SupabaseClient<any, any>
-): Promise<Array<T & { discordId: string | null }>> {
+/**
+ * Rows of a stats RPC (each has `player_id`) with `discordId` added. Returns `any`: callers cast the result back to
+ * the type the endpoint returned before (`as typeof data`). An endpoint that returns plain `any` instead makes
+ * vue-tsc mis-infer an unrelated page (garticphone/[id].vue: its v-for index became string | number).
+ */
+export async function withDiscordIds(rows: any[] | null, admin?: SupabaseClient<any, any>): Promise<any> {
   const list = rows ?? []
   const ids = await fetchDiscordIdsOrEmpty(list.map(r => r.player_id), admin)
   return list.map(r => ({ ...r, discordId: ids.get(r.player_id) ?? null }))
