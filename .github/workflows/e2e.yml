@@ -14,7 +14,7 @@ name: E2E
 
 on:
   pull_request:
-    branches: [main, staging] # TEMP WL26 proof run: remove before merge (staging)
+    branches: [main]
     types: [opened, synchronize, reopened]
   deployment_status:
   schedule:
@@ -46,7 +46,7 @@ jobs:
         startsWith(github.event.deployment.environment, 'Production')
       ))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     # Job level, so a skipped event (a pending/in_progress deployment_status) never cancels a running suite.
     # Production, nightly and manual runs don't cancel each other.
     concurrency:
@@ -110,8 +110,7 @@ jobs:
   # No Docker image cache: not reliably practical on hosted runners, so the Supabase images are pulled each run.
   e2e-local:
     name: e2e-local
-    # TEMP WL26 proof run: remove before merge (the head_ref clause; keep only the pull_request-into-main case)
-    if: github.event_name == 'pull_request' && (github.base_ref == 'main' || github.head_ref == 'claude/feat-wl26-ci-local-stack-e63007')
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
