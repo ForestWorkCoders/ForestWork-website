@@ -39,3 +39,10 @@ test('seed: never writes to the Vault and no production host appears in a statem
   assert.doesNotMatch(code, /vault\.create_secret|insert\s+into\s+vault/i)
   assert.doesNotMatch(code, /supabase\.co|forestwork\.vercel\.app|efsheupssjxlmrfgmxwp/i)
 })
+
+test('seed: players 10001 and 10002 are linked to seeded discord_users rows (e2e SAN-03 needs a linked opponent)', () => {
+  for (const [id, username, account] of [['900000000000000001', 'ember_fox', '10001'], ['900000000000000002', 'moss_knight', '10002']]) {
+    assert.match(sql, new RegExp(`\\(${id}, '${username}'`), `discord_users row ${id}`)
+    assert.match(sql, new RegExp(`\\(${id},\\s+'\\w+',\\s+${account}\\)`), `participant ${account}`)
+  }
+})

@@ -54,33 +54,39 @@ function onSaved(texts: { bond_status: string | null, intro: string | null }) {
 }
 
 // On a phone the bubble sits above the avatar, over the banner: give the banner room for long text (~16 chars a line)
-const bondMinHeight = computed(() => `${Math.ceil([...(profile.value?.bond_status ?? '')].length / 16) * 1.4 + 9}rem`)
+const bondLength = computed(() => [...(profile.value?.bond_status ?? '')].length)
+const bondMinHeight = computed(() => `${Math.ceil(bondLength.value / 16) * 1.4 + 9}rem`)
+// From sm the bubble is wider (~22 chars a line) but the banner is still short up to ~900px: avatar overlap (5rem) + gap + bubble + margin
+const bondMinHeightSm = computed(() => `${5 + 0.75 + Math.ceil(bondLength.value / 22) * 1.4 + 1.2 + 0.5}rem`)
 
-const tab = ref('overview')
 const keysOpened = ref(false)
-// The sanma stats (and the charts library behind them) load when the Mahjong tab is first opened, never before
-const mahjongOpened = ref(false)
 const tabs = computed(() => [
   { label: '總覽 · Overview', value: 'overview', icon: 'i-lucide-layout-grid' },
   ...(profile.value?.mahjong ? [{ label: '雀魂 · Mahjong', value: 'mahjong', icon: 'i-lucide-trophy' }] : []),
   ...(isOwner.value ? [{ label: '我的金鑰 · My keys', value: 'keys', icon: 'i-lucide-key-round' }] : [])
 ])
+// The tab named by ?tab= (a link from a player's name, back/forward, a shared URL); a tab that does not exist here means the Overview
+const queryTab = () => String(tabs.value.find(t => t.value === route.query.tab)?.value ?? 'overview')
+const tab = ref(queryTab())
+// The sanma stats (and the charts library behind them) load when the Mahjong tab is first opened, never before
+const mahjongOpened = ref(tab.value === 'mahjong')
+// The URL follows the tab (replace: no history entry per click; other query params stay; the Overview has no param)
 watch(tab, (t) => {
+  const query = { ...route.query, tab: t === 'overview' ? undefined : t } // vue-router leaves out undefined
+  if (route.query.tab !== query.tab) navigateTo({ query }, { replace: true })
   if (t === 'keys') keysOpened.value = true
   if (t === 'mahjong') mahjongOpened.value = true
 })
+watch(() => route.query.tab, () => (tab.value = queryTab()))
 // Another member: charts load again only if the Mahjong tab is the one on screen
 watch(id, () => (mahjongOpened.value = tab.value === 'mahjong'))
 watch(isOwner, (owner) => {
-  if (!owner) {
-    tab.value = 'overview'
-    keysOpened.value = false
-  }
+  if (owner) return void (tab.value = queryTab()) // a reload on ?tab=keys: the tab exists only now
+  tab.value = 'overview'
+  keysOpened.value = false
 })
 // Never leave `tab` on a tab that no longer exists (another member's profile)
-watch(profile, () => {
-  if (!tabs.value.some(t => t.value === tab.value)) tab.value = 'overview'
-})
+watch(profile, () => (tab.value = queryTab()))
 
 const facts = computed(() => {
   const p = profile.value
@@ -182,8 +188,8 @@ const levelPct = computed(() => {
       <!-- 1. Banner -->
       <div
         class="relative aspect-[16/7] w-full overflow-hidden rounded-xl bg-linear-to-br from-forest-700 to-forest-900 shadow-sm sm:aspect-[3/1] dark:from-forest-900 dark:to-forest-950"
-        :class="profile.bond_status ? 'max-sm:min-h-(--bond-min)' : ''"
-        :style="{ '--bond-min': bondMinHeight }"
+        :class="profile.bond_status ? 'min-h-(--bond-min) sm:min-h-(--bond-min-sm)' : ''"
+        :style="{ '--bond-min': bondMinHeight, '--bond-min-sm': bondMinHeightSm }"
       >
         <img
           v-if="profile.banner_url && !bannerFailed"
@@ -198,6 +204,20 @@ const levelPct = computed(() => {
           alt=""
           class="absolute right-6 top-1/2 h-3/5 -translate-y-1/2 opacity-10"
         >
+        <!-- Over the banner's corner, out of the flow: auth resolves after the page is drawn, and its late arrival moves nothing.
+             Solid, so it reads on any banner image in both themes. -->
+        <UButton
+          v-if="isOwner"
+          ref="editButton"
+          class="absolute bottom-3 right-3 z-10 shadow-sm max-sm:min-h-11"
+          icon="i-lucide-pencil"
+          color="neutral"
+          variant="solid"
+          size="sm"
+          label="編輯簡介 · Edit"
+          data-testid="profile-edit-open"
+          @click="editOpen = true"
+        />
       </div>
 
       <!-- 2. Header -->
@@ -206,13 +226,13 @@ const levelPct = computed(() => {
           <!-- Bond bubble: always visible, tail points down at the avatar -->
           <div
             v-if="profile.bond_status"
-            class="absolute bottom-full left-0 z-10 mb-3 w-max max-w-[calc(100vw-4rem)] rounded-xl border border-default bg-elevated px-3 py-2 text-sm text-default shadow-sm sm:max-w-sm"
+            class="absolute bottom-full left-0 z-10 mb-3 w-max max-w-[calc(100vw-4rem)] min-w-[4.5rem] rounded-xl border border-default bg-elevated px-3 py-2 text-sm text-default shadow-sm sm:min-w-20 sm:max-w-sm"
             data-testid="profile-bond"
           >
             <span class="sr-only">羈絆：</span>
             <span class="whitespace-pre-line break-words">{{ profile.bond_status }}</span>
             <span
-              class="absolute -bottom-1.5 left-9 size-3 rotate-45 border-b border-r border-default bg-elevated"
+              class="absolute -bottom-1.5 left-[2.625rem] size-3 rotate-45 sm:left-[3.125rem] border-b border-r border-default bg-elevated"
               aria-hidden="true"
             />
           </div>
@@ -243,20 +263,11 @@ const levelPct = computed(() => {
             :class="profile.intro ? 'text-default' : 'text-muted'"
             data-testid="profile-intro"
           >
-            {{ profile.intro || '這個人好懶，什麽東西都沒留下……' }}
+            <template v-if="profile.intro">{{ profile.intro }}</template>
+            <!-- Same text as ever; the last clause never breaks, so 「下……」 can't be left on a line of its own -->
+            <template v-else>這個人好懶，<span class="whitespace-nowrap">什麽東西都沒留下……</span></template>
           </p>
-          <UButton
-            v-if="isOwner"
-            ref="editButton"
-            class="mt-2 max-sm:min-h-11"
-            icon="i-lucide-pencil"
-            color="neutral"
-            variant="soft"
-            size="sm"
-            label="編輯簡介 · Edit"
-            data-testid="profile-edit-open"
-            @click="editOpen = true"
-          />
+
           <UBadge
             v-if="!profile.in_guild"
             class="mt-2"
@@ -415,14 +426,6 @@ const levelPct = computed(() => {
                   class="font-mono text-sm text-muted"
                 >{{ profile.mahjong.nickname }}</span>
               </div>
-              <UButton
-                :to="`/games/mahjongsoul/players/sanma?player=${profile.mahjong.account_id}`"
-                icon="i-lucide-chart-column"
-                color="neutral"
-                variant="soft"
-                size="sm"
-                label="三麻數據 · Sanma stats"
-              />
             </div>
           </template>
           <div
@@ -443,12 +446,11 @@ const levelPct = computed(() => {
           </p>
         </UCard>
 
-        <!-- Same filters and sections as the sanma stats page. Lazy: the chunk (with ECharts) is fetched when the tab first opens. -->
+        <!-- Lazy: the chunk (with ECharts) is fetched when the tab first opens. -->
         <LazyMahjongSanmaStats
           v-if="mahjongOpened"
           class="mt-6"
           :account-id="profile.mahjong.account_id"
-          @inspect="(accountId: number) => navigateTo(`/games/mahjongsoul/players/sanma?player=${accountId}`)"
         />
       </div>
 

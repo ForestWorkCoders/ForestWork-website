@@ -81,7 +81,7 @@ const roleColor = {
             <div class="flex items-center gap-3 flex-1 min-w-0">
               <UAvatar :src="player.avatar" :alt="player.name" size="sm" />
               <span class="text-base font-semibold text-gray-700 dark:text-gray-200 truncate group-hover:text-primary transition-colors">
-                {{ player.name }}
+                <MahjongPlayerName :name="player.name" :discord-id="player.discordId" />
               </span>
             </div>
           </div>

@@ -8,6 +8,8 @@ import VChart from 'vue-echarts'
 
 use([PieChart, LineChart, RadarChart, TooltipComponent, LegendComponent, GridComponent, CanvasRenderer])
 
+const NuxtLink = resolveComponent('NuxtLink')
+
 // ==========================================
 // 1. 核心契約介面
 // ==========================================
@@ -21,6 +23,7 @@ interface DatePreset {
 interface FrequentOpponent {
     accountId: number
     nickname: string
+    discordId: string | null
     count: number
     rate: number
 }
@@ -34,10 +37,9 @@ interface MajorHandRecord {
     yakus: Array<{ name: string; han: number; isYakuman: boolean; label: string }>
 }
 
-// Shared sanma stats block (filters + seven sections) for the sanma page and the member profile.
-// The parent owns the player: it passes the Mahjong Soul account id and reacts to `inspect` (an opponent was clicked).
+// Sanma stats block (filters + seven sections) of the member profile's Mahjong tab.
+// The parent owns the player: it passes the Mahjong Soul account id.
 const props = defineProps<{ accountId: number }>()
-const emit = defineEmits<{ inspect: [accountId: number] }>()
 
 const excludeInvitational = ref(false)
 const excludeGroup = ref(false)
@@ -299,12 +301,6 @@ interface Achievement { title: string; tournamentId: string; tournamentTitle: st
 const achievements = computed<Achievement[]>(() => {
     return (statsData.value as any)?.achievements || []
 })
-
-// 好品味互動：點擊對手卡片 -> 通知父層切換主視角
-const inspectOpponent = (oppAccountId: number) => {
-    if (!oppAccountId) return
-    emit('inspect', oppAccountId)
-}
 
 // ==========================================
 // 6.3 四維作風雷達圖：固定競技基準歸一化引擎
@@ -675,15 +671,17 @@ const dealInTargetOption = computed(() => {
                     <UBadge color="primary" variant="outline" size="md">Top 12 遭遇記錄</UBadge>
                 </div>
                 <div class="text-xs text-muted font-mono">
-                    點擊選手可直接切換視角
+                    點擊選手可前往其個人檔案
                 </div>
             </div>
 
             <div v-if="frequentOpponents.length > 0"
                 class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 font-mono">
-                <button v-for="opp in frequentOpponents" :key="opp.accountId" type="button"
-                    class="w-full text-left flex items-center justify-between p-2.5 rounded-lg bg-gray-50 dark:bg-accented border border-gray-100 dark:border-default hover:border-primary/50 hover:bg-primary/5 transition-all group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    @click="inspectOpponent(opp.accountId)">
+                <!-- A linked opponent opens their profile on the Mahjong tab; one without a Discord link is plain text -->
+                <component :is="opp.discordId ? NuxtLink : 'div'" v-for="opp in frequentOpponents" :key="opp.accountId"
+                    :to="mahjongProfileLink(opp.discordId) ?? undefined"
+                    class="w-full text-left flex items-center justify-between p-2.5 rounded-lg bg-gray-50 dark:bg-accented border border-gray-100 dark:border-default group"
+                    :class="opp.discordId ? 'hover:border-primary/50 hover:bg-primary/5 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : ''">
                     <div class="flex items-center gap-2 min-w-0 pr-2">
                         <span
                             class="text-sm font-bold text-green-700 dark:text-green-400 truncate group-hover:underline group-focus-visible:underline">
@@ -694,8 +692,9 @@ const dealInTargetOption = computed(() => {
                         <span class="font-bold text-gray-900 dark:text-white">{{ opp.rate }}%</span>
                         <span class="text-xs text-muted ml-1">({{ opp.count }})</span>
                     </div>
-                    <span class="sr-only">，同桌，切換至該選手數據</span>
-                </button>
+                    <span v-if="opp.discordId" class="sr-only">，同桌，前往該選手的個人檔案</span>
+                    <span v-else class="sr-only">，同桌</span>
+                </component>
             </div>
 
             <!-- 空態防禦 -->

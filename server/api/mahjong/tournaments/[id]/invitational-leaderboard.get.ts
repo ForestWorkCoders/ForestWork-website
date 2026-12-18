@@ -150,6 +150,7 @@ export default defineEventHandler(async (event) => {
                 account_id: account_id,
                 name: playerDict.get(account_id)?.name,
                 avatar: playerDict.get(account_id)?.avatar,
+                discordId: playerDict.get(account_id)?.discordId ?? null,
                 points: Number(stat.total.toFixed(1)),
                 months: stat.months
             }

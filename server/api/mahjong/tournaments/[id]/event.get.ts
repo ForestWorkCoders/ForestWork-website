@@ -50,6 +50,7 @@ export default defineEventHandler(async (event) => {
       return {
         account_id: playerId,
         name: playerData?.name || `ID:${playerId}`,
+        discordId: playerData?.discordId ?? null,
         avatar: playerData?.avatar || 'https://avatars.githubusercontent.com/u/739984?v=4'
       }
     })

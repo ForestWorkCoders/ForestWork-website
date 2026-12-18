@@ -10,7 +10,7 @@ const props = defineProps<{ phase: Phase; rows: Row[] }>()
 const isDnf = (rank: Row['rank']) => typeof rank !== 'number'
 
 // UTable wants flat rows
-const data = computed(() => props.rows.map(r => ({ rank: r.rank, name: r.entrant.name, avatar: r.entrant.avatar, ...r.stats })))
+const data = computed(() => props.rows.map(r => ({ rank: r.rank, name: r.entrant.name, avatar: r.entrant.avatar, discordId: r.entrant.discordId, ...r.stats })))
 
 const MEDALS: Record<number, string> = {
   1: 'text-yellow-700 dark:text-yellow-400 bg-yellow-400/10',
@@ -71,8 +71,8 @@ const signedClass = (v: number | null | undefined) =>
         :class="{ 'grayscale-[30%]': isDnf(row.original.rank) }">
         <UAvatar :src="row.original.avatar" :alt="row.original.name" size="xs" class="sm:hidden" />
         <UAvatar :src="row.original.avatar" :alt="row.original.name" size="sm" class="hidden sm:inline-flex" />
-        <span class="font-bold text-xs sm:text-sm truncate"
-          :class="isDnf(row.original.rank) ? 'text-muted' : 'text-gray-900 dark:text-gray-100'">{{ row.original.name }}</span>
+        <MahjongPlayerName :name="row.original.name" :discord-id="row.original.discordId" class="font-bold text-xs sm:text-sm truncate"
+          :class="isDnf(row.original.rank) ? 'text-muted' : 'text-gray-900 dark:text-gray-100'" />
       </div>
     </template>
 

@@ -1,16 +1,16 @@
-// Sanma stats on the member profile's Mahjong tab (WL34, #440) and on the sanma page. Date: 2026-12-15.
-// Dev URL: BASE_URL=http://127.0.0.1:3102 (a local dev server started with DUMMY Supabase env only; never prod).
-// Scenarios: (a) profile Mahjong tab shows achievements then the stats (DOM order), filters visible, preset / month input /
-//   checkbox refetch with the right query and the numbers change; (b) lazy: no sanma request and no chart canvas
-//   before the tab is opened, both after; (c) sanma page keeps its seven sections, the picker and the achievements card after
-//   Major Hands, and an opponent click switches player; opponent click on the profile goes to the sanma page; (d) axe
-//   (wcag2a/2aa/21a/21aa, serious+critical fail, ALL violations written to e2e/a11y-violations.json) in light and dark on the
-//   profile Mahjong tab and the sanma page; (e) no horizontal overflow and charts inside the viewport at 1280 and 375.
-//   Screenshots only with SHOTS=1 (dir from SHOTS_DIR).
-// Preconditions: none. /api/auth/me, /api/members/*/profile, /api/mahjong/players, /api/mahjong/me and
+// Sanma stats on the member profile's Mahjong tab (WL34, #440); the standalone sanma page was retired in WL35 (#447).
+// Date: 2026-12-15, updated 2026-12-16.
+// Dev URL: BASE_URL from `pnpm e2e:local` (local production build; every API below is stubbed, so no database is touched).
+// Scenarios: (a) profile Mahjong tab shows achievements then the stats (DOM order), no 三麻數據 button, filters visible, preset /
+//   month input / checkbox refetch with the right query and the numbers change; (b) lazy: no sanma request and no chart canvas
+//   before the tab is opened, both after; (c) a frequent opponent with a Discord link is a link to /profiles/<discordId>?tab=mahjong
+//   (click goes there), one without is plain text; (d) axe (wcag2a/2aa/21a/21aa, serious+critical fail, ALL violations written to
+//   e2e/a11y-violations.json) in light and dark on the profile Mahjong tab; (e) no horizontal overflow and charts inside the
+//   viewport at 1280 and 375. Screenshots only with SHOTS=1 (dir from SHOTS_DIR).
+// Preconditions: none. /api/auth/me, /api/members/*/profile and
 //   /api/mahjong/players/<id>/sanma are stubbed with page.route (the sanma stub answers differently per query so the filters
 //   are verifiably wired). No database, Discord or Steam is touched.
-// Navigation is CLIENT-SIDE (load "/", then router.push) because useFetch on a direct load runs inside the dev server,
+// Navigation is CLIENT-SIDE (load "/", then router.push) because the profile fetch of a direct load runs on the server,
 //   where page.route cannot intercept it.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -22,12 +22,7 @@ import { hydrated, noHScroll, watchErrors } from './helpers'
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64')
 const MEMBER_ID = '1465040547584212995'
 const ACCOUNT_ID = 1003
-const PLAYERS = [
-  { id: 1001, label: 'FirstPlayer' },
-  { id: 1002, label: 'LinkedMember' },
-  { id: 1003, label: 'TargetPlayer' },
-  { id: 1004, label: 'Rival Four' }
-]
+const LINKED_DISCORD_ID = '900000000000000002'
 const ACHIEVEMENTS = [
   { title: 'Champion', tournamentId: 'aaaaaaaa-0000-4000-8000-000000000003', tournamentTitle: 'Moss Cup III', date: '2026-03-01', iconUrl: null },
   { title: 'Finalist', tournamentId: 'aaaaaaaa-0000-4000-8000-000000000001', tournamentTitle: 'Pine Invitational', date: '2024-12-02', iconUrl: null }
@@ -60,9 +55,9 @@ function statsFor(accountId: number, q: URLSearchParams) {
     dealInStyles: { riichi: 6, fulo: 9, menzen: 14 },
     dealInTargetStyles: { riichi: 10, fulo: 4, dama: 5 },
     frequentOpponents: [
-      { accountId: 1002, nickname: 'LinkedMember', count: 18, rate: 45 },
-      { accountId: 1004, nickname: 'Rival Four With A Rather Long Nickname Indeed', count: 12, rate: 30 },
-      { accountId: 1001, nickname: 'FirstPlayer', count: 9, rate: 22.5 }
+      { accountId: 1002, nickname: 'LinkedMember', discordId: LINKED_DISCORD_ID, count: 18, rate: 45 },
+      { accountId: 1004, nickname: 'Rival Four With A Rather Long Nickname Indeed', discordId: '900000000000000004', count: 12, rate: 30 },
+      { accountId: 1001, nickname: 'FirstPlayer', discordId: null, count: 9, rate: 22.5 }
     ],
     majorHands: {
       biggestWin: { paipuId: 'p1', date: '2026-05-04', score: 48000, totalHan: 13, title: '役滿', yakus: [{ name: '四暗刻', han: 13, isYakuman: true, label: '役滿' }, { name: '立直', han: 1, isYakuman: false, label: '1 番' }] },
@@ -82,15 +77,13 @@ const profile = (over: Record<string, unknown> = {}) => ({
   ...over
 })
 
-/** Stubs every API the two pages call. Returns the sanma requests seen (account id + query). */
+/** Stubs every API the profile page calls. Returns the sanma requests seen (account id + query). */
 async function stub(page: Page, opts: { mahjong?: unknown } = {}) {
   const sanma: { id: number, q: URLSearchParams }[] = []
   await page.route(/^https:\/\/([^/]+\.)?discordapp\.(com|net)\//, route =>
     route.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: { 'access-control-allow-origin': '*' } }))
   await page.route('**/api/auth/me', route => json(route, { authenticated: false, user: null }))
   await page.route('**/api/members/*/profile', route => json(route, profile('mahjong' in opts ? { mahjong: opts.mahjong } : {})))
-  await page.route('**/api/mahjong/players', route => json(route, PLAYERS))
-  await page.route('**/api/mahjong/me', route => json(route, { loggedIn: false, linked: false, player: null }))
   await page.route(/\/api\/mahjong\/players\/\d+\/sanma(\?.*)?$/, (route) => {
     const u = new URL(route.request().url())
     const id = Number(u.pathname.split('/')[4])
@@ -113,12 +106,6 @@ const mahjongTab = (page: Page) => page.getByRole('tab', { name: /雀魂 · Mahj
 async function openMahjongTab(page: Page) {
   await mahjongTab(page).click()
   await expect(page.getByRole('heading', { name: SECTIONS[0] })).toBeVisible()
-}
-async function openSanma(page: Page, query = `?player=${ACCOUNT_ID}`) {
-  await page.goto('/')
-  await hydrated(page)
-  await push(page, `/games/mahjongsoul/players/sanma${query}`)
-  await expect(page.getByRole('heading', { name: SECTIONS[6] })).toBeVisible()
 }
 /** All six ECharts canvases are drawn (3 + 2 pies/radar + 1 line). */
 const chartsDrawn = (page: Page) => expect.poll(() => page.locator('canvas').count()).toBe(6)
@@ -145,7 +132,8 @@ test.describe('profile Mahjong tab: sanma stats', () => {
     await test.step('achievements card comes before the stats in the DOM', async () => {
       const panel = page.getByRole('tabpanel', { name: '雀魂 · Mahjong' })
       await expect(panel.getByRole('heading', { name: /榮譽與成就 · Achievements/ })).toBeVisible()
-      await expect(panel.getByRole('link', { name: /三麻數據 · Sanma stats/ })).toHaveAttribute('href', `/games/mahjongsoul/players/sanma?player=${ACCOUNT_ID}`)
+      await expect(panel.getByRole('link', { name: /三麻數據/ })).toHaveCount(0)
+      await expect(panel.getByRole('button', { name: /三麻數據/ })).toHaveCount(0)
       expect(await before(page, /榮譽與成就/, /基礎戰績矩陣/)).toBe(true)
       expect(await before(page, /基礎戰績矩陣/, /極限戰局記錄/)).toBe(true)
     })
@@ -197,14 +185,26 @@ test.describe('profile Mahjong tab: sanma stats', () => {
     expect(errors.filter(e => !/Failed to load resource/.test(e))).toEqual([])
   })
 
-  test('PSS-02 clicking an opponent on the profile opens that player on the sanma page', async ({ page }) => {
-    const sanma = await stub(page)
+  test('PSS-02 a linked frequent opponent is a link to their profile Mahjong tab and a click goes there; an unlinked one is plain text', async ({ page }) => {
+    await stub(page)
     await openProfile(page)
     await openMahjongTab(page)
-    await page.getByRole('button', { name: /LinkedMember.*切換至該選手數據/ }).click()
-    await expect(page).toHaveURL(/\/games\/mahjongsoul\/players\/sanma\?player=1002$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'LinkedMember' })).toBeVisible()
-    await expect.poll(() => sanma.some(s => s.id === 1002)).toBe(true)
+    await test.step('linked opponents are links with the profile Mahjong-tab href', async () => {
+      const linked = page.getByRole('link', { name: /LinkedMember.*前往該選手的個人檔案/ })
+      await expect(linked).toHaveAttribute('href', `/profiles/${LINKED_DISCORD_ID}?tab=mahjong`)
+      await expect(page.getByRole('link', { name: /Rival Four/ })).toHaveAttribute('href', '/profiles/900000000000000004?tab=mahjong')
+    })
+    await test.step('an opponent with no Discord link is text, not a link or a button', async () => {
+      await expect(page.getByText('FirstPlayer').first()).toBeVisible()
+      await expect(page.getByRole('link', { name: /FirstPlayer/ })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: /切換至該選手數據/ })).toHaveCount(0)
+    })
+    await test.step('clicking the link opens that profile on the Mahjong tab', async () => {
+      await page.getByRole('link', { name: /LinkedMember.*前往該選手的個人檔案/ }).click()
+      await expect(page).toHaveURL(new RegExp(`/profiles/${LINKED_DISCORD_ID}\\?tab=mahjong$`))
+      await expect(mahjongTab(page)).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByRole('heading', { name: SECTIONS[0] })).toBeVisible()
+    })
   })
 
   test('PSS-03 member without a Mahjong account never requests sanma stats', async ({ page }) => {
@@ -243,56 +243,6 @@ test.describe('lazy loading', () => {
   })
 })
 
-test.describe('sanma page', () => {
-  test('PSS-05 still renders header, picker, seven sections and achievements after Major Hands; an opponent click switches player', async ({ page }) => {
-    const errors = watchErrors(page)
-    const sanma = await stub(page)
-    await test.step('open the sanma page for TargetPlayer', () => openSanma(page))
-    await test.step('header, picker and filters are on the page', async () => {
-      await expect(page.getByRole('heading', { level: 1, name: 'TargetPlayer' })).toBeVisible()
-      await expect(page.getByRole('button', { name: '選手 · Player' })).toContainText('TargetPlayer')
-      await expect(page.getByRole('checkbox', { name: /排除邀請賽/ })).toBeVisible()
-      await expect(page.getByRole('button', { name: '2025全年' })).toBeVisible()
-    })
-    await test.step('all seven sections and six charts render', async () => {
-      for (const h of SECTIONS) await expect(page.getByRole('heading', { name: h })).toBeVisible()
-      await chartsDrawn(page)
-    })
-    await test.step('achievements card is the last card, after Major Hands', async () => {
-      await expect(page.getByRole('heading', { name: /榮譽與成就 · Achievements/ })).toBeVisible()
-      await expect(page.getByText('2 項榮譽')).toBeVisible()
-      expect(await before(page, /極限戰局記錄/, /榮譽與成就/)).toBe(true)
-      await expect(page.getByRole('heading', { level: 2 }).last()).toHaveText(/榮譽與成就/)
-    })
-    await test.step('the dealt-in / win toggle changes the major hand', async () => {
-      await expect(page.getByText('四暗刻')).toBeVisible()
-      await page.getByRole('button', { name: /最近最大痛銃/ }).click()
-      await expect(page.getByText('清一色')).toBeVisible()
-    })
-    await test.step('clicking an opponent switches the player and refetches for that id', async () => {
-      await page.getByRole('button', { name: /LinkedMember.*切換至該選手數據/ }).click()
-      await expect(page.getByRole('heading', { level: 1, name: 'LinkedMember' })).toBeVisible()
-      await expect(page.getByRole('button', { name: '選手 · Player' })).toContainText('LinkedMember')
-      expect(last(sanma).id).toBe(1002)
-      await expect(matches(page)).toContainText('41')
-    })
-    await test.step('filters on the sanma page still refetch', async () => {
-      await page.getByRole('checkbox', { name: /排除邀請賽/ }).check()
-      await expect(matches(page)).toContainText('29')
-      expect(last(sanma).q.get('exclude_invitational')).toBe('true')
-    })
-    expect(errors.filter(e => !/Failed to load resource/.test(e))).toEqual([])
-  })
-
-  test('PSS-06 no achievements data: the sanma page has no achievements card and ends with Major Hands', async ({ page }) => {
-    await stub(page)
-    await page.route(/\/api\/mahjong\/players\/\d+\/sanma(\?.*)?$/, route => json(route, { ...statsFor(ACCOUNT_ID, new URLSearchParams()), achievements: [] }))
-    await openSanma(page)
-    await expect(page.getByRole('heading', { name: /榮譽與成就/ })).toHaveCount(0)
-    await expect(page.getByRole('heading', { level: 2 }).last()).toHaveText('極限戰局記錄 · Major Hands')
-  })
-})
-
 // ---- layout: no sideways scroll, charts inside the viewport ----
 async function chartsInside(page: Page) {
   const bad = await page.evaluate(() => [...document.querySelectorAll('canvas')]
@@ -300,13 +250,14 @@ async function chartsInside(page: Page) {
     .filter(r => r.width < 100 || r.right > window.innerWidth + 1 || r.left < -1).length)
   expect(bad, 'canvases clipped or collapsed').toBe(0)
 }
-async function openView(page: Page, view: 'profile' | 'sanma') {
-  if (view === 'profile') { await openProfile(page); await openMahjongTab(page) } else await openSanma(page)
+async function openView(page: Page) {
+  await openProfile(page)
+  await openMahjongTab(page)
   await chartsDrawn(page)
 }
 
 test.describe('layout', () => {
-  for (const view of ['profile', 'sanma'] as const) {
+  for (const view of ['profile'] as const) {
     test(`PSS-07 ${view}: no horizontal scroll and charts inside the viewport at the project's own viewport`, async ({ page }) => {
       await stub(page)
       await openView(page, view)
@@ -350,7 +301,7 @@ test.describe('axe', () => {
   for (const scheme of ['light', 'dark'] as const) {
     test.describe(scheme, () => {
       test.use({ colorScheme: scheme })
-      for (const view of ['profile', 'sanma'] as const) {
+      for (const view of ['profile'] as const) {
         test(`PSS-09 axe: ${view} stats, ${scheme}`, async ({ page, isMobile }) => {
           test.skip(isMobile, 'axe sweeps do not depend on the viewport and run once (desktop)')
           await stub(page)
@@ -374,7 +325,7 @@ test.describe('axe', () => {
 // ---- screenshots (only with SHOTS=1; SHOTS_DIR picks the folder) ----
 test.describe('screenshots', () => {
   test.skip(!process.env.SHOTS, 'set SHOTS=1')
-  for (const view of ['profile', 'sanma'] as const) {
+  for (const view of ['profile'] as const) {
     test(`PSS-10 screenshots of the ${view} view`, async ({ page, isMobile }) => {
       test.skip(isMobile, 'explicit widths on the desktop project')
       const dir = process.env.SHOTS_DIR ?? 'test-results/profile-sanma-shots'

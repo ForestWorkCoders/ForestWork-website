@@ -11,11 +11,11 @@ import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createServer } from 'node:net'
 import { createRequire } from 'node:module'
+import { findViolations } from './e2e-guard.mjs'
 
 const require = createRequire(import.meta.url)
 const API_URL = 'http://127.0.0.1:54421' // fixed in supabase/config.toml
 const KONG = 'supabase_kong_forestwork' // container name = supabase_kong_<project_id>
-const PROD_REF = 'efsheupssjxlmrfgmxwp'
 const started = Date.now()
 const secs = t => `${((Date.now() - t) / 1000).toFixed(1)}s`
 const log = m => console.log(`[e2e:local] ${m}`)
@@ -33,10 +33,8 @@ const run = (cmd, args, env, label) => {
 }
 
 // 0. Guard: nothing in the environment may point at production. Values are never printed.
-for (const [k, v] of Object.entries(process.env)) {
-  if (!v) continue
-  if (v.includes(PROD_REF) || /supabase\.co/i.test(v)) die(`refusing to run: ${k} points at a hosted Supabase project`)
-}
+const violations = findViolations(process.env)
+if (violations.length) die(`refusing to run: ${violations.join('; ')}`)
 
 // 1. The stack and its keys. kong.yml is the only place that holds them while Auth is off (`supabase status` prints none).
 const running = () => docker('inspect', '-f', '{{.State.Running}}', KONG).stdout?.trim() === 'true'
