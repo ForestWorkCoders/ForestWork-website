@@ -28,9 +28,9 @@ test('sanmaRedirect: a linked player goes to their profile, Mahjong tab (301)', 
   assert.deepEqual(await sanmaRedirect('10001', found), { to: `/profiles/${BIG}?tab=mahjong`, status: 301 })
 })
 
-test('sanmaRedirect: unknown, missing, non-numeric and out-of-range ids go to the Mahjong home (301)', async () => {
+test('sanmaRedirect: unknown, missing, non-numeric and out-of-range ids go to the Mahjong home (302)', async () => {
   for (const raw of ['999', '', 'abc', '1e3', '-1', '2147483648', '99999999999']) {
-    assert.deepEqual(await sanmaRedirect(raw, async () => new Map()), { to: '/games/mahjongsoul', status: 301 }, raw)
+    assert.deepEqual(await sanmaRedirect(raw, async () => new Map()), { to: '/games/mahjongsoul', status: 302 }, raw)
   }
 })
 

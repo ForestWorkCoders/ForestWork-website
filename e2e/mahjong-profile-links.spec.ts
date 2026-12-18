@@ -1,12 +1,12 @@
 // Mahjong players link to their profile; the sanma stats page is retired (WL35, #447). Date: 2026-12-16.
 // Dev URL: BASE_URL from `pnpm e2e:local` (local production build + local Supabase stack with the invented seed; never prod).
 // Scenarios: (a) /games/mahjongsoul/players/sanma?player=<account_id> answers 301 to the linked member's profile Mahjong tab,
-//   and 301 to /games/mahjongsoul for a missing, unknown, non-numeric, empty or over-32-bit id; the redirect works in a browser.
+//   and 302 to /games/mahjongsoul for a missing, unknown, non-numeric, empty or over-32-bit id; the redirect works in a browser.
 //   (b) /profiles/<id>?tab=mahjong opens the Mahjong tab (stats sections present, no 三麻數據 button); ?tab=bogus, no tab and a
 //   member without a Mahjong account open the Overview. (c) on a tournament page the names of linked players (standings,
 //   match cards, Player Stats) are links to /profiles/<id>?tab=mahjong, unlinked players are plain text, a click lands on the
 //   profile Mahjong tab; the stats API returns discordId as a string (linked) or null. (d) the header has no 玩家數據 item.
-// Preconditions: supabase/seed/10_members.sql + 20_mahjong_tournaments.sql: account 10001 (EmberFox) is linked to member
+// Preconditions: supabase/seed/35_mahjong_relay.sql (2026 10月 is a relay tournament with teams; 2026 9月 has three matches); supabase/seed/10_members.sql + 20_mahjong_tournaments.sql: account 10001 (EmberFox) is linked to member
 //   900000000000000001 and 10002 (MossKnight) to ...002; 10003-10005 (PineScout, FernWalker, OakWarden) have no Discord link;
 //   member ...003 has no Mahjong account. Read-only: GETs and navigation only.
 import type { Page } from '@playwright/test'
@@ -41,6 +41,20 @@ test.describe('retired sanma page redirects', () => {
     expect(locationOf(second)).toBe(mahjongHref(MOSS))
   })
 
+  test('MPL-15 only a linked account is a 301 (permanent); every other answer is a 302 that browsers do not cache as permanent', async ({ request }) => {
+    const answers = new Map<string, number>()
+    for (const q of ['10001', '10002', '10003', '10004', '10005', '999999999', 'abc', '', '99999999999']) {
+      const res = await get(request, `${SANMA}?player=${q}`, { maxRedirects: 0 })
+      answers.set(q, res.status())
+      expect(res.headers()['cache-control'] ?? '', `?player=${q} must not be cached as permanent`).not.toMatch(/immutable|max-age=([1-9]\d{5,})/)
+    }
+    expect(Object.fromEntries(answers)).toEqual({
+      '10001': 301, '10002': 301, '10003': 302, '10004': 302, '10005': 302,
+      '999999999': 302, abc: 302, '': 302, '99999999999': 302
+    })
+    expect((await get(request, SANMA, { maxRedirects: 0 })).status(), 'no ?player=').toBe(302)
+  })
+
   for (const [label, query] of [
     ['no ?player=', ''],
     ['an unknown account id', '?player=999999999'],
@@ -49,9 +63,9 @@ test.describe('retired sanma page redirects', () => {
     ['a number beyond 32 bits', '?player=99999999999'],
     ['an account without a Discord link', '?player=10003']
   ] as const) {
-    test(`MPL-02 ${label} is a 301 to the Mahjong home page`, async ({ request }) => {
+    test(`MPL-02 ${label} is a 302 to the Mahjong home page`, async ({ request }) => {
       const res = await get(request, `${SANMA}${query}`, { maxRedirects: 0 })
-      expect(res.status()).toBe(301)
+      expect(res.status()).toBe(302)
       expect(locationOf(res)).toBe(HOME)
     })
   }

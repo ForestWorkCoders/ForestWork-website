@@ -120,7 +120,7 @@ Without `BASE_URL` it tests <http://localhost:3000>, so start `pnpm dev` first. 
 
 ### Smoke set and the cost of a run
 
-A full run (about 400 tests, desktop and phone) costs roughly **20,000 Vercel CDN requests**, a big slice of the Hobby plan's monthly allowance (at 100% Vercel can pause the project). So only the release PR runs everything. Tests tagged `@smoke` (a dozen, in the existing specs: `test('ID title', { tag: '@smoke' }, ...)`) are the cheap "is the site up and reading the database" check: home loads without errors, the Mahjong list, a tournament and the sanma stats page, a profile page, the CTF terminal and its leaderboard and challenge API, the Skill Test hub, the Gartic Phone list, and the Discord Activity launch (exactly one document load). Add the tag to a test only if it needs one or two page loads.
+A full run (about 400 tests, desktop and phone) costs roughly **20,000 Vercel CDN requests**, a big slice of the Hobby plan's monthly allowance (at 100% Vercel can pause the project). So only the release PR runs everything. Tests tagged `@smoke` (a dozen, in the existing specs: `test('ID title', { tag: '@smoke' }, ...)`) are the cheap "is the site up and reading the database" check: home loads without errors, the Mahjong list, a tournament, a profile page, the CTF terminal and its leaderboard and challenge API, the Skill Test hub, the Gartic Phone list, and the Discord Activity launch (exactly one document load). Add the tag to a test only if it needs one or two page loads.
 
 | Trigger | What runs | Command |
 | --- | --- | --- |

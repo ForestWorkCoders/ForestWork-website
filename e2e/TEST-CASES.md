@@ -80,7 +80,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | SAN-02 | Month inputs and filter checkboxes have labels; range buttons present (player picker is gone) | getByLabel | v5.12 fix-stats-keyboard-labels, #309, WL35 | automated (mahjong.spec.ts) |
 | SAN-03 | Opponents are links to their profile; keyboard Enter opens it on the Mahjong tab | focus and Enter | #309, WL35 | automated (mahjong.spec.ts) |
 | SAN-04 | Phone 375: no sideways scroll on the profile Mahjong tab | overflow check | v5.8 WL1-B10, #309 | automated (mahjong.spec.ts) |
-| SAN-05 | Players API lists players; player endpoint returns placements and radar | GET JSON shape | v5.7 sanma-player-stats | automated (mahjong.spec.ts) |
+| SAN-05 | Player endpoint returns placements and radar | GET JSON shape | v5.7 sanma-player-stats | automated (mahjong.spec.ts) |
 | SAN-06 | Ladder values for 2024 and 2026 (1022分, 1181分, 未定級) | open a player with those ranges | v5.7 mahjong-mr-ladder | manual (live data values, not stable) |
 | SAN-07 | Player Poal shows 1 項榮譽 achievements card | open that player | v5.11 WL5-sanma-achievements | manual (behaviour changed; old assertion dropped) |
 | SAN-08 | Chart text at least 12px; radar labels fit at 375 | canvas text | WL1-F1 | manual (canvas text is not in the DOM) |
@@ -91,7 +91,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | ID | Behaviour | How to check | Source | Status |
 |---|---|---|---|---|
 | MPL-01 | `/games/mahjongsoul/players/sanma?player=<account id>` is a 301 to the member's profile Mahjong tab | GET, no redirect | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
-| MPL-02 | Missing, unknown, non-numeric, empty, over-32-bit or unlinked `?player=` is a 301 to the Mahjong home page | GET, no redirect | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-02 | Missing, unknown, non-numeric, empty, over-32-bit or unlinked `?player=` is a 302 to the Mahjong home page | GET, no redirect | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-03 | An old link in a browser lands on the profile with the Mahjong tab selected | goto, aria-selected | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-04 | An old link without a player lands on the Mahjong home page | goto | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-05 | Header Mahjong dropdown has no 玩家數據 item; nothing links to `players/sanma` | hover, link count | WL35 #447 | automated (mahjong-profile-links.spec.ts, desktop) |
@@ -104,6 +104,17 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | MPL-12 | Clicking a linked name lands on that profile's Mahjong tab | click, URL, aria-selected | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-13 | Stats and playstyle APIs return `discordId` as a string or null | GET JSON | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-14 | Player sanma API opponents carry `discordId` string or null | GET JSON | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
+| MPL-15 | Only a linked account is a 301; unknown, unlinked, non-numeric, empty, and over-32-bit accounts are 302 (no long cache) | GET, no redirect, table of ids | WL35 leftovers | automated (mahjong-profile-links.spec.ts) |
+| PTU-01 | Clicking the Mahjong tab sets `?tab=mahjong` with no new history entry; Overview removes it; Back leaves the profile | URL, history.length, goBack | WL35 leftovers | automated (profile-mahjong-tab-url.spec.ts) |
+| PTU-02 | Other query params survive tab changes | URL params | WL35 leftovers | automated (profile-mahjong-tab-url.spec.ts) |
+| PTU-03 | Direct load of `?tab=mahjong` selects the Mahjong tab | aria-selected | WL35 leftovers | automated (profile-mahjong-tab-url.spec.ts) |
+| PTU-04 | In-app back/forward between the two URLs selects the matching tab | goBack, goForward, aria-selected | WL35 leftovers | automated (profile-mahjong-tab-url.spec.ts) |
+| PTU-05 | Full-page back/forward restores the tab of that URL | goBack, goForward | WL35 leftovers | automated (profile-mahjong-tab-url.spec.ts) |
+| PTU-06 | `?tab=mahjong` on a member without Mahjong stays on Overview | tab count | WL35 leftovers | automated (profile-mahjong-tab-url.spec.ts) |
+| PTU-07 | Owner: load and reload on `?tab=keys` open My keys (selected, keys panel visible) once `/api/auth/me` answers | aria-selected, keys text, URL | WL35 leftovers | automated (profile-mahjong-tab-url.spec.ts) |
+| PTU-08 | Another signed-in user: `?tab=keys` stays on Overview, no keys tab or keys | aria-selected, tab count | WL35 leftovers | automated (profile-mahjong-tab-url.spec.ts) |
+| MFR-01 | Teams view: Tab to a linked name: solid inward outline, inside every clipping ancestor, nothing moves | computed style, geometry | WL35 leftovers | automated (mahjong-focus-ring.spec.ts) |
+| MFR-02 | Match card: same ring checks | computed style, geometry | WL35 leftovers | automated (mahjong-focus-ring.spec.ts) |
 | LAY-01 | Edit button appearing after auth moves nothing below it | rect before/after, 1px | #426, WL35 | automated (profile-layout-polish.spec.ts) |
 | LAY-02 | Bond-bubble tail centred on the avatar at 375 and 1280 | rect centres, 1px | #426, WL35 | automated (profile-layout-polish.spec.ts) |
 | LAY-03 | 128-character bubble stays inside the banner at 640, 672, 700 | rect top | #426, WL35 | automated (profile-layout-polish.spec.ts); FAILS at 640 (8.7px, app bug reported) |
@@ -278,7 +289,7 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | DC-06 | A PB2 tournament card names the tournament | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-07 | A PB2 match card names the tournament, both teams and the score | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-08 | Mahjong index has its own card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
-| DC-09 | Retired sanma page is a 301 to the Mahjong index, which keeps its own card | GET html, maxRedirects 0 | WL24, #375, WL35 #447 | automated (discord-embeds.spec.ts) |
+| DC-09 | Retired sanma page is a 302 to the Mahjong index, which keeps its own card | GET html, maxRedirects 0 | WL24, #375, WL35 #447 | automated (discord-embeds.spec.ts) |
 | DC-10 | Unknown ids (album, Mahjong tournament, PB2 tournament, PB2 match) keep the default card | GET html of a zero id | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-11 | Rules and how-to pages keep the default card | GET html | WL24, #375 | automated (discord-embeds.spec.ts) |
 | DC-12 | Pasting a link into Discord shows the card (Discord caches previews: add a `?v=` query) | paste in a test channel | WL24, #375 | manual (Discord renders the card; the crawler is not ours to call) |
@@ -322,7 +333,7 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | AUTH-06 | POST /api/giveaway/pull with no login is 401 | POST empty body | W29, #181 | automated (seo-api.spec.ts) |
 | AUTH-07 | POST /api/ctf/submit with no login is 401 | POST empty body | W26, #178 | automated (seo-api.spec.ts) |
 | AUTH-08 | POST /api/activities/submit with an empty body is rejected (4xx) | POST empty body | W32, #184 | automated (seo-api.spec.ts) |
-| AUTH-09 | /api/mahjong/me and /api/auth/me report logged out for no, forged and unsigned cookies | GET with cookies | W28, #180 | automated (seo-api.spec.ts) |
+| AUTH-09 | /api/auth/me reports logged out for no, forged and unsigned cookies | GET with cookies | W28, #180 | automated (seo-api.spec.ts) |
 | AUTH-10 | Malformed session cookies never give a 500 on pages or API | GET with cookies | W39, #191 | automated (seo-api.spec.ts) |
 | AUTH-11 | Cron endpoint without the secret is 401 | GET | W38, #190 | automated (seo-api.spec.ts) |
 | AUTH-12 | Skill-test leaderboard: valid module returns rows, invalid module is 400 | GET | v5.7 skill-test-scoreboard | automated (seo-api.spec.ts) |

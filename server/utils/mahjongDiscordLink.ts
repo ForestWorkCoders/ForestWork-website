@@ -25,16 +25,16 @@ export const MAHJONG_HOME = '/games/mahjongsoul'
 
 /**
  * Where the retired sanma page's `?player=<account id>` goes: the member's profile (Mahjong tab) when the id names a
- * linked player; the Mahjong home page otherwise (301). If the lookup itself fails the answer is the home page with a
- * 302, so a browser does not remember the failure.
+ * linked player (301, permanent); the Mahjong home page otherwise (302: the id may be linked later, so a browser must
+ * not remember the answer). A failed lookup is the same 302.
  */
 export async function sanmaRedirect(raw: string, lookup: (accountId: number) => Promise<Map<number, string>>): Promise<{ to: string, status: 301 | 302 }> {
   // Account ids are plain integers in a 32-bit column
   const accountId = /^\d{1,10}$/.test(raw) ? Number(raw) : null
-  if (accountId === null || accountId > 2147483647) return { to: MAHJONG_HOME, status: 301 }
+  if (accountId === null || accountId > 2147483647) return { to: MAHJONG_HOME, status: 302 }
   try {
     const discordId = (await lookup(accountId)).get(accountId)
-    return { to: discordId ? `/profiles/${encodeURIComponent(discordId)}?tab=mahjong` : MAHJONG_HOME, status: 301 }
+    return discordId ? { to: `/profiles/${encodeURIComponent(discordId)}?tab=mahjong`, status: 301 } : { to: MAHJONG_HOME, status: 302 }
   } catch {
     return { to: MAHJONG_HOME, status: 302 }
   }

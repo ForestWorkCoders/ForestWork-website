@@ -7,7 +7,7 @@
 //   (click goes there), one without is plain text; (d) axe (wcag2a/2aa/21a/21aa, serious+critical fail, ALL violations written to
 //   e2e/a11y-violations.json) in light and dark on the profile Mahjong tab; (e) no horizontal overflow and charts inside the
 //   viewport at 1280 and 375. Screenshots only with SHOTS=1 (dir from SHOTS_DIR).
-// Preconditions: none. /api/auth/me, /api/members/*/profile, /api/mahjong/players, /api/mahjong/me and
+// Preconditions: none. /api/auth/me, /api/members/*/profile and
 //   /api/mahjong/players/<id>/sanma are stubbed with page.route (the sanma stub answers differently per query so the filters
 //   are verifiably wired). No database, Discord or Steam is touched.
 // Navigation is CLIENT-SIDE (load "/", then router.push) because the profile fetch of a direct load runs on the server,
@@ -23,12 +23,6 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const MEMBER_ID = '1465040547584212995'
 const ACCOUNT_ID = 1003
 const LINKED_DISCORD_ID = '900000000000000002'
-const PLAYERS = [
-  { id: 1001, label: 'FirstPlayer' },
-  { id: 1002, label: 'LinkedMember' },
-  { id: 1003, label: 'TargetPlayer' },
-  { id: 1004, label: 'Rival Four' }
-]
 const ACHIEVEMENTS = [
   { title: 'Champion', tournamentId: 'aaaaaaaa-0000-4000-8000-000000000003', tournamentTitle: 'Moss Cup III', date: '2026-03-01', iconUrl: null },
   { title: 'Finalist', tournamentId: 'aaaaaaaa-0000-4000-8000-000000000001', tournamentTitle: 'Pine Invitational', date: '2024-12-02', iconUrl: null }
@@ -90,8 +84,6 @@ async function stub(page: Page, opts: { mahjong?: unknown } = {}) {
     route.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: { 'access-control-allow-origin': '*' } }))
   await page.route('**/api/auth/me', route => json(route, { authenticated: false, user: null }))
   await page.route('**/api/members/*/profile', route => json(route, profile('mahjong' in opts ? { mahjong: opts.mahjong } : {})))
-  await page.route('**/api/mahjong/players', route => json(route, PLAYERS))
-  await page.route('**/api/mahjong/me', route => json(route, { loggedIn: false, linked: false, player: null }))
   await page.route(/\/api\/mahjong\/players\/\d+\/sanma(\?.*)?$/, (route) => {
     const u = new URL(route.request().url())
     const id = Number(u.pathname.split('/')[4])
