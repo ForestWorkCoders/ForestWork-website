@@ -73,11 +73,16 @@ export async function html(request: APIRequestContext, path: string) {
   return res.text()
 }
 
-/** First tournament (newest) listed on a game page, read from the SSR HTML so no IDs are hard-coded. */
+/** Tournament paths listed on a game page (newest first, unique), read from the SSR HTML so no IDs are hard-coded. */
+export async function tournamentPaths(request: APIRequestContext, game: 'mahjongsoul' | 'plazmaburst') {
+  const all = (await html(request, `/games/${game}`)).match(new RegExp(`/games/${game}/tournaments/[0-9a-f-]{36}`, 'g')) ?? []
+  expect(all.length, `no tournament link on /games/${game}`).toBeGreaterThan(0)
+  return [...new Set(all)]
+}
+
+/** First tournament (newest) listed on a game page. */
 export async function firstTournament(request: APIRequestContext, game: 'mahjongsoul' | 'plazmaburst') {
-  const m = (await html(request, `/games/${game}`)).match(new RegExp(`/games/${game}/tournaments/[0-9a-f-]{36}`))
-  expect(m, `no tournament link on /games/${game}`).toBeTruthy()
-  return m![0]
+  return (await tournamentPaths(request, game))[0]!
 }
 
 /** Match links on the page that point at a match with recorded games (the match page hides the player tables when it has none). */

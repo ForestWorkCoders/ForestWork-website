@@ -1,17 +1,31 @@
 // Mahjong Soul: list page, tournament page tabs, sanma stats on the profile Mahjong tab (the standalone page was retired in WL35, #447). Read-only; tournaments are discovered, never hard-coded.
 import type { APIRequestContext, Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { firstTournament, get, html, hydrated, noHScroll, watchErrors } from './helpers'
+import { firstTournament, get, tournamentPaths, html, hydrated, noHScroll, watchErrors } from './helpers'
 
 const LIST = '/games/mahjongsoul'
 // Seed-only (member linked to Mahjong account 10001, supabase/seed/20_mahjong_tournaments.sql): local stack only, never smoke / production.
 const PROFILE = '/profiles/900000000000000001?tab=mahjong'
-// A real linked profile, read from the first tournament's result tab so it exists on any environment.
+// Smoke runs on production, where the newest tournament may be upcoming or have no linked players or stats: walk the newest few until one has data.
+const SCAN = 5
+// A real linked profile, read from the first tournament result tab that has one, so it exists on any environment.
 async function linkedProfile(request: APIRequestContext) {
-  const body = await html(request, `${await firstTournament(request, 'mahjongsoul')}?tab=result`)
-  const m = body.match(/\/profiles\/[^"?]+\?tab=mahjong/)
-  expect(m, 'no linked profile (?tab=mahjong) on the first tournament result tab').toBeTruthy()
-  return m![0]
+  const tried = (await tournamentPaths(request, 'mahjongsoul')).slice(0, SCAN)
+  for (const t of tried) {
+    const m = (await html(request, `${t}?tab=result`)).match(/\/profiles\/[^"?]+\?tab=mahjong/)
+    if (m) return m[0]
+  }
+  throw new Error(`no linked profile (?tab=mahjong) on the result tab of the newest ${tried.length} tournaments`)
+}
+// A real player id, read from the first tournament stats response that has one.
+async function statsPlayerId(request: APIRequestContext) {
+  const tried = (await tournamentPaths(request, 'mahjongsoul')).slice(0, SCAN)
+  for (const t of tried) {
+    const res = await get(request, `/api/mahjong/tournaments/${t.split('/').pop()}/stats`)
+    const rows = res.ok() ? await res.json() : []
+    if (Array.isArray(rows) && rows[0]?.player_id) return rows[0].player_id as string | number
+  }
+  throw new Error(`no player in the stats of the newest ${tried.length} tournaments`)
 }
 const tabsOf = (page: Page) => page.getByRole('tab')
 const details = (page: Page) => page.locator('main a[href*="/tournaments/"]')
@@ -205,10 +219,7 @@ test.describe('sanma stats on the profile Mahjong tab', () => {
   })
 
   test('SAN-05 the player endpoint returns placements and radar', { tag: '@smoke' }, async ({ request }) => {
-    const tid = (await firstTournament(request, 'mahjongsoul')).split('/').pop()
-    const stats = await (await get(request, `/api/mahjong/tournaments/${tid}/stats`)).json()
-    expect(stats[0]?.player_id, 'no player in the first tournament stats').toBeTruthy()
-    const res = await get(request, `/api/mahjong/players/${stats[0].player_id}/sanma`)
+    const res = await get(request, `/api/mahjong/players/${await statsPlayerId(request)}/sanma`)
     expect(res.status()).toBe(200)
     expect(await res.json()).toEqual(expect.objectContaining({ basicStats: expect.any(Object), placements: expect.any(Object), radarStats: expect.any(Object) }))
   })
