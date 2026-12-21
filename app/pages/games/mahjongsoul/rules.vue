@@ -1,6 +1,6 @@
 <script setup>
-// 定義 PDF 檔案的路徑 (對應到 public/docs/MahjongRule2025.pdf)
-const pdfUrl = '/docs/MahjongRule2025.pdf'
+// 定義 PDF 檔案的路徑 (對應到 public/docs/MahjongRule2026.pdf)
+const pdfUrl = '/docs/MahjongRule2026.pdf'
 
 const breadcrumbLinks = [
     { label: '首頁 · Home', icon: 'i-lucide-home', to: '/' },
