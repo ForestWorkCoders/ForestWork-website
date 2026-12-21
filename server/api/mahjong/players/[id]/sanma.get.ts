@@ -5,7 +5,7 @@ import type { Database } from '~/types/database.types'
 import { seatRanks } from '~~/server/utils/mahjongTieBreak'
 import { fetchAchievements, type Achievement } from '~~/server/utils/mahjongAchievements'
 import { fetchDiscordIdsOrEmpty } from '~~/server/utils/mahjongPlayer'
-import { formatTaipeiDateTime } from '~~/server/utils/mahjongTime'
+import { formatTaipeiDate, formatTaipeiDateTime } from '~~/server/utils/mahjongTime'
 
 function chunkArray<T>(array: T[], size: number): T[][] {
   const result: T[][] = []
@@ -445,7 +445,7 @@ export default defineEventHandler(async (event) => {
   // ==========================================
   // 7. MR 天梯等級提取 (自適應當前與歷史歸檔)
   // ==========================================
-  let targetYear = new Date().getFullYear();
+  let targetYear = Number(formatTaipeiDate(new Date().toISOString()).slice(0, 4));
   let mrLabel = '2026 賽季'
 
   // 1. 如果使用者選中了單一年份 (如 2024 或 2025)
