@@ -1,0 +1,28 @@
+{
+  "_note": "INVENTED sample for the PB2 importer. Made-up teams and players; no real names, ids or handles.",
+  "season": 9,
+  "toornament": { "listed_dates": "2031-03-01 to 2031-05-30" },
+  "teams_columns": ["name", "display_name", "short_sign", "leader", "hex", "logo", "players"],
+  "teams": [
+    ["Moss Owls / Fern Owls", "Fern Owls", "FRN", "Coach Pebble", "#2e8b57", "media/sample/fern", ["Sample Alder", "Sample Birch", "sample cedar"]],
+    ["Tin Foxes", "Tin Foxes", "TIN", "Sample Dune", "#c0c0c0", null, ["Sample Dune", "Sample Ember", "Sample Alder"]],
+    ["Ash Crows", "Ash Crows", "ASH", "Sample Flint", "0000ff", "media/sample/ash", ["Sample Flint", "Sample Grove", "Sample Heath"]],
+    ["Lake Moles", "Lake Moles", "LKM", null, "#ff69b4", null, ["Sample Iris", "Sample Birch ", "Sample Jade"]]
+  ],
+  "matches_columns": ["no", "stage", "round", "bracket_slot", "team_1", "team_2", "series_1", "series_2", "scheduled_utc", "forfeit", "notes", "games[map_id, score_1, score_2]"],
+  "matches": [
+    ["#1.1.1.1", "league", "Week 1", null, "Moss Owls / Fern Owls", "Tin Foxes", "2", "1", "2031-03-01T18:00:00Z", 0, null, [["sample-map-one", 8, 15, 1], ["sample-map-two", 7, 15], ["sample-map-one", 15, 14]]],
+    ["#1.1.1.2", "league", "Week 1", null, "Ash Crows", "Lake Moles", "2", "0", null, 0, null, [["sample-map-two", 15, 2], [null, 15, 3]]],
+    ["#1.1.2.1", "league", "Week 2", null, "Ash Crows", "Tin Foxes", "1", "2", null, 0, null, [["sample-map-one", 15, 12], ["sample-map-two", 15, 15], ["sample-map-one", 4, 15]]],
+    ["#1.1.2.2", "league", "Week 2", null, "Lake Moles", "Moss Owls / Fern Owls", "W", "F", null, 1, null, []],
+    ["#1.1.3.1", "league", "Week 3", null, "Moss Owls / Fern Owls", "Ash Crows", "1", "1", "2031-03-15T18:00:00Z", 0, null, [["sample-map-one", 15, 10], ["sample-map-one", 9, 15]]],
+    ["#2.1.1.1", "playoffs", "Semi-final", "Semi 1", "Moss Owls / Fern Owls", "Ash Crows", "3", "1", "2031-05-10T18:00:00Z", 0, null, [["sample-map-one", 15, 3], ["sample-map-two", 15, 14], ["sample-map-one", 6, 15], ["sample-map-two", 15, 9]]],
+    ["#2.1.1.2", "playoffs", "Semi-final", "Semi 2", "Tin Foxes", "Lake Moles", "3", "0", "2031-05-11T18:00:00Z", 0, null, []],
+    ["#2.1.2.1", "playoffs", "Grand final", "Final", "Moss Owls / Fern Owls", "Tin Foxes", "1", "3", "2031-05-30T18:00:00Z", 0, null, []],
+    ["#2.1.2.2", "playoffs", "Grand final", "3rd place", "Ash Crows", "Lake Moles", "3", "2", "2031-05-30T16:00:00Z", 0, null, []]
+  ],
+  "walkovers": {
+    "columns": ["round", "team_1", "team_2", "winner"],
+    "rows": [["Week 3", "Tin Foxes", "Lake Moles", "Tin Foxes"]]
+  }
+}

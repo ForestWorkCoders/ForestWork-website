@@ -1,24 +1,32 @@
-# The clock for the Vercel cron endpoints. Hobby crons run at most once a day, so this
-# workflow calls the endpoints on a schedule instead. It holds no logic and no database or bot
-# secrets: those stay on Vercel; this job only sends the shared bearer secret.
+# Manual runs of the sync endpoints. The hourly schedule NO LONGER lives here: GitHub fired scheduled
+# workflows only 2-4 times a day. It lives in the database (pg_cron + pg_net), defined in
+# supabase/migrations/20261214100000_cron_sync_schedule.sql (jobs fw-sync-curse, fw-sync-members,
+# fw-sync-members-left, fw-sync-xp). Run a sync by hand from the Actions tab (Run workflow) when needed.
 #
-# Once a day (the 03:xx UTC member-sync run) or on a manual run with "left_members", the member
-# sync also gets ?left=1 and refreshes members who left the server.
+# Pause one scheduled job (SQL editor):
+#   select cron.alter_job(job_id := (select jobid from cron.job where jobname = 'fw-sync-xp'), active := false);
+#   (active := true resumes it; select cron.unschedule('fw-sync-xp') removes it)
+# Recent runs:
+#   select * from cron.job_run_details order by start_time desc limit 20;     -- did the job fire
+#   select * from net._http_response order by created desc limit 20;          -- HTTP status of each call
+# The pg_cron jobs read the bearer from Supabase Vault (name: cron_secret), set by hand:
+#   select vault.create_secret('<the CRON_SECRET value>', 'cron_secret');
+#
+# This workflow holds no logic and no database or bot secrets: those stay on Vercel; it only sends the shared
+# bearer secret. With "left_members" (manual run) the member sync also gets ?left=1 and refreshes members who
+# left the server (the scheduled run does this daily at 03:47 UTC).
 #
 # Setup: a GitHub environment named "production" with secrets CRON_SECRET and CRON_BASE_URL
 # (the site origin, no trailing slash), restricted to the main branch.
 name: Cron
 
 on:
-  schedule:
-    - cron: '17 * * * *' # curse sync, hourly
-    - cron: '47 * * * *' # member sync, hourly
   workflow_dispatch:
     inputs:
       job:
         description: Which sync to run
         type: choice
-        options: [sync-members, sync-curse, both]
+        options: [sync-members, sync-curse, sync-xp, both]
         default: sync-members
       left_members:
         description: Also refresh members who left
@@ -31,7 +39,7 @@ permissions:
 jobs:
   sync-curse:
     name: sync-curse
-    if: github.event.schedule == '17 * * * *' || contains(fromJSON('["sync-curse","both"]'), inputs.job)
+    if: contains(fromJSON('["sync-curse","both"]'), inputs.job)
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 7
@@ -48,7 +56,7 @@ jobs:
 
   sync-members:
     name: sync-members
-    if: github.event.schedule == '47 * * * *' || contains(fromJSON('["sync-members","both"]'), inputs.job)
+    if: contains(fromJSON('["sync-members","both"]'), inputs.job)
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 7
@@ -57,14 +65,30 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           CRON_BASE_URL: ${{ secrets.CRON_BASE_URL }}
-          EVENT_NAME: ${{ github.event_name }}
           LEFT_MEMBERS: ${{ inputs.left_members }}
         run: |
           query=""
-          if { [ "${EVENT_NAME}" = "schedule" ] && [ "$(date -u +%H)" = "03" ]; } || [ "${LEFT_MEMBERS}" = "true" ]; then
+          if [ "${LEFT_MEMBERS}" = "true" ]; then
             query="?left=1"
           fi
           curl --silent --show-error --fail-with-body --max-time 320 \
             --header "Authorization: Bearer ${CRON_SECRET}" \
             "${CRON_BASE_URL}/api/cron/sync-members${query}"
+          echo
+
+  sync-xp:
+    name: sync-xp
+    if: inputs.job == 'sync-xp'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 7
+    steps:
+      - name: Call /api/cron/sync-xp
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          CRON_BASE_URL: ${{ secrets.CRON_BASE_URL }}
+        run: |
+          curl --silent --show-error --fail-with-body --max-time 320 \
+            --header "Authorization: Bearer ${CRON_SECRET}" \
+            "${CRON_BASE_URL}/api/cron/sync-xp"
           echo

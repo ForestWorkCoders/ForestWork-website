@@ -62,7 +62,7 @@ function processGroup(phaseMatches: any[], isMain: boolean, { ruleData, playerDi
 
             const playerName = playerDict.get(p.id)?.name || `Unknown_${p.id}`
 
-            matchPlayersDetails.push({ seat: p.seat, name: playerName, score: p.score, pts: pts })
+            matchPlayersDetails.push({ seat: p.seat, name: playerName, discordId: playerDict.get(p.id)?.discordId, score: p.score, pts: pts })
 
             if (p.id !== 1) {
                 if (!statsMap.has(p.id)) {
@@ -70,6 +70,7 @@ function processGroup(phaseMatches: any[], isMain: boolean, { ruleData, playerDi
                         account_id: p.id,
                         name: playerName,
                         avatar: playerDict.get(p.id)?.avatar,
+                        discordId: playerDict.get(p.id)?.discordId,
                         total: 0, played: 0, games: {}, tieGames: []
                     })
                 }

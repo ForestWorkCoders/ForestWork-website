@@ -1335,6 +1335,7 @@ export type Database = {
         Row: {
           avatar: string | null
           banner: string | null
+          banner_checked_at: string | null
           created_at: string
           discord_id: number
           global_name: string | null
@@ -1349,6 +1350,7 @@ export type Database = {
         Insert: {
           avatar?: string | null
           banner?: string | null
+          banner_checked_at?: string | null
           created_at?: never
           discord_id: number
           global_name?: string | null
@@ -1362,6 +1364,7 @@ export type Database = {
         Update: {
           avatar?: string | null
           banner?: string | null
+          banner_checked_at?: string | null
           created_at?: never
           discord_id?: number
           global_name?: string | null
@@ -1425,7 +1428,7 @@ export type Database = {
           historical_boost_months: number
           intro: string | null
           is_currently_boosting: boolean
-          metadata: NonNullable<Json>
+          metadata: Json
           premium_since: string | null
           reputation: number
           server_coins: number
@@ -1442,7 +1445,7 @@ export type Database = {
           historical_boost_months?: number
           intro?: string | null
           is_currently_boosting?: boolean
-          metadata?: NonNullable<Json>
+          metadata?: Json
           premium_since?: string | null
           reputation?: number
           server_coins?: number
@@ -1458,7 +1461,7 @@ export type Database = {
           historical_boost_months?: number
           intro?: string | null
           is_currently_boosting?: boolean
-          metadata?: NonNullable<Json>
+          metadata?: Json
           premium_since?: string | null
           reputation?: number
           server_coins?: number
@@ -1487,7 +1490,6 @@ export type Database = {
           source: string
           source_ref: string
         }
-        ComputedFields: never
         Insert: {
           amount: number
           awarded_at: string
@@ -1527,11 +1529,9 @@ export type Database = {
         Args: { p_avatar: string; p_discord_id: number }
         Returns: string
       }
-      recompute_member_xp: {
-        Args: { p_discord_id: number }
-        Returns: undefined
-      }
-      sync_xp_awards: { Args: Record<PropertyKey, never>; Returns: Json }
+      member_xp_awards_after_change: { Args: never; Returns: undefined }
+      recompute_member_xp: { Args: { p_discord_id: number }; Returns: undefined }
+      sync_xp_awards: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never

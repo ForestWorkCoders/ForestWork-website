@@ -3,6 +3,8 @@ import { serverSupabaseClient } from '#supabase/server'
 import { getQuery, getRouterParam, createError } from 'h3'
 import type { Database } from '~/types/database.types'
 import { seatRanks } from '~~/server/utils/mahjongTieBreak'
+import { fetchAchievements, type Achievement } from '~~/server/utils/mahjongAchievements'
+import { fetchDiscordIdsOrEmpty } from '~~/server/utils/mahjongPlayer'
 
 function chunkArray<T>(array: T[], size: number): T[][] {
   const result: T[][] = []
@@ -136,7 +138,7 @@ export default defineEventHandler(async (event) => {
   // ==========================================
   // 1.1 批次查詢賽事字典與役種繁體中文維度表 (Promise.all 併發)
   // ==========================================
-  const [tourneyRes, yakuDictRes, achievementsRes] = await Promise.all([
+  const [tourneyRes, yakuDictRes, achievements] = await Promise.all([
     supabase
       .schema('mahjong')
       .from('tournaments')
@@ -146,26 +148,11 @@ export default defineEventHandler(async (event) => {
       .from('paipu_yaku_dict')
       .select('id, name_chs_t'),
     // 榮譽與成就 (WL5)：生涯全期，不套用日期/生涯篩選
-    supabase
-      .schema('mahjong')
-      .from('achievements')
-      .select('title, achieved_on, icon_url, tournament_id, tournament:tournaments(title)')
-      .eq('account_id', accountId)
-      .order('achieved_on', { ascending: false })
-      .order('id', { ascending: false })
+    fetchAchievements(supabase, accountId).catch((err): Achievement[] => {
+      console.error('[sanma] achievements query failed:', err?.message)
+      return []
+    })
   ])
-
-  if (achievementsRes.error) {
-    console.error('[sanma] achievements query failed:', achievementsRes.error.message)
-  }
-  // tournament_id 為 NOT NULL，每項榮譽必屬於一場賽事
-  const achievements = (achievementsRes.error ? [] : achievementsRes.data || []).map(a => ({
-    title: a.title,
-    tournamentId: a.tournament_id,
-    tournamentTitle: a.tournament?.title ?? '',
-    date: a.achieved_on,
-    iconUrl: a.icon_url
-  }))
 
   const tourneyMap = new Map((tourneyRes.data || []).map(t => [String(t.id).toLowerCase(), t]))
   const yakuMap = new Map<number, string>(
@@ -561,7 +548,7 @@ export default defineEventHandler(async (event) => {
 
   const topOpponentIds = sortedOpponentEntries.map(([id]) => id)
 
-  let frequentOpponents: Array<{ accountId: number; nickname: string; count: number; rate: number }> = []
+  let frequentOpponents: Array<{ accountId: number; nickname: string; discordId: string | null; count: number; rate: number }> = []
 
   if (topOpponentIds.length > 0) {
     const { data: opponentProfiles } = await supabase
@@ -571,11 +558,14 @@ export default defineEventHandler(async (event) => {
       .in('account_id', topOpponentIds)
 
     const nameMap = new Map((opponentProfiles || []).map(p => [p.account_id, p.nickname]))
+    // Each opponent's name links to their profile (service role: the browser roles can't read the Discord link)
+    const discordMap = await fetchDiscordIdsOrEmpty(topOpponentIds)
 
     const matchTotal = filteredMatches.length
     frequentOpponents = sortedOpponentEntries.map(([oppId, count]) => ({
       accountId: oppId,
       nickname: nameMap.get(oppId) || `選手_${oppId}`,
+      discordId: discordMap.get(oppId) ?? null,
       count,
       rate: matchTotal > 0 ? Number(((count / matchTotal) * 100).toFixed(2)) : 0
     }))

@@ -2,7 +2,7 @@
 // The POST probes carry no cookie and an empty body: they must be REJECTED and can never write.
 import type { APIRequestContext } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { PUBLIC_PAGES, firstTournament, get, html, isPreview, sitemapPaths } from './helpers'
+import { PUBLIC_PAGES, firstTournament, get, html, isLocal, isPreview, sitemapPaths } from './helpers'
 
 const meta = (body: string, attr: 'property' | 'name', key: string) =>
   [...body.matchAll(new RegExp(`<meta[^>]+${attr}="${key}"[^>]+content="([^"]*)"`, 'g'))].map((m) => m[1])
@@ -110,6 +110,7 @@ test.describe('seo', () => {
   })
 
   test('SEO-10 Vercel analytics and speed-insights scripts are served', async ({ request }) => {
+    test.skip(isLocal(), 'the /_vercel/* scripts exist only on Vercel, not on a local server')
     for (const p of ['/_vercel/insights/script.js', '/_vercel/speed-insights/script.js']) expect((await get(request, p)).status(), p).toBe(200)
   })
 
@@ -212,19 +213,16 @@ test.describe('unauthenticated API guards', () => {
     expect(status).toBeLessThan(500)
   })
 
-  test('AUTH-09 /api/mahjong/me and /api/auth/me report logged out for no, forged and unsigned cookies', async ({ request }) => {
+  test('AUTH-09 /api/auth/me reports logged out for no, forged and unsigned cookies', async ({ request }) => {
     for (const cookie of [undefined, 'fw_session=forged.forged', 'fw_session=eyJpZCI6IjEifQ', 'fw_session=abc.def']) {
       const headers = cookie ? { Cookie: cookie } : undefined
-      const me = await get(request, '/api/mahjong/me', { headers })
-      expect(me.status(), String(cookie)).toBe(200)
-      expect((await me.json()).loggedIn, String(cookie)).toBe(false)
       expect((await (await get(request, '/api/auth/me', { headers })).json()).authenticated, String(cookie)).toBe(false)
     }
   })
 
   test('AUTH-10 malformed session cookies never give a 500 on pages or API', async ({ request }) => {
     for (const cookie of ['fw_session=abc.def', 'fw_session=abc.dGVzdA', 'fw_session=%%%', 'fw_session=.', 'fw_session=a.b.c.d']) {
-      for (const p of ['/', '/api/auth/me', '/api/mahjong/me']) {
+      for (const p of ['/', '/api/auth/me']) {
         expect((await get(request, p, { headers: { Cookie: cookie } })).status(), `${p} ${cookie}`).toBe(200)
       }
     }

@@ -105,15 +105,14 @@ test.describe('discord embeds (server HTML)', () => {
     expect((await expectPageCard(request, '/games/mahjongsoul')).title).toBe('雀魂麻將 · Mahjong Soul · ForestWork')
   })
 
-  test('DC-09 sanma player stats card has the generic title and no player name', async ({ request }) => {
-    // The server renders an arbitrary default player, so the card must not name one.
-    const path = '/games/mahjongsoul/players/sanma'
-    const c = card(await html(request, path))
-    expect(c.title).toBe('三麻選手數據 · Sanma Player Stats · ForestWork')
-    expect(new URL(c.buttons[0]).pathname).toBe(path)
-    expect(c.description.length).toBeGreaterThan(0)
-    const players: { label?: string }[] = await (await get(request, '/api/mahjong/players')).json()
-    for (const p of players.slice(0, 20)) if (p.label) expect(c.title + c.description, p.label).not.toContain(p.label)
+  test('DC-09 the retired sanma page redirects (302) to the Mahjong index, which keeps its own card', async ({ request }) => {
+    const res = await get(request, '/games/mahjongsoul/players/sanma', { maxRedirects: 0 })
+    expect(res.status()).toBe(302)
+    expect(new URL(res.headers().location!, 'http://placeholder.invalid').pathname).toBe('/games/mahjongsoul')
+    // Following the redirect (what a crawler does) ends on the Mahjong index card
+    const followed = await get(request, '/games/mahjongsoul/players/sanma')
+    expect(followed.status()).toBe(200)
+    expect(card(await followed.text()).title).toBe('雀魂麻將 · Mahjong Soul · ForestWork')
   })
 
   test('DC-10 unknown ids keep the default card, never one built from missing data', async ({ request }) => {

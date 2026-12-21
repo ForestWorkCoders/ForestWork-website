@@ -1,7 +1,7 @@
 // Pure helpers for the Discord member sync (server/api/cron/sync-members.get.ts).
 // Nothing here touches the network or the database, so tests can import this file directly.
 
-import { toAvatarHash } from './discordAvatar.ts'
+import { toImageHash } from './discordAvatar.ts'
 
 export const MEMBERS_PAGE_SIZE = 1000
 export const MAX_RETRY_WAIT_MS = 10_000
@@ -14,6 +14,8 @@ export interface GuildMember {
     avatar?: string | null
   }
   nick?: string | null
+  /** Server banner hash */
+  banner?: string | null
   roles?: string[]
   /** ISO timestamp of when the member (last) joined the server */
   joined_at?: string | null
@@ -28,6 +30,10 @@ export interface DiscordUserRow {
   server_nick: string | null
   /** Avatar hash, null = default avatar */
   avatar: string | null
+  // No `banner` key: the member list's user objects never carry the user's own banner, so writing it hourly
+  // would wipe what the banner batch stored. See refreshUserBanner / runBannerPass.
+  /** Server banner hash, null = none. Always written */
+  guild_banner: string | null
   in_guild: true
   synced_at: string
   /** Left out when Discord does not send it, so an existing value is kept */
@@ -44,6 +50,9 @@ export interface LeftUserUpdate {
   username: string
   global_name: string | null
   avatar: string | null
+  banner: string | null
+  /** A per-server banner no longer applies once the member has left */
+  guild_banner: null
   synced_at: string
 }
 
@@ -64,7 +73,8 @@ export function toUserRow(member: GuildMember, syncedAt: string): DiscordUserRow
     username: String(user.username || '').trim().toLowerCase(),
     global_name: user.global_name ? String(user.global_name).trim() : null,
     server_nick: member.nick ? String(member.nick).trim() : null,
-    avatar: toAvatarHash(user.avatar),
+    avatar: toImageHash(user.avatar),
+    guild_banner: toImageHash(member.banner),
     in_guild: true,
     synced_at: syncedAt
   }
@@ -73,13 +83,15 @@ export function toUserRow(member: GuildMember, syncedAt: string): DiscordUserRow
 }
 
 export function toLeftUserUpdate(
-  user: { id: string, username?: string | null, global_name?: string | null, avatar?: string | null },
+  user: { id: string, username?: string | null, global_name?: string | null, avatar?: string | null, banner?: string | null },
   syncedAt: string
 ): LeftUserUpdate {
   return {
     username: String(user.username || '').trim().toLowerCase(),
     global_name: user.global_name ? String(user.global_name).trim() : null,
-    avatar: toAvatarHash(user.avatar),
+    avatar: toImageHash(user.avatar),
+    banner: toImageHash(user.banner),
+    guild_banner: null,
     synced_at: syncedAt
   }
 }
@@ -89,13 +101,14 @@ export function isSnowflake(id: unknown): id is string {
   return typeof id === 'string' && /^\d{15,25}$/.test(id)
 }
 
-/** Looks one departed user up by ID. A 429 is retried once. Never throws. */
-export async function refreshLeftUser(
+type UserLookup = { kind: 'user', user: { id: string, username?: string | null, global_name?: string | null, avatar?: string | null, banner?: string | null } } | { kind: 'notFound' } | { kind: 'failed' }
+
+/** GET /users/{id} once. A 429 is retried once. Never throws. */
+async function lookupUser(
   id: string,
   send: (id: string) => Promise<LeftUserResponse | null>,
-  syncedAt: string,
   sleep: (ms: number) => Promise<void>
-): Promise<LeftUserResult> {
+): Promise<UserLookup> {
   try {
     let res = await send(id)
     if (res?.status === 429) {
@@ -107,10 +120,99 @@ export async function refreshLeftUser(
     if (res.status === 404) return { kind: 'notFound' }
     const user = res.body as { id?: unknown } | null
     if (res.status !== 200 || !user || typeof user !== 'object' || user.id !== id) return { kind: 'failed' }
-    return { kind: 'updated', update: toLeftUserUpdate(user as { id: string }, syncedAt) }
+    return { kind: 'user', user: user as { id: string } }
   } catch {
     return { kind: 'failed' }
   }
+}
+
+/** Looks one departed user up by ID. A 429 is retried once. Never throws. */
+export async function refreshLeftUser(
+  id: string,
+  send: (id: string) => Promise<LeftUserResponse | null>,
+  syncedAt: string,
+  sleep: (ms: number) => Promise<void>
+): Promise<LeftUserResult> {
+  const found = await lookupUser(id, send, sleep)
+  return found.kind === 'user' ? { kind: 'updated', update: toLeftUserUpdate(found.user, syncedAt) } : found
+}
+
+// ---- Members' own banners (every sync run) ----
+
+// The member list does not carry a user's own banner, so it is looked up by ID, never-checked first, then oldest check.
+// Every run (hourly and daily) does one small batch with its own time slice, independent of the left pass:
+// 25 members x (~0.2 s lookup + 50 ms pause) is ~6 s, the 15 s slice leaves room for a 429 wait.
+// 24 runs/day x 25 = 600 lookups/day, so ~1,300 members are all checked in about 2.2 days.
+export const BANNER_USERS_MAX_PER_RUN = 25
+export const BANNER_PASS_BUDGET_MS = 15_000
+
+/** The slice of the Supabase query builder the batch selection uses (lets tests record the calls). */
+export interface BannerBatchQuery<T> {
+  select: (columns: string) => T
+  eq: (column: string, value: boolean) => T
+  is: (column: string, value: null) => T
+  order: (column: string, opts: { ascending: boolean, nullsFirst: boolean }) => T
+  limit: (n: number) => PromiseLike<{ data: { discord_id: unknown }[] | null, error: { message: string } | null }>
+}
+
+/** In-guild members without a server banner, never-checked first, then oldest banner_checked_at. */
+export function selectBannerBatch(q: BannerBatchQuery<any>, max = BANNER_USERS_MAX_PER_RUN) {
+  return q.select('discord_id::text') // bigint: read as text, a JS number would round IDs above 2^53
+    .eq('in_guild', true)
+    .is('guild_banner', null)
+    .order('banner_checked_at', { ascending: true, nullsFirst: true })
+    .limit(max)
+}
+
+/** `banner` null clears a removed banner. A 404 only stamps banner_checked_at. */
+export interface BannerUpdate { banner?: string | null, banner_checked_at: string }
+
+export interface BannerPassSummary { checked: number, updated: number, notFound: number, failed: number, skipped: number }
+
+export function toBannerUpdate(user: { banner?: string | null }, checkedAt: string): BannerUpdate {
+  return { banner: toImageHash(user.banner), banner_checked_at: checkedAt }
+}
+
+export interface BannerPassDeps {
+  send: (id: string) => Promise<LeftUserResponse | null>
+  /** Writes one update guarded by in_guild = true. true = stored. */
+  save: (id: string, update: BannerUpdate) => Promise<boolean>
+  sleep: (ms: number) => Promise<void>
+  now: () => number
+  max?: number
+  budgetMs?: number
+}
+
+/**
+ * Looks up `ids` in order until the cap or the time budget is hit. Every member actually looked up is stamped
+ * (banner_checked_at), a failed lookup included, with no `banner` key so a stored banner survives a failure:
+ * a member that always fails goes to the back of the queue instead of pinning the head of the batch.
+ * Members skipped by the budget (or with an invalid id) were not looked up and stay unstamped.
+ */
+export async function runBannerPass(ids: unknown[], deps: BannerPassDeps): Promise<BannerPassSummary> {
+  const summary: BannerPassSummary = { checked: 0, updated: 0, notFound: 0, failed: 0, skipped: 0 }
+  const batch = ids.slice(0, deps.max ?? BANNER_USERS_MAX_PER_RUN)
+  const checkedAt = new Date(deps.now()).toISOString()
+  const start = deps.now()
+  for (const [i, id] of batch.entries()) {
+    if (deps.now() - start > (deps.budgetMs ?? BANNER_PASS_BUDGET_MS)) {
+      summary.skipped = batch.length - i
+      break
+    }
+    if (!isSnowflake(id)) {
+      summary.failed++
+      continue
+    }
+    summary.checked++
+    const found = await lookupUser(id, deps.send, deps.sleep)
+    const update = found.kind === 'user' ? toBannerUpdate(found.user, checkedAt) : { banner_checked_at: checkedAt }
+    const stored = await deps.save(id, update)
+    if (found.kind === 'failed' || !stored) summary.failed++
+    else if (found.kind === 'user') summary.updated++
+    else summary.notFound++
+    await deps.sleep(50)
+  }
+  return summary
 }
 
 /**
@@ -136,6 +238,11 @@ export async function collectMembers(
 
 export function countRole(members: GuildMember[], roleId: string): number {
   return members.reduce((n, m) => n + (Array.isArray(m.roles) && m.roles.includes(roleId) ? 1 : 0), 0)
+}
+
+/** Members with a valid server banner hash. The own banner is not in the member list, see runBannerPass. */
+export function countGuildBanners(members: GuildMember[]): number {
+  return members.filter(m => toImageHash(m.banner)).length
 }
 
 export function countChannelName(count: number): string {

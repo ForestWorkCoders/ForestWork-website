@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, toRef } from 'vue'
 import { use } from 'echarts/core'
 import { PieChart, LineChart, RadarChart } from 'echarts/charts'
 import { TooltipComponent, LegendComponent, GridComponent } from 'echarts/components'
@@ -8,14 +8,11 @@ import VChart from 'vue-echarts'
 
 use([PieChart, LineChart, RadarChart, TooltipComponent, LegendComponent, GridComponent, CanvasRenderer])
 
+const NuxtLink = resolveComponent('NuxtLink')
+
 // ==========================================
 // 1. 核心契約介面
 // ==========================================
-interface PlayerItem {
-    id: number
-    label: string
-}
-
 interface DatePreset {
     id: string
     label: string
@@ -23,19 +20,10 @@ interface DatePreset {
     end: string
 }
 
-interface MahjongMeResponse {
-    loggedIn: boolean
-    linked: boolean
-    discordUser?: any
-    player?: {
-        accountId: number
-        nickname: string
-    } | null
-}
-
 interface FrequentOpponent {
     accountId: number
     nickname: string
+    discordId: string | null
     count: number
     rate: number
 }
@@ -49,56 +37,13 @@ interface MajorHandRecord {
     yakus: Array<{ name: string; han: number; isYakuman: boolean; label: string }>
 }
 
-const { data: myMahjongStatus } = await useFetch<MahjongMeResponse>('/api/mahjong/me')
+// Sanma stats block (filters + seven sections) of the member profile's Mahjong tab.
+// The parent owns the player: it passes the Mahjong Soul account id.
+const props = defineProps<{ accountId: number }>()
 
 const excludeInvitational = ref(false)
 const excludeGroup = ref(false)
-
-// 2. 選手列表載入
-const { data: playerItemsData } = await useFetch<PlayerItem[]>('/api/mahjong/players')
-const playerItems = computed(() => playerItemsData.value || [])
-
-const initialPlayerId = computed(() => {
-    if (myMahjongStatus.value?.linked && myMahjongStatus.value.player) {
-        return myMahjongStatus.value.player.accountId
-    }
-    return playerItems.value[0]?.id || 9577962
-})
-
-const selectedPlayerId = ref<number>(initialPlayerId.value)
-
-watch(myMahjongStatus, (status) => {
-    if (status?.linked && status.player) {
-        selectedPlayerId.value = status.player.accountId
-    }
-}, { immediate: true })
-
-const isViewingSelf = computed(() => {
-    return Boolean(
-        myMahjongStatus.value?.linked &&
-        myMahjongStatus.value?.player?.accountId === selectedPlayerId.value
-    )
-})
-
-const switchToMyself = () => {
-    if (myMahjongStatus.value?.player?.accountId) {
-        selectedPlayerId.value = myMahjongStatus.value.player.accountId
-    }
-}
-
-const currentPlayer = computed(() => playerItems.value.find(p => p.id === selectedPlayerId.value))
-
-const pageTitle = computed(() => currentPlayer.value?.label
-  ? `${currentPlayer.value.label} · 三麻選手數據 · ForestWork`
-  : '三麻選手數據 · Sanma Player Stats · ForestWork')
-useSeoMeta({ title: pageTitle, ogTitle: pageTitle })
-// Fixed title: the server renders an arbitrary default player and the page has no ?player= link, so a name would mislead.
-useDiscordPageEmbed({
-  title: '三麻選手數據 · Sanma Player Stats · ForestWork',
-  description: '查看雀魂三麻選手的生涯戰績與對局數據。',
-  label: '選手數據',
-  emoji: '📊'
-})
+const selectedPlayerId = toRef(props, 'accountId')
 
 // ==========================================
 // 3. 時間範圍狀態機與巨集預設
@@ -154,7 +99,7 @@ const applyPreset = (preset: DatePreset) => {
 // ==========================================
 // 4. 戰績聚合數據拉取
 // ==========================================
-const { data: statsData, pending: loadingStats } = await useFetch(
+const { data: statsData } = await useFetch(
     () => `/api/mahjong/players/${selectedPlayerId.value}/sanma`,
     {
         query: computed(() => ({
@@ -351,22 +296,11 @@ const frequentOpponents = computed<FrequentOpponent[]>(() => {
     return (statsData.value as any)?.frequentOpponents || []
 })
 
-// 8. 榮譽與成就 (WL5：生涯全期，無資料時整張卡片隱藏)
+// 榮譽與成就 (WL5：生涯全期，無資料時整張卡片隱藏)：由頁面透過 slot 呈現
 interface Achievement { title: string; tournamentId: string; tournamentTitle: string; date: string; iconUrl: string | null }
 const achievements = computed<Achievement[]>(() => {
     return (statsData.value as any)?.achievements || []
 })
-// 載入失敗的圖示網址，退回預設獎盃 (以網址記錄，換選手或重新查詢都不必重置)
-const failedAchievementIcons = ref(new Set<string>())
-const onAchievementIconError = (url: string) => {
-    failedAchievementIcons.value = new Set(failedAchievementIcons.value).add(url)
-}
-
-// 好品味互動：點擊對手卡片瞬間切換主視角，全頁自動重算該對手數據
-const inspectOpponent = (oppAccountId: number) => {
-    if (!oppAccountId) return
-    selectedPlayerId.value = oppAccountId
-}
 
 // ==========================================
 // 6.3 四維作風雷達圖：固定競技基準歸一化引擎
@@ -538,39 +472,15 @@ const dealInTargetOption = computed(() => {
 </script>
 
 <template>
-    <div class="max-w-6xl w-full mx-auto px-4 py-8 space-y-8">
+    <div class="space-y-8">
 
-        <!-- 1. 頂欄：選手選擇與時間過濾 -->
+        <!-- 1. 時間過濾與賽制過濾 (header slot：頁面可把選手欄放在同一張卡片頂部) -->
         <div
             class="bg-white dark:bg-elevated border border-gray-200 dark:border-default rounded-xl p-6 shadow-sm space-y-6">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <h1 class="min-w-0 break-words text-2xl font-bold text-gray-900 dark:text-white">{{ currentPlayer?.label ?? '三麻選手數據' }}</h1>
-                        <UBadge v-if="isViewingSelf" color="primary" variant="solid" size="md">
-                            我的主頁 · You
-                        </UBadge>
-                    </div>
-                    <p class="text-sm text-muted mt-2">三麻選手數據 · Sanma Player Stats</p>
-                </div>
-
-                <div class="flex items-center gap-2 w-full md:w-auto">
-                    <UButton v-if="myMahjongStatus?.linked && !isViewingSelf" size="xs" color="neutral" variant="soft"
-                        icon="i-lucide-user" class="font-mono" @click="switchToMyself">
-                        回我的主頁
-                    </UButton>
-
-                    <div class="w-full md:w-auto flex flex-col md:flex-row md:items-center gap-1 md:gap-2">
-                        <label for="sanma-player-picker" class="text-xs font-bold text-toned whitespace-nowrap">選手 · Player</label>
-                        <USelectMenu id="sanma-player-picker" v-model="selectedPlayerId" :items="playerItems"
-                            value-key="id" placeholder="選擇選手..."
-                            class="w-full md:w-64" />
-                    </div>
-                </div>
-            </div>
+            <slot name="header" />
 
             <!-- 時間導航與賽制過濾 -->
-            <div class="pt-4 border-t border-gray-100 dark:border-default space-y-3">
+            <div class="space-y-3" :class="$slots.header ? 'pt-4 border-t border-gray-100 dark:border-default' : ''">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-bold uppercase tracking-wider text-muted">
                         統計時間範圍 (Timeline Scope)
@@ -615,7 +525,7 @@ const dealInTargetOption = computed(() => {
         </div>
 
         <!-- 2. 牌譜屋級別：全套基礎戰績數據矩陣 (Basic Stats Matrix) -->
-        <div v-if="selectedPlayerId"
+        <div
             class="bg-white dark:bg-elevated border border-gray-200 dark:border-default rounded-xl p-6 shadow-sm">
             <div class="flex items-center justify-between mb-5 border-b border-gray-100 dark:border-default pb-3">
                 <div class="flex items-center gap-3">
@@ -642,7 +552,7 @@ const dealInTargetOption = computed(() => {
         </div>
 
         <!-- 3. 選手宏觀畫像區：左側順位分佈圓環 + 右側四維作風雷達 (幾何對稱雙雄) -->
-        <div v-if="selectedPlayerId" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- 左：累計順位分佈 -->
             <div
                 class="bg-white dark:bg-elevated border border-gray-200 dark:border-default rounded-xl p-6 shadow-sm flex flex-col justify-between">
@@ -685,7 +595,7 @@ const dealInTargetOption = computed(() => {
         </div>
 
         <!-- 4. 戰術姿態區：和銃三聯分佈圖 (對齊牌譜屋圖 4) -->
-        <div v-if="selectedPlayerId"
+        <div
             class="bg-white dark:bg-elevated border border-gray-200 dark:border-default rounded-xl p-6 shadow-sm">
             <div class="flex items-center justify-between mb-4 border-b border-gray-100 dark:border-default pb-3">
                 <div>
@@ -730,7 +640,7 @@ const dealInTargetOption = computed(() => {
         </div>
 
         <!-- 5. 宏觀時序走勢區：近30戰順位走勢 (通欄獨佔，舒展呈現) -->
-        <div v-if="selectedPlayerId"
+        <div
             class="bg-white dark:bg-elevated border border-gray-200 dark:border-default rounded-xl p-6 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-gray-100 dark:border-default pb-3">
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-4.5">
@@ -753,7 +663,7 @@ const dealInTargetOption = computed(() => {
         </div>
 
         <!-- 6. 最常同桌宿敵榜 (對齊牌譜屋圖 7，支援點擊直接切換視角) -->
-        <div v-if="selectedPlayerId"
+        <div
             class="bg-white dark:bg-elevated border border-gray-200 dark:border-default rounded-xl p-6 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-gray-100 dark:border-default pb-3">
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-4.5">
@@ -761,15 +671,17 @@ const dealInTargetOption = computed(() => {
                     <UBadge color="primary" variant="outline" size="md">Top 12 遭遇記錄</UBadge>
                 </div>
                 <div class="text-xs text-muted font-mono">
-                    點擊選手可直接切換視角
+                    點擊選手可前往其個人檔案
                 </div>
             </div>
 
             <div v-if="frequentOpponents.length > 0"
                 class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 font-mono">
-                <button v-for="opp in frequentOpponents" :key="opp.accountId" type="button"
-                    class="w-full text-left flex items-center justify-between p-2.5 rounded-lg bg-gray-50 dark:bg-accented border border-gray-100 dark:border-default hover:border-primary/50 hover:bg-primary/5 transition-all group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    @click="inspectOpponent(opp.accountId)">
+                <!-- A linked opponent opens their profile on the Mahjong tab; one without a Discord link is plain text -->
+                <component :is="opp.discordId ? NuxtLink : 'div'" v-for="opp in frequentOpponents" :key="opp.accountId"
+                    :to="mahjongProfileLink(opp.discordId) ?? undefined"
+                    class="w-full text-left flex items-center justify-between p-2.5 rounded-lg bg-gray-50 dark:bg-accented border border-gray-100 dark:border-default group"
+                    :class="opp.discordId ? 'hover:border-primary/50 hover:bg-primary/5 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : ''">
                     <div class="flex items-center gap-2 min-w-0 pr-2">
                         <span
                             class="text-sm font-bold text-green-700 dark:text-green-400 truncate group-hover:underline group-focus-visible:underline">
@@ -780,8 +692,9 @@ const dealInTargetOption = computed(() => {
                         <span class="font-bold text-gray-900 dark:text-white">{{ opp.rate }}%</span>
                         <span class="text-xs text-muted ml-1">({{ opp.count }})</span>
                     </div>
-                    <span class="sr-only">，同桌，切換至該選手數據</span>
-                </button>
+                    <span v-if="opp.discordId" class="sr-only">，同桌，前往該選手的個人檔案</span>
+                    <span v-else class="sr-only">，同桌</span>
+                </component>
             </div>
 
             <!-- 空態防禦 -->
@@ -791,7 +704,7 @@ const dealInTargetOption = computed(() => {
         </div>
 
         <!-- 7. 高光時刻與痛銃名冊 (對齊牌譜屋圖 6) -->
-        <div v-if="selectedPlayerId"
+        <div
             class="bg-white dark:bg-elevated border border-gray-200 dark:border-default rounded-xl p-6 shadow-sm space-y-4">
             <div
                 class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-default pb-3">
@@ -867,35 +780,7 @@ const dealInTargetOption = computed(() => {
             </div>
         </div>
 
-        <!-- 8. 榮譽與成就 (WL5：mahjong.achievements，主辦手動維護) -->
-        <div v-if="selectedPlayerId && achievements.length > 0"
-            class="bg-white dark:bg-elevated border border-gray-200 dark:border-default rounded-xl p-6 shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-gray-100 dark:border-default pb-3">
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-4.5">
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">榮譽與成就 · Achievements</h2>
-                    <UBadge color="primary" variant="outline" size="md">{{ achievements.length }} 項榮譽</UBadge>
-                </div>
-                <div class="text-xs text-muted font-mono">賽事主辦手動維護</div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                <div v-for="(ach, idx) in achievements" :key="idx"
-                    class="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-accented border border-gray-100 dark:border-default">
-                    <div class="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center bg-secondary/10">
-                        <img v-if="ach.iconUrl && !failedAchievementIcons.has(ach.iconUrl)" :src="ach.iconUrl" loading="lazy"
-                            decoding="async" :alt="ach.title" class="w-8 h-8 object-contain"
-                            @error="onAchievementIconError(ach.iconUrl)">
-                        <UIcon v-else name="i-lucide-trophy" class="w-5 h-5 text-secondary" />
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-sm font-bold text-gray-900 dark:text-white truncate" :title="ach.title">{{ ach.title }}</div>
-                        <NuxtLink :to="`/games/mahjongsoul/tournaments/${ach.tournamentId}`"
-                            class="block text-xs font-mono text-primary truncate hover:underline focus-visible:underline" :title="ach.tournamentTitle">{{ ach.tournamentTitle }}</NuxtLink>
-                        <div class="text-xs font-mono text-muted">{{ ach.date }}</div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <slot name="after" :achievements="achievements" />
 
     </div>
 </template>

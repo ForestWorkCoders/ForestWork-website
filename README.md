@@ -66,12 +66,36 @@ pnpm dev
 
 The site runs on <http://localhost:3000>. Vercel-only parts (`/_vercel/…` analytics scripts, the cron) don't run locally.
 
+## Local database
+
+A throwaway copy of the database for tests and for trying a migration. It is Postgres, PostgREST and the API gateway in Docker (Docker must be running). Auth, Realtime, Storage, Edge Functions and Studio are off because the site does not use them. It is built only from `supabase/migrations/`, never connects to production, and does not read your `.env`.
+
+```bash
+pnpm db:start   # first run pulls the images; applies the migrations, then supabase/seed.sql
+pnpm db:reset   # drop and rebuild it from the migrations (also runs seed.sql)
+pnpm db:stop    # stop it and delete its volumes
+```
+
+The API is on <http://127.0.0.1:54421> and the database on port 54422 (the shadow database uses 54420). The project id and these ports are fixed in `supabase/config.toml`, so only one local stack runs at a time. Stop it with `pnpm db:stop` when you are done.
+
+**Network exposure.** Supabase CLI 3.6.0 has no bind option: ports 54420–54422 listen on every network interface, not only on this machine. The database superuser password (`postgres`) and the local API keys are public defaults. Use the stack only on a trusted network. To block other machines, add a firewall rule once (admin PowerShell, Windows):
+
+```powershell
+New-NetFirewallRule -DisplayName "ForestWork local Supabase (block inbound)" -Direction Inbound -Protocol TCP -LocalPort 54420-54422 -Action Block
+```
+
+**Local safety.** `supabase/roles.sql` runs before the migrations and sets up what they assume (a role grant, `pg_cron`, `pg_net`). `supabase/seed.sql` runs after them and pauses the four `fw-sync-*` cron jobs. The Vault stays empty, so the database cannot call the live site. Never add a `cron_secret` to it.
+
+**Run the e2e suite against it.** `pnpm e2e:local` starts the stack if it is down, builds the site with the local Supabase URL and key, starts the built server on a free port, runs the whole suite (desktop and phone) against it, stops the server, and prints how long it took. It exits with Playwright's code. Extra arguments go to Playwright (`pnpm e2e:local --project=desktop -g PB-12`). It reads the local keys from the Kong container, never reads `.env`, and refuses to run if your environment holds the production project ref, a `supabase.co` URL or a foreign `sb_secret_` key. Needs Docker and the Playwright Chromium. The stack stays up afterwards for the next run; `pnpm db:stop` removes it. Logging in with Discord does not work there (dummy Discord values).
+
 ## Scripts
 
 | Command | What it does |
 |---|---|
 | `pnpm dev` / `pnpm build` / `pnpm preview` | Nuxt dev server, production build, preview of the build |
 | `pnpm lint` / `pnpm typecheck` | ESLint, `nuxt typecheck` |
+| `pnpm db:start` / `db:reset` / `db:stop` | local database (see above) |
+| `pnpm e2e:local` | the full e2e suite against the local database and a local build (see above) |
 | `pnpm update:database` | regenerates `app/types/database.types.ts` from Supabase |
 | `pnpm discord:register-commands` | registers the bot's slash commands with Discord |
 | `pnpm gartic:split` / `pnpm gartic:sync` | splits a Gartic Phone album into session files / syncs the manifest |
@@ -89,11 +113,23 @@ Scripts that take `--env-file=.env` talk to the real services. Run them only whe
 pnpm exec playwright install chromium                 # once
 BASE_URL=https://forestwork.vercel.app pnpm e2e       # against production
 pnpm e2e -g PB-12                                     # one case, by its ID
+pnpm e2e --project=desktop --grep @smoke              # only the smoke set (what nightly and post-deploy CI run)
 ```
 
 Without `BASE_URL` it tests <http://localhost:3000>, so start `pnpm dev` first. The dev server reads production data through `.env`. The suite only reads, but be aware of it.
 
-CI (`.github/workflows/e2e.yml`) runs the suite on pull requests into `main` (the release PR: it waits for the Vercel Preview deployment of the PR head commit, then tests that), after every successful Production deploy, nightly on production, and on demand from the Actions tab (optional `base_url`). It is informational and not a required check. Staging merges alone do not run it. GitHub only fires the deploy and nightly triggers (and fills the badge) from the workflow file on `main`, so before the next release start it by hand. Each run writes a scoreboard to the job summary and uploads the HTML report as an artifact for 14 days. The badge at the top shows the nightly production run.
+### Smoke set and the cost of a run
+
+A full run (about 400 tests, desktop and phone) costs roughly **20,000 Vercel CDN requests**, a big slice of the Hobby plan's monthly allowance (at 100% Vercel can pause the project). So only the release PR runs everything. Tests tagged `@smoke` (a dozen, in the existing specs: `test('ID title', { tag: '@smoke' }, ...)`) are the cheap "is the site up and reading the database" check: home loads without errors, the Mahjong list, a tournament, a profile page, the CTF terminal and its leaderboard and challenge API, the Skill Test hub, the Gartic Phone list, and the Discord Activity launch (exactly one document load). Add the tag to a test only if it needs one or two page loads.
+
+| Trigger | What runs | Command |
+| --- | --- | --- |
+| Pull request into `main` (the release PR) | Full suite, both projects, on a local Supabase stack inside the runner (job `e2e-local`; no Vercel requests, no secrets) | `pnpm e2e:local` |
+| After a Production deploy | Smoke, desktop only | `playwright test --project=desktop --grep @smoke` |
+| Nightly, 03:23 UTC | Smoke, desktop only | same |
+| Manual (Actions tab, "Run workflow") | `suite` input: `smoke` (default) or `full`; optional `base_url` | as above |
+
+The deploy, nightly and manual runs test a deployed site; the release PR tests a local build against a throwaway local Supabase stack. None needs Supabase secrets (`scripts/e2e-guard.mjs` fails the PR job if the environment holds production credentials). It is informational and not a required check. Staging merges alone do not run it. GitHub only fires the deploy and nightly triggers (and fills the badge) from the workflow file on `main`, so before the next release start it by hand. Each run's job summary shows the suite, the number of tests run, the number of page loads and the number of requests it made to the site (browser requests are an upper bound: route-mocked ones are counted too), and the HTML report is uploaded as an artifact for 14 days. The badge at the top shows the nightly production run. Before launching a manual `full` run against production, remember it is ~20K requests.
 
 ## Branches and releases
 

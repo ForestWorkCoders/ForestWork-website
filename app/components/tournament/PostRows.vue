@@ -93,8 +93,8 @@ async function load(post: Post, e: Event) {
 .markdown-body :deep(ul), .markdown-body :deep(ol) { @apply pl-6 mb-3 space-y-1; }
 .markdown-body :deep(ul) { @apply list-disc; }
 .markdown-body :deep(ol) { @apply list-decimal; }
-.markdown-body :deep(a) { @apply hover:underline text-emerald-700 dark:text-emerald-500; }
-.markdown-body :deep(blockquote) { @apply border-l-4 pl-4 italic my-3 opacity-70; border-color: currentColor; }
+.markdown-body :deep(a) { color: var(--ui-primary); text-decoration: underline; }
+.markdown-body :deep(blockquote) { @apply border-l-4 pl-4 italic my-3; border-color: currentColor; color: color-mix(in srgb, currentColor 70%, transparent); }
 .markdown-body :deep(table) { @apply w-full text-left border-collapse; }
 .markdown-body :deep(th), .markdown-body :deep(td) { @apply px-3 py-2 border-b border-gray-200 dark:border-default; }
 .markdown-body :deep(> *:first-child) { @apply mt-0; }

@@ -1,4 +1,5 @@
 import { serverSupabaseServiceRole } from '#supabase/server'
+import { withDiscordIds } from '~~/server/utils/mahjongPlayer'
 
 export default defineEventHandler(async (event) => {
   const tournamentId = getRouterParam(event, 'id')
@@ -25,5 +26,5 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, statusMessage: 'Failed to fetch yakuman' })
   }
 
-  return data
+  return (await withDiscordIds(data, client)) as typeof data
 })

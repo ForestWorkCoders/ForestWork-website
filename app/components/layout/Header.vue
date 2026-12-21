@@ -7,16 +7,24 @@ onMounted(() => {
   fetchUser()
 })
 
+const profileUrl = computed(() => user.value ? `/profiles/${encodeURIComponent(user.value.id)}` : undefined)
+
 // 下拉選單項（使用 Nuxt UI 標準資料結構）
 const dropdownItems = computed(() => [
   [
+    // A label, not a link: 我的個人檔案 right below goes to the same page, so the keyboard gets one stop, not two
     {
+      type: 'label' as const,
       label: user.value?.global_name || user.value?.username || 'Operator',
-      slot: 'account',
-      disabled: true
+      slot: 'account'
     }
   ],
   [
+    {
+      label: '我的個人檔案',
+      icon: 'i-lucide-user-round',
+      to: profileUrl.value
+    },
     {
       label: '林間小鎮 Discord 伺服器',
       icon: 'i-simple-icons-discord',
@@ -51,8 +59,7 @@ const items = computed<NavigationMenuItem[]>(() => [
     children: [
       { label: '戰報一覽', to: '/games/mahjongsoul/' },
       { label: '賽事規章', to: '/games/mahjongsoul/rules' },
-      { label: '如何加入比賽場', to: '/games/mahjongsoul/how-to' },
-      { label: '玩家數據', to: '/games/mahjongsoul/players/sanma' }
+      { label: '如何加入比賽場', to: '/games/mahjongsoul/how-to' }
     ]
   },
   {
@@ -122,8 +129,11 @@ const items = computed<NavigationMenuItem[]>(() => [
           </UButton>
 
           <template #account="{ item }">
-            <div class="text-left font-mono">
-              <p class="text-xs text-slate-400">目前登入身份</p>
+            <div
+              class="text-left font-mono"
+              data-testid="header-profile-account"
+            >
+              <p class="text-xs text-muted">目前登入身份</p>
               <p class="truncate font-bold text-xs text-primary">
                 {{ item.label }}
               </p>
@@ -171,6 +181,23 @@ const items = computed<NavigationMenuItem[]>(() => [
           <UButton v-if="!isPending && !user" color="primary" variant="outline" icon="i-simple-icons-discord"
             block class="mt-3" @click="login">
             Discord 登入
+          </UButton>
+          <!-- 已登入：前往自己的個人檔案（路由切換時 UHeader 會自動收起選單） -->
+          <UButton
+            v-else-if="user"
+            :to="profileUrl"
+            color="neutral"
+            variant="outline"
+            block
+            class="mt-3 min-h-11 text-sm font-semibold"
+            data-testid="header-profile-mobile"
+          >
+            <UAvatar
+              :src="user.avatar || undefined"
+              :alt="`${user.global_name || user.username} 的頭像`"
+              size="xs"
+            />
+            我的個人檔案
           </UButton>
         </ClientOnly>
       </div>

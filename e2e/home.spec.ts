@@ -26,7 +26,7 @@ test.describe('home', () => {
     await expect(main.locator('a[href*="/tournaments/"]').first()).toBeVisible()
   })
 
-  test('HOME-03 no icon requests to api.iconify.design and no console errors', async ({ page }) => {
+  test('HOME-03 no icon requests to api.iconify.design and no console errors', { tag: '@smoke' }, async ({ page }) => {
     const errors = watchErrors(page)
     const iconify: string[] = []
     page.on('request', (r) => { if (r.url().includes('api.iconify.design')) iconify.push(r.url()) })
@@ -77,7 +77,8 @@ test.describe('header + footer', () => {
     await page.goto('/')
     const nav = page.locator('header nav')
     await nav.getByRole('button', { name: '雀魂麻將' }).hover()
-    for (const l of ['賽事規章', '如何加入比賽場', '玩家數據']) await expect(page.getByRole('link', { name: l }).first()).toBeVisible()
+    for (const l of ['賽事規章', '如何加入比賽場']) await expect(page.getByRole('link', { name: l }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: '玩家數據' })).toHaveCount(0) // the sanma page was retired (WL35, #447)
     await nav.getByRole('button', { name: '繪畫系列' }).hover()
     for (const l of ['林間靈魂繪師', '林間交換繪']) await expect(page.getByRole('link', { name: l }).first()).toBeVisible()
     await nav.getByRole('button', { name: '麥塊系列' }).hover()

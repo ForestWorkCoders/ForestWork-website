@@ -80,9 +80,9 @@ const parsedHtml = computed(() => {
 
 .markdown-body :deep(h3) {
   @apply text-2xl font-bold mb-6 mt-8 border-b pb-2;
-  /* 用 currentColor 让边框颜色自动跟随文字颜色，只保留 20% 透明度 */
+  /* The border follows the (90% mixed) text colour via currentColor */
   border-color: currentColor;
-  opacity: 0.9;
+  color: color-mix(in srgb, currentColor 90%, transparent);
 }
 
 .markdown-body :deep(h4) {
@@ -91,13 +91,13 @@ const parsedHtml = computed(() => {
 
 .markdown-body :deep(p) {
   @apply mb-4 leading-relaxed;
-  /* 85% 的透明度。在白底上自动变成深灰，在黑底上自动变成浅灰。极度优雅。 */
-  opacity: 0.85;
+  /* Soften the text colour, not the element: opacity would also wash out links inside (A11Y-14) */
+  color: color-mix(in srgb, currentColor 85%, transparent);
 }
 
 .markdown-body :deep(ul), .markdown-body :deep(ol) {
   @apply pl-6 mb-4 space-y-1;
-  opacity: 0.85;
+  color: color-mix(in srgb, currentColor 85%, transparent);
 }
 
 /* Tailwind's reset removes list markers; bring them back */
@@ -106,15 +106,15 @@ const parsedHtml = computed(() => {
 .markdown-body :deep(li ul) { @apply list-[circle]; }
 
 .markdown-body :deep(a) {
-  @apply hover:underline;
-  /* 祖母绿 500 是完美的中间色，在黑底和白底上都能清晰阅读 */
-  color: #10b981; 
+  color: var(--ui-primary);
+  /* Colour alone does not set a link apart from body text (axe link-in-text-block, WCAG 1.4.1) */
+  text-decoration: underline;
 }
 
 .markdown-body :deep(blockquote) {
   @apply border-l-4 pl-4 italic my-4;
   border-color: currentColor;
-  opacity: 0.6;
+  color: color-mix(in srgb, currentColor 60%, transparent);
 }
 
 .markdown-body :deep(> *:first-child) {

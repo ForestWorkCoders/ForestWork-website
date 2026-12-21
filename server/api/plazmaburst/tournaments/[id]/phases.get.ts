@@ -1,6 +1,6 @@
 import { serverSupabaseClient } from '#supabase/server'
 import type { Match, Phase, Section } from '~/types/phases'
-import { pb2Bracket, pb2GroupStage } from '~~/server/utils/pb2Results'
+import { markQualified, pb2Bracket, pb2GroupStage } from '~~/server/utils/pb2Results'
 
 // PB2 results as phases: a duel league (the weeks), then the playoff bracket.
 // A phase with no matches is left out.
@@ -41,6 +41,7 @@ export default defineEventHandler(async (event): Promise<Phase[]> => {
 
     const supabase = await serverSupabaseClient(event)
     const [league, bracket] = await Promise.all([pb2GroupStage(supabase, tournamentId), pb2Bracket(supabase, tournamentId)])
+    const standings = markQualified(league.standings, bracket.teamIds)
     const phases: Phase[] = []
 
     if (league.rounds.length) phases.push({
@@ -50,10 +51,10 @@ export default defineEventHandler(async (event): Promise<Phase[]> => {
         sides: 2,
         entrant: 'team',
         columns: COLUMNS,
-        promotedRanks: league.standings.filter((t: any) => t.qualified).map((t: any) => t.rank),
+        promotedRanks: standings.filter(t => t.qualified).map(t => t.rank),
         groups: [{
             id: 'group',
-            standings: league.standings.map(({ rank, id, name, short_sign, colour, logo, pld, w, d, l, diff, pts }: any) => ({
+            standings: standings.map(({ rank, id, name, short_sign, colour, logo, pld, w, d, l, diff, pts }: any) => ({
                 rank,
                 entrant: { id: String(id), name, short: short_sign, colour, avatar: logo },
                 stats: { pld, w, d, l, diff, pts }

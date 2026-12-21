@@ -344,6 +344,12 @@ const abnormalMatchMessage = computed(() => {
           </div>
         </div>
 
+        <!-- No games (not loaded): the series score above is all there is -->
+        <div v-else-if="!match.games.length" data-testid="pb2-match-no-games"
+          class="py-8 text-center text-sm font-bold text-muted border-t border-dashed border-gray-200 dark:border-default pt-12">
+          沒有對局紀錄 · No game records
+        </div>
+
         <!-- 總覽模式：顯示所有地圖的比分總結 -->
         <div v-else-if="displayData.isOverview"
           class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pt-4 border-t border-gray-200 dark:border-default">
@@ -368,7 +374,7 @@ const abnormalMatchMessage = computed(() => {
 
         <!-- 4. 選手 KDR 統計表 (Player Stats) -->
         <!-- 只在單局地圖模式下顯示，並用 lg:grid-cols-2 實現大螢幕左右分欄，手機端自動上下堆疊 -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-8 border-t border-gray-200 dark:border-default mt-8">
+        <div v-if="match.games.length" class="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-8 border-t border-gray-200 dark:border-default mt-8">
 
           <!-- 紅隊統計表 (左側) -->
           <div class="space-y-3">

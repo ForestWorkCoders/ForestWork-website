@@ -9,6 +9,7 @@ export interface Entrant {
   id?: string
   name: string
   avatar?: string | null
+  discordId?: string | null // a mahjong player's Discord ID as text: the name links to their profile
   short?: string | null
   colour?: string | null
 }
