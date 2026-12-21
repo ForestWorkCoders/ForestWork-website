@@ -1,11 +1,18 @@
 // Mahjong Soul: list page, tournament page tabs, sanma stats on the profile Mahjong tab (the standalone page was retired in WL35, #447). Read-only; tournaments are discovered, never hard-coded.
-import type { Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { firstTournament, get, html, hydrated, noHScroll, watchErrors } from './helpers'
 
 const LIST = '/games/mahjongsoul'
-// Seeded member linked to Mahjong account 10001 (supabase/seed/20_mahjong_tournaments.sql)
+// Seed-only (member linked to Mahjong account 10001, supabase/seed/20_mahjong_tournaments.sql): local stack only, never smoke / production.
 const PROFILE = '/profiles/900000000000000001?tab=mahjong'
+// A real linked profile, read from the first tournament's result tab so it exists on any environment.
+async function linkedProfile(request: APIRequestContext) {
+  const body = await html(request, `${await firstTournament(request, 'mahjongsoul')}?tab=result`)
+  const m = body.match(/\/profiles\/[^"?]+\?tab=mahjong/)
+  expect(m, 'no linked profile (?tab=mahjong) on the first tournament result tab').toBeTruthy()
+  return m![0]
+}
 const tabsOf = (page: Page) => page.getByRole('tab')
 const details = (page: Page) => page.locator('main a[href*="/tournaments/"]')
 const smallText = (page: Page) =>
@@ -151,9 +158,10 @@ test.describe('mahjong tournament', () => {
 test.describe('sanma stats on the profile Mahjong tab', () => {
   const sectionHeading = (page: Page, name: string) => page.getByRole('heading', { name })
 
-  test('SAN-01 profile Mahjong tab: sections, charts, ladder tile; achievements first, ends with Major Hands', { tag: '@smoke' }, async ({ page }) => {
+  test('SAN-01 profile Mahjong tab: sections, charts, ladder tile; achievements first, ends with Major Hands', { tag: '@smoke' }, async ({ page, request }) => {
     const errors = watchErrors(page)
-    await page.goto(PROFILE)
+    const profile = await linkedProfile(request)
+    await page.goto(profile)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByRole('tab', { name: /雀魂 · Mahjong/ })).toHaveAttribute('aria-selected', 'true')
     for (const h of ['榮譽與成就 · Achievements', '基礎戰績矩陣 · Basic Performance', '累計順位戰績 · Rank Distribution', '四維選手畫像 · Performance Radar', '近期競技走勢 · Recent Form']) {
@@ -197,7 +205,10 @@ test.describe('sanma stats on the profile Mahjong tab', () => {
   })
 
   test('SAN-05 the player endpoint returns placements and radar', { tag: '@smoke' }, async ({ request }) => {
-    const res = await get(request, '/api/mahjong/players/10001/sanma')
+    const tid = (await firstTournament(request, 'mahjongsoul')).split('/').pop()
+    const stats = await (await get(request, `/api/mahjong/tournaments/${tid}/stats`)).json()
+    expect(stats[0]?.player_id, 'no player in the first tournament stats').toBeTruthy()
+    const res = await get(request, `/api/mahjong/players/${stats[0].player_id}/sanma`)
     expect(res.status()).toBe(200)
     expect(await res.json()).toEqual(expect.objectContaining({ basicStats: expect.any(Object), placements: expect.any(Object), radarStats: expect.any(Object) }))
   })
