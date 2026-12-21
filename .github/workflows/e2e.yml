@@ -106,11 +106,32 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # Pull requests only: is there any code in the diff? Other triggers skip this job and never need it.
+  changes:
+    name: changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the diff needs the merge base
+      - name: Classify the change
+        id: classify
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci-changes.mjs "$BASE" "$HEAD" "$GITHUB_EVENT_NAME"
+
   # Release PR: the full suite on a local Supabase stack (pnpm e2e:local), no Vercel, no secrets.
   # No Docker image cache: not reliably practical on hosted runners, so the Supabase images are pulled each run.
   e2e-local:
     name: e2e-local
-    if: github.event_name == 'pull_request'
+    needs: changes
+    # Docs-only PRs skip the suite (allow-list in scripts/ci-changes.mjs). If `changes` failed, run it anyway.
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
