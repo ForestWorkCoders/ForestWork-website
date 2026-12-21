@@ -19,7 +19,7 @@ export type Database = {
           category: string
           created_at: string
           decay_solves: number
-          files: Json
+          files: NonNullable<Json>
           flag_hash: string
           id: string
           initial_points: number
@@ -30,11 +30,12 @@ export type Database = {
           prompt: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
           decay_solves?: number
-          files?: Json
+          files?: NonNullable<Json>
           flag_hash: string
           id: string
           initial_points?: number
@@ -49,7 +50,7 @@ export type Database = {
           category?: string
           created_at?: string
           decay_solves?: number
-          files?: Json
+          files?: NonNullable<Json>
           flag_hash?: string
           id?: string
           initial_points?: number
@@ -84,6 +85,7 @@ export type Database = {
           id: number
           solved_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id: number
           challenge_id: string
@@ -130,6 +132,7 @@ export type Database = {
           solve_count: number | null
           title: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "challenges_prerequisite_id_fkey"
@@ -160,6 +163,7 @@ export type Database = {
           total_points: number | null
           username: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -185,6 +189,7 @@ export type Database = {
           title: string
           tournament_id: string
         }
+        ComputedFields: never
         Insert: {
           account_id: number
           achieved_on: string
@@ -227,6 +232,7 @@ export type Database = {
           tournament_bind_id: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           month: number
           points_map?: Json | null
@@ -267,6 +273,7 @@ export type Database = {
           west_id: number
           west_score: number
         }
+        ComputedFields: never
         Insert: {
           east_id: number
           east_score: number
@@ -344,14 +351,14 @@ export type Database = {
           babei_status: Json | null
           ben: number
           chang: number
-          delta_scores: Json
+          delta_scores: NonNullable<Json>
           dora_indicators: Json | null
           draw_tenpai: Json | null
-          fulo_status: Json
+          fulo_status: NonNullable<Json>
           id: number
           ju: number
           paipu_id: string
-          riichi_status: Json
+          riichi_status: NonNullable<Json>
           ron_seat: number | null
           win_turn: number | null
           won_cards: Json | null
@@ -359,18 +366,19 @@ export type Database = {
           won_type: string
           won_yaku: Json | null
         }
+        ComputedFields: never
         Insert: {
           babei_status?: Json | null
           ben: number
           chang: number
-          delta_scores: Json
+          delta_scores: NonNullable<Json>
           dora_indicators?: Json | null
           draw_tenpai?: Json | null
-          fulo_status: Json
+          fulo_status: NonNullable<Json>
           id?: number
           ju: number
           paipu_id: string
-          riichi_status: Json
+          riichi_status: NonNullable<Json>
           ron_seat?: number | null
           win_turn?: number | null
           won_cards?: Json | null
@@ -382,14 +390,14 @@ export type Database = {
           babei_status?: Json | null
           ben?: number
           chang?: number
-          delta_scores?: Json
+          delta_scores?: NonNullable<Json>
           dora_indicators?: Json | null
           draw_tenpai?: Json | null
-          fulo_status?: Json
+          fulo_status?: NonNullable<Json>
           id?: number
           ju?: number
           paipu_id?: string
-          riichi_status?: Json
+          riichi_status?: NonNullable<Json>
           ron_seat?: number | null
           win_turn?: number | null
           won_cards?: Json | null
@@ -418,6 +426,7 @@ export type Database = {
           name_jp: string
           name_kr: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fan?: number | null
@@ -447,6 +456,7 @@ export type Database = {
           id: number
           nickname: string
         }
+        ComputedFields: never
         Insert: {
           account_id: number
           discord_id?: number | null
@@ -469,6 +479,7 @@ export type Database = {
           mr_points: number
           year: number
         }
+        ComputedFields: never
         Insert: {
           account_id: number
           created_at?: string | null
@@ -503,6 +514,7 @@ export type Database = {
           title: string
           tournament_id: string | null
         }
+        ComputedFields: never
         Insert: {
           content_url: string
           created_at?: string
@@ -536,19 +548,20 @@ export type Database = {
           channel_id: string
           created_at: string | null
           id: number
-          triplets: Json
+          triplets: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           created_at?: string | null
           id?: number
-          triplets: Json
+          triplets: NonNullable<Json>
         }
         Update: {
           channel_id?: string
           created_at?: string | null
           id?: number
-          triplets?: Json
+          triplets?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -559,6 +572,7 @@ export type Database = {
           post_id: string | null
           tournament_id: string
         }
+        ComputedFields: never
         Insert: {
           account_id: number
           created_at?: string
@@ -606,6 +620,7 @@ export type Database = {
           uma3: number
           uma4: number | null
         }
+        ComputedFields: never
         Insert: {
           basepts?: number
           id?: string
@@ -651,6 +666,7 @@ export type Database = {
           title: string
           updates_at: string
         }
+        ComputedFields: never
         Insert: {
           content_url?: string | null
           created_at?: string
@@ -689,6 +705,7 @@ export type Database = {
           role: Database["mahjong"]["Enums"]["relay_role"]
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -729,6 +746,7 @@ export type Database = {
           notes: string | null
           tournament_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -768,6 +786,7 @@ export type Database = {
           tournament_bind_id: string | null
           year: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -893,6 +912,7 @@ export type Database = {
           pb2_map_id: string
           thumbnail_url: string
         }
+        ComputedFields: never
         Insert: {
           category: Database["plazmaburst"]["Enums"]["map_category"]
           id?: string
@@ -924,6 +944,7 @@ export type Database = {
           team_id: string
           triple_kills: number
         }
+        ComputedFields: never
         Insert: {
           aces?: number
           deaths?: number
@@ -987,6 +1008,7 @@ export type Database = {
           round_history: number[] | null
           status: Database["plazmaburst"]["Enums"]["match_status"]
         }
+        ComputedFields: never
         Insert: {
           blue_team_score: number
           game_number: number
@@ -1041,6 +1063,7 @@ export type Database = {
           status: Database["plazmaburst"]["Enums"]["match_status"]
           tournament_id: string
         }
+        ComputedFields: never
         Insert: {
           blue_team_id: string
           blue_team_score?: number | null
@@ -1120,6 +1143,7 @@ export type Database = {
           profile_img: string | null
           profile_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           discord_id?: number | null
@@ -1149,6 +1173,7 @@ export type Database = {
           status: Database["plazmaburst"]["Enums"]["status"] | null
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -1197,6 +1222,7 @@ export type Database = {
           short_sign: string
           tournament_id: string
         }
+        ComputedFields: never
         Insert: {
           colour: string
           created_at?: string
@@ -1241,6 +1267,7 @@ export type Database = {
           title: string
           updates_at: string
         }
+        ComputedFields: never
         Insert: {
           content_url?: string | null
           created_at?: string | null
@@ -1319,6 +1346,7 @@ export type Database = {
           synced_at: string | null
           username: string
         }
+        ComputedFields: never
         Insert: {
           avatar?: string | null
           banner?: string | null
@@ -1360,6 +1388,7 @@ export type Database = {
           steam_app_id: number | null
           steam_key: string
         }
+        ComputedFields: never
         Insert: {
           created_at: string
           discord_id: number
@@ -1407,6 +1436,7 @@ export type Database = {
           updated_at: string
           xp: number
         }
+        ComputedFields: never
         Insert: {
           bond_status?: string | null
           created_at?: string
@@ -1514,7 +1544,7 @@ export type Database = {
     Tables: {
       characters: {
         Row: {
-          attributes: Json
+          attributes: NonNullable<Json>
           avatar_url: string | null
           created_at: string
           discord_id: number
@@ -1525,12 +1555,13 @@ export type Database = {
           mp: number
           name: string
           san: number
-          skills: Json
+          skills: NonNullable<Json>
           story: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          attributes?: Json
+          attributes?: NonNullable<Json>
           avatar_url?: string | null
           created_at?: string
           discord_id: number
@@ -1541,12 +1572,12 @@ export type Database = {
           mp?: number
           name: string
           san?: number
-          skills?: Json
+          skills?: NonNullable<Json>
           story?: string | null
           updated_at?: string
         }
         Update: {
-          attributes?: Json
+          attributes?: NonNullable<Json>
           avatar_url?: string | null
           created_at?: string
           discord_id?: number
@@ -1557,7 +1588,7 @@ export type Database = {
           mp?: number
           name?: string
           san?: number
-          skills?: Json
+          skills?: NonNullable<Json>
           story?: string | null
           updated_at?: string
         }
@@ -1572,6 +1603,7 @@ export type Database = {
           username: string | null
           year: number
         }
+        ComputedFields: never
         Insert: {
           count?: number
           total_messages?: number
@@ -1609,6 +1641,7 @@ export type Database = {
           system_seq: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           created_at?: string | null
@@ -1658,6 +1691,7 @@ export type Database = {
           receiver_id: string
           receiver_name: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string | null
@@ -1693,6 +1727,7 @@ export type Database = {
           status: string
           summary: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           ended_at?: string | null
@@ -1724,16 +1759,17 @@ export type Database = {
           created_at: string
           discord_id: number
           id: string
-          metrics: Json
+          metrics: NonNullable<Json>
           module_id: number
           rating: string
           score: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           discord_id: number
           id?: string
-          metrics?: Json
+          metrics?: NonNullable<Json>
           module_id: number
           rating?: string
           score: number
@@ -1742,7 +1778,7 @@ export type Database = {
           created_at?: string
           discord_id?: number
           id?: string
-          metrics?: Json
+          metrics?: NonNullable<Json>
           module_id?: number
           rating?: string
           score?: number
@@ -1755,6 +1791,7 @@ export type Database = {
           last_message_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           last_message_id: string
@@ -1781,6 +1818,7 @@ export type Database = {
           rating: string | null
           score: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_skill_personal_bests: {
@@ -1790,6 +1828,7 @@ export type Database = {
           last_achieved_at: string | null
           module_id: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
