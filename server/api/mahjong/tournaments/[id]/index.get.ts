@@ -1,5 +1,6 @@
 import { serverSupabaseClient } from '#supabase/server'
 import type { Database } from '~/types/database.types'
+import { formatTaipeiDate } from '~~/server/utils/mahjongTime'
 
 export default defineEventHandler(async (event) => {
   // 1. 從網址擷取動態 ID
@@ -25,7 +26,7 @@ export default defineEventHandler(async (event) => {
   // 3. 日期與狀態計算 (淨水廠邏輯)
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'TBD'
-    return new Intl.DateTimeFormat('en-CA').format(new Date(dateString))
+    return formatTaipeiDate(dateString)
   }
 
   const now = new Date()

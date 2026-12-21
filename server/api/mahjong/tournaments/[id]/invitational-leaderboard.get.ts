@@ -1,6 +1,7 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from '#supabase/server'
 import type { Database } from '~/types/database.types'
 import { fetchPlayerDict } from '~~/server/utils/mahjongPlayer'
+import { formatTaipeiDate } from '~~/server/utils/mahjongTime'
 
 export default defineEventHandler(async (event) => {
     const id = getRouterParam(event, 'id')
@@ -16,9 +17,8 @@ export default defineEventHandler(async (event) => {
         .eq('id', id)
         .single()
 
-    const targetDate = finaleTourney?.created_at ? new Date(finaleTourney.created_at) : new Date()
-    const targetYear = targetDate.getFullYear()
-    const targetMonth = targetDate.getMonth() + 1
+    // 年月以 UTC+8 計 (伺服器是 UTC)
+    const [targetYear, targetMonth] = formatTaipeiDate(finaleTourney?.created_at ?? new Date().toISOString()).split('-').map(Number) as [number, number]
 
     let validMonths: number[] = []
     let displayMonthsMeta: { val: number, label: string }[] = []

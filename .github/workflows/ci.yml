@@ -16,8 +16,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Docs-only changes (allow-list in scripts/ci-changes.mjs) skip `ci`. No `paths:` filter on the trigger on purpose:
+  # a workflow that never starts never reports `ci`, and the required check would stay pending forever.
+  # A job skipped by `if:` reports "Success" and does not block merging, even when required
+  # (https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions).
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the diff needs the merge base
+      - name: Classify the change
+        id: classify
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/ci-changes.mjs "$BASE" "$HEAD" "$GITHUB_EVENT_NAME"
+
   ci:
-    name: ci
+    name: ci # the required status check in the rulesets: never rename
+    needs: changes
+    # Fail safe: if `changes` itself failed (no output), run the tests anyway; a skipped `ci` would count as passed.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

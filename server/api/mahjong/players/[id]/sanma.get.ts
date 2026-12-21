@@ -5,6 +5,7 @@ import type { Database } from '~/types/database.types'
 import { seatRanks } from '~~/server/utils/mahjongTieBreak'
 import { fetchAchievements, type Achievement } from '~~/server/utils/mahjongAchievements'
 import { fetchDiscordIdsOrEmpty } from '~~/server/utils/mahjongPlayer'
+import { formatTaipeiDate, formatTaipeiDateTime } from '~~/server/utils/mahjongTime'
 
 function chunkArray<T>(array: T[], size: number): T[][] {
   const result: T[][] = []
@@ -219,8 +220,7 @@ export default defineEventHandler(async (event) => {
   // 建立時間戳字典 (移到全域，一次性填充)
   matches.forEach(m => {
     if (m.uuid && m.start_time) {
-      const d = new Date(m.start_time)
-      const formatted = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+      const formatted = formatTaipeiDateTime(m.start_time).replaceAll('-', '/')
       matchDateMap.set(m.uuid, formatted)
     }
   })
@@ -445,7 +445,7 @@ export default defineEventHandler(async (event) => {
   // ==========================================
   // 7. MR 天梯等級提取 (自適應當前與歷史歸檔)
   // ==========================================
-  let targetYear = new Date().getFullYear();
+  let targetYear = Number(formatTaipeiDate(new Date().toISOString()).slice(0, 4));
   let mrLabel = '2026 賽季'
 
   // 1. 如果使用者選中了單一年份 (如 2024 或 2025)

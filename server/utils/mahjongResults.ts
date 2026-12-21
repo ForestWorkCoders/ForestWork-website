@@ -3,7 +3,8 @@ import type { Database } from '~/types/database.types'
 import { calculateMahjongPoints } from '~~/server/utils/mahjongScoreEngine'
 import { fetchPlayerDict } from '~~/server/utils/mahjongPlayer'
 import { REGULAR_TIE_CHAIN, seatRanks } from '~~/server/utils/mahjongTieBreak'
-import { formatDate, processPlayerMatches } from '~~/server/utils/mahjongPhaseEngine'
+import { processPlayerMatches } from '~~/server/utils/mahjongPhaseEngine'
+import { formatTaipeiDateTime } from '~~/server/utils/mahjongTime'
 import type { PhaseData } from '~~/server/utils/mahjongPhaseEngine'
 
 // Mahjong tournament results: standings and matches per phase, mapped to the shared shape by /phases.
@@ -82,7 +83,7 @@ async function processTeamMatches(supabase: any, tournamentId: string, matches: 
             formattedMatches.push({
                 id: m.uuid,
                 round: `Game ${m.tag}`,
-                time: formatDate(m.end_time),
+                time: formatTaipeiDateTime(m.end_time),
                 paipu_url: `https://game.maj-soul.com/1/?paipu=${m.uuid}`,
                 players: matchPlayersDetails
             })
