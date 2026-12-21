@@ -12,6 +12,11 @@ test('UTC instants render in UTC+8', () => {
   assert.equal(formatTaipeiDate('2024-03-10T23:30:00Z'), '2024-03-11')
 })
 
+test('month and year come out in UTC+8 (invitational season is picked from this)', () => {
+  assert.equal(formatTaipeiDate('2024-01-31T16:30:00Z'), '2024-02-01')
+  assert.equal(formatTaipeiDate('2024-01-31T15:30:00Z'), '2024-01-31')
+})
+
 test('an explicit +08:00 offset keeps its wall clock', () => {
   assert.equal(formatTaipeiDateTime('2023-12-31T22:12:00+08:00'), '2023-12-31 22:12')
 })
