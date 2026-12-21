@@ -24,7 +24,7 @@ body:
     attributes:
       label: Kind
       options:
-        - Change (build it)
+        - Chore (tidy up)
       default: 0
     validations:
       required: true
