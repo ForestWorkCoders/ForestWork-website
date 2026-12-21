@@ -3,6 +3,7 @@
 import { calculateMahjongPoints } from './mahjongScoreEngine.ts'
 import { orderByChain, seatRanks } from './mahjongTieBreak.ts'
 import type { TieKey } from './mahjongTieBreak.ts'
+import { formatTaipeiDateTime } from './mahjongTime.ts'
 
 // One group = the matches with one `group_tag`, ranked on their own. Players level on points share a rank.
 export type GroupData = { id: string, title?: string, leaderboard: any[], matches: any[] }
@@ -20,11 +21,6 @@ export function configuredTiebreak(phase: any, config: any): TieKey[] {
 export function phaseGroups(phase: any): { id: string, title?: string }[] {
     if (!Array.isArray(phase.groups) || phase.groups.length === 0) return [{ id: phase.id }]
     return phase.groups.map((g: any) => ({ id: String(g.id), title: g.title ?? String(g.id) }))
-}
-
-export function formatDate(dateString: string) {
-    const d = new Date(dateString)
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
 type Ctx = { ruleData: any, playerDict: Map<number, any>, dnfThreshold: number, excluded: Set<number>, tieChain: TieKey[] }
@@ -85,7 +81,7 @@ function processGroup(phaseMatches: any[], isMain: boolean, { ruleData, playerDi
         formattedMatches.push({
             id: m.uuid,
             round: `Game ${gameIndex}`,
-            time: formatDate(m.end_time),
+            time: formatTaipeiDateTime(m.end_time),
             paipu_url: `https://game.maj-soul.com/1/?paipu=${m.uuid}`,
             players: matchPlayersDetails
         })

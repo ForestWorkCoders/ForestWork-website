@@ -1,5 +1,6 @@
 import { serverSupabaseClient } from '#supabase/server'
 import type { Database } from '~/types/database.types'
+import { formatTaipeiDate } from '~~/server/utils/mahjongTime'
 
 export default defineEventHandler(async (event) => {
   const supabase = await serverSupabaseClient<Database>(event)
@@ -28,7 +29,7 @@ export default defineEventHandler(async (event) => {
     // 日期格式化工具
     const formatDate = (dateString: string | null) => {
       if (!dateString) return 'TBD'
-      return new Intl.DateTimeFormat('en-CA').format(new Date(dateString))
+      return formatTaipeiDate(dateString)
     }
 
     const formattedTourney = {
