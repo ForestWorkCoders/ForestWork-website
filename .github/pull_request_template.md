@@ -11,7 +11,7 @@
 <!-- What you ran and what you checked by hand. -->
 
 ## Screenshots
-<!-- Delete this table if nothing visible changed. -->
+<!-- Keep the table and fill every cell. If nothing visible changed, write "n/a (no UI)". -->
 | View / device | Light | Dark |
 | --- | --- | --- |
 | e.g. Home, desktop | | |
