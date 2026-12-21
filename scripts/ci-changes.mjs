@@ -24,7 +24,7 @@ export function changedFiles(base, head, event, run = execFileSync) {
   const range = diffRange(base, head, event)
   if (!range) return null
   try {
-    const out = run('git', ['diff', '--name-only', '-z', range], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 })
+    const out = run('git', ['diff', '--name-only', '--no-renames', '-z', range], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 })
     return out.split('\0').filter(Boolean)
   } catch {
     return null
