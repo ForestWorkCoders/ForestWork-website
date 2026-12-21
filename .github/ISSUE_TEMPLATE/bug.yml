@@ -1,0 +1,63 @@
+name: Bug
+description: Something on the site or the Discord bot is broken
+type: Bug
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Pick the closest content area. The maintainer sets the milestone from this (forms cannot set one).
+      options:
+        - Mahjong
+        - PB2
+        - Gartic Phone
+        - Minecraft SMP
+        - CTF
+        - Discord bot
+        - Profiles & members
+        - Site
+        - Platform
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Bug (fix it)
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: What is wrong, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: Include the error text or a screenshot if you have one.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Who is affected and how badly.
+    validations:
+      required: false
