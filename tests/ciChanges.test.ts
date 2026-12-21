@@ -29,6 +29,13 @@ test('a .md under app/ is docs by the allow-list', () => {
   assert.equal(classify(['app/components/NOTES.md']), 'false')
 })
 
+test('anything under public/ is code, even a .md', () => {
+  assert.equal(classify(['public/brand/BRAND_GUIDELINES.md']), 'true')
+  assert.equal(classify(['public/e2e/tournament-info.md']), 'true')
+  assert.equal(classify(['README.md', 'public/brand/BRAND_GUIDELINES.md']), 'true')
+  assert.equal(classify(['docs/public/notes.md']), 'false') // only a top-level public/ is served
+})
+
 test('lookalikes are code', () => {
   for (const f of ['LICENSE.txt', 'docs/LICENSE', 'README.md.bak', 'notes.mdx', '.github/CODEOWNERS.bak',
     '.github/ISSUE_TEMPLATE', 'x/.github/ISSUE_TEMPLATE/a.yml', 'package.json', 'pnpm-lock.yaml', 'public/logo.png']) {

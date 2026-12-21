@@ -7,7 +7,8 @@ import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 // The one place to extend. A path is docs when it matches ANY alternative; a change is docs-only when EVERY file does.
-export const DOCS_ONLY = /\.md$|^\.github\/ISSUE_TEMPLATE\/|^\.github\/pull_request_template\.md$|^\.github\/CODEOWNERS$|^LICENSE$/
+// Anything under public/ is served by the site, so it is code even when it is a .md (the lookahead).
+export const DOCS_ONLY = /^(?!public\/)(?:.*\.md|\.github\/ISSUE_TEMPLATE\/.*|\.github\/pull_request_template\.md|\.github\/CODEOWNERS|LICENSE)$/
 
 const ZEROS = /^0+$/
 
