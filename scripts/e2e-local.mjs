@@ -84,12 +84,14 @@ const port = await new Promise((res) => {
 const baseUrl = `http://127.0.0.1:${port}`
 // The write specs sign their own sessions: this secret goes to the server and, as E2E_SESSION_SECRET, to Playwright.
 const sessionSecret = randomBytes(32).toString('hex')
+const cronSecret = randomBytes(32).toString('hex') // same idea for /api/cron/*: the sync-xp spec sends it as the bearer
 const server = spawn(process.execPath, ['--import', './scripts/e2e-discord-stub.mjs', '.output/server/index.mjs'], {
   stdio: ['ignore', 'inherit', 'inherit'],
   env: {
     ...base, ...supabaseEnv,
     NODE_ENV: 'production', NITRO_HOST: '127.0.0.1', NITRO_PORT: String(port),
     SESSION_SECRET: sessionSecret,
+    CRON_SECRET: cronSecret,
     // Dummies so the login and CTF routes answer instead of 500. They never reach Discord: the stub answers the guild-member
     // check itself and throws on any other Discord request.
     E2E_DISCORD_STUB: '1',
@@ -130,7 +132,7 @@ try {
   log(`server up on ${baseUrl} (${secs(t)}), running playwright`)
   const tt = Date.now()
   const pw = spawnSync(process.execPath, [require.resolve('@playwright/test/cli'), 'test', ...process.argv.slice(2).filter((a, i) => !(i === 0 && a === '--'))], {
-    stdio: 'inherit', env: { ...base, BASE_URL: baseUrl, E2E_SESSION_SECRET: sessionSecret }
+    stdio: 'inherit', env: { ...base, BASE_URL: baseUrl, E2E_SESSION_SECRET: sessionSecret, E2E_CRON_SECRET: cronSecret }
   })
   code = pw.status ?? 1
   log(`playwright: ${secs(tt)} (exit ${code})`)
