@@ -106,7 +106,7 @@ const failed = ref(false)
 
 /* Holo: a diagonal spectrum sweep that slides with the pointer */
 .finish-holo {
-  --edge: linear-gradient(135deg, #ecfeff, #22b8d6 30%, #f1f5f9 55%, #0e96b8 80%, #cffafe);
+  --edge: linear-gradient(135deg, #a5f3fc, #22b8d6 30%, #cbd5e1 55%, #0e96b8 80%, #67e8f9);
   --glow: rgb(34 211 238 / 0.85);
   --foil: repeating-linear-gradient(115deg, hsl(350 95% 62%) 0%, hsl(45 100% 60%) 6%, hsl(130 85% 55%) 12%, hsl(190 100% 60%) 18%, hsl(235 95% 68%) 24%, hsl(295 90% 65%) 30%, hsl(350 95% 62%) 36%);
   --size: 250% 250%;
@@ -142,23 +142,29 @@ const failed = ref(false)
   --layers: soft-light, normal, normal;
   --blend: color-dodge;
   --damp: brightness(0.55) contrast(1.5) saturate(1.3);
-  --strength: 0.75;
+  --strength: 0.65;
+  --glare: 0.42;
+}
+/* color-dodge bleaches pale art: while live the art steps down a little, so the burst has room to show on it */
+.finish-rainbow img {
+  filter: brightness(calc(1 - var(--live, 0) * 0.18)) contrast(calc(1 + var(--live, 0) * 0.12));
+  transition: filter 0.3s ease-out;
 }
 
-/* Gold: gold glitter and a warm sweep */
+/* Gold: gold glitter and a warm sweep, no tint. Under hard-light every sweep colour has all channels >= 50%, so it only adds
+   light and the art keeps its colours; only the darker flecks print on white art. */
 .finish-gold {
   --edge: radial-gradient(circle at 30% 20%, #fff3c4, #f0bb1a 35%, #a87008 70%, #e8b010);
   --glow: rgb(240 187 26 / 0.9);
   --foil:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.42' numOctaves='1' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.93 0 0 0 0 0.62 14 0 0 0 -9.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='130'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='1' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.55 0 0 0 0 0 14 0 0 0 -9.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
-    linear-gradient(115deg, transparent 30%, hsl(42 100% 52% / 0.55) 42%, hsl(50 100% 85% / 0.75) 50%, hsl(36 100% 48% / 0.55) 58%, transparent 70%),
-    linear-gradient(hsl(43 100% 50% / 0.12), hsl(36 100% 45% / 0.12));
-  --size: 160px 160px, 130px 130px, 250% 250%, 100% 100%;
-  --position: var(--glare-x, 50%) var(--glare-y, 30%), var(--foil-shift, 50%) var(--foil-shift, 50%), var(--foil-shift, 50%) var(--foil-shift, 50%), 0 0;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='130'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='1' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.55 0 0 0 0 0 14 0 0 0 -8.8'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    linear-gradient(115deg, transparent 38%, hsl(45 100% 72% / 0.45) 45%, hsl(48 100% 85% / 0.7) 50%, hsl(45 100% 72% / 0.45) 55%, transparent 62%);
+  --size: 160px 160px, 130px 130px, 250% 250%;
+  --position: var(--glare-x, 50%) var(--glare-y, 30%), var(--foil-shift, 50%) var(--foil-shift, 50%), var(--foil-shift, 50%) var(--foil-shift, 50%);
   --blend: hard-light;
-  --strength: 0.65;
-  --glare: 0.45;
+  --strength: 0.8;
+  --glare: 0.42;
 }
 
 /* Reduced motion: the border and a still, faint foil. No glare, no transitions (the overlay sets --live: 1, so it is ignored here). */
@@ -172,6 +178,10 @@ const failed = ref(false)
   }
   .glare {
     display: none;
+  }
+  .finish-rainbow img {
+    filter: none;
+    transition: none;
   }
 }
 </style>
