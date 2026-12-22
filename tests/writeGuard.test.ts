@@ -52,6 +52,6 @@ test('the Discord stub answers only the guild-member check and throws on any oth
   assert.equal(member('900000000000000003'), 200)
   assert.equal(member('900000000000000099'), 404)
   assert.equal(member('311484597248720907'), 404) // a real-looking id is never "in the guild"
-  for (const url of ['https://discord.com/api/v10/users/@me', 'https://discord.com/api/oauth2/token', 'https://cdn.discordapp.com/x.png', 'https://discord.com/api/v10/guilds/1/members/9000000000000000x'])
+  for (const url of ['https://discord.com/api/v10/users/@me', 'https://discord.com/api/oauth2/token', 'https://cdn.discordapp.com/x.png', 'https://discord.com./api/v10/users/@me', 'https://media.discordapp.net/x.png', 'https://discord.com/api/v10/guilds/1/members/9000000000000000x'])
     assert.throws(() => discordAnswer(url), /refusing/, url)
 })

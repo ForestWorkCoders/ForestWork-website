@@ -1,14 +1,16 @@
 // Saving a profile edit on the local stack (WL26e, #445). WRITES member_profiles.bond_status and intro of seeded member moss_knight.
-// Runs only via `pnpm e2e:local`. The test puts the two texts back (both empty in the seed) so a rerun on the same database still passes.
+// Runs only via `pnpm e2e:local`. The tests run in parallel workers, so each writes a member no other test touches: PEW-01 moss_knight,
+// PEW-03 fern_walker; PEW-02 (refusals only) and PEW-03's "other member" read ember_fox, whom nothing writes.
+// Each test puts the two texts back (both empty in the seed) so a rerun on the same database still passes.
 import type { BrowserContext } from '@playwright/test'
 import { test, expect } from './write-fixtures'
 import { hydrated } from './helpers'
 import { MEMBERS, signInAs } from './session'
 
-const ID = MEMBERS.moss.id
+const ID = MEMBERS.moss.id // PEW-01's member
 const PATCH = '/api/members/me/profile'
-const saved = async (context: BrowserContext) => {
-  const p = await (await context.request.get(`/api/members/${ID}/profile`)).json()
+const saved = async (context: BrowserContext, id = ID) => {
+  const p = await (await context.request.get(`/api/members/${id}/profile`)).json()
   return { bond_status: p.bond_status, intro: p.intro }
 }
 
@@ -44,9 +46,9 @@ test.describe('profile edit (writes)', () => {
     expect((await guest.patch(PATCH, { data: { intro: 'x' }, headers: { origin: baseURL! } })).status()).toBe(401)
     await guest.dispose()
 
-    await signInAs(context, baseURL, MEMBERS.moss)
+    await signInAs(context, baseURL, MEMBERS.ember)
     const same = { origin: baseURL! }
-    const before = await saved(context)
+    const before = await saved(context, MEMBERS.ember.id)
     expect((await context.request.patch(PATCH, { data: { intro: 'x' } })).status(), 'no Origin header').toBe(403)
     expect((await context.request.patch(PATCH, { data: { intro: 'x' }, headers: { origin: 'https://evil.example' } })).status(), 'foreign Origin').toBe(403)
     expect((await context.request.patch(PATCH, { data: { intro: 'x'.repeat(191) }, headers: same })).status(), 'intro over 190').toBe(400)
@@ -54,17 +56,17 @@ test.describe('profile edit (writes)', () => {
     expect((await context.request.patch(PATCH, { data: { bond_status: 'two\nlines' }, headers: same })).status(), 'bond on two lines').toBe(400)
     expect((await context.request.patch(PATCH, { data: { intro: 42 }, headers: same })).status(), 'not a string').toBe(400)
     expect((await context.request.patch(PATCH, { data: {}, headers: same })).status(), 'nothing to update').toBe(400)
-    expect(await saved(context)).toEqual(before)
+    expect(await saved(context, MEMBERS.ember.id)).toEqual(before)
   })
 
   test('PEW-03 a member can only edit their own profile: the id comes from the session, a body id is ignored', async ({ context, baseURL }) => {
-    await signInAs(context, baseURL, MEMBERS.moss)
+    await signInAs(context, baseURL, MEMBERS.fern)
     const other = MEMBERS.ember.id
     const otherBefore = (await (await context.request.get(`/api/members/${other}/profile`)).json()).intro
     const res = await context.request.patch(PATCH, { data: { intro: 'mine', discord_id: other, userId: other }, headers: { origin: baseURL! } })
     expect(res.status()).toBe(200)
     expect((await (await context.request.get(`/api/members/${other}/profile`)).json()).intro).toBe(otherBefore)
     await context.request.patch(PATCH, { data: { intro: '' }, headers: { origin: baseURL! } }) // back to the seed
-    expect((await saved(context)).intro).toBeNull()
+    expect((await saved(context, MEMBERS.fern.id)).intro).toBeNull()
   })
 })

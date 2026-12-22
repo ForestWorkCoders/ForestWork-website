@@ -2,12 +2,13 @@
 // The CTF submit route asks Discord whether the player is in the guild. The local test server has no real bot token and must
 // never reach Discord, so this answers that one call itself and refuses every other request to a Discord host.
 // Seeded members (9000000000000000NN, NN below 20) are in the guild; any other id is not.
-const DISCORD = /(^|\.)(discord\.com|discordapp\.com|discord\.gg|discordsays\.com)$/i
+const DISCORD = /discord/i // any host with "discord" in it, so discordapp.net or discord.com. (trailing dot) cannot slip through
 const MEMBER_CALL = /^\/api\/v\d+\/guilds\/\d+\/members\/(\d+)$/
 const SEEDED = /^9000000000000000[01]\d$/
 
 export function discordAnswer(url) {
-  const { hostname, pathname } = new URL(url)
+  const { hostname: host, pathname } = new URL(url)
+  const hostname = host.replace(/\.$/, '')
   if (!DISCORD.test(hostname)) return null // not Discord: pass through
   const id = MEMBER_CALL.exec(pathname)?.[1]
   if (id === undefined) throw new Error(`e2e discord stub: refusing ${hostname}${pathname}`)

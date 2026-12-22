@@ -34,5 +34,9 @@ test.describe('activities submit (writes)', () => {
     })
     expect(res.status()).toBe(200)
     expect(await res.json()).toEqual(expect.objectContaining({ success: true, attemptId: expect.anything(), submittedAt: expect.any(String) }))
+    // Stored for the ticket's owner, not the body's discord_id: pine has the score, ember has none in module 2.
+    const best = async (m: { id: string }) => (await (await request.get(`/api/activities/leaderboard?moduleId=2&discordId=${m.id}`)).json()).personalBests[2]
+    expect(await best(MEMBERS.pine)).toBeGreaterThanOrEqual(777)
+    expect(await best(MEMBERS.ember)).toBeUndefined()
   })
 })
