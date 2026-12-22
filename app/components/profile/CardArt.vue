@@ -97,8 +97,11 @@ const failed = ref(false)
   );
 }
 
-/* Reverse: the foil is on the frame, the middle stays plain. The outer edge is the .art clip (one radius, nothing leaks);
-   the mask punches a rounded hole: an SVG stretched over the box (rx 2.5% of width, ry 1.5% of height = ~0.5rem on a 4:7 card). */
+/* Reverse: the foil is on the frame, the middle stays plain. --ring is a mask in the art's own 600x1050 box: the hole follows the
+   art's inner window (square TL/BR, big TR/BL curves) about 2px inside it, so the foil overlaps the frame edge and no dark wedge shows. */
+.foil {
+  --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 1050' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H600V1050H0ZM38 24H430C497 24 544 71 558 150C564 185 564 220 564 260V1006A3 3 0 0 1 561 1009H170C103 1009 56 962 42 883C36 848 36 813 36 773V27A3 3 0 0 1 39 24Z'/%3E%3C/svg%3E");
+}
 .finish-reverse .foil {
   --rest: 0.55;
   --gain: 0.4;
@@ -110,7 +113,7 @@ const failed = ref(false)
     hsl(255 55% 72% / 0.7) 7px 14px,
     hsl(190 60% 80% / 0.8) 14px 21px
   );
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H100V100H0ZM11.5 7H88.5A2.5 1.5 0 0 1 91 8.5V91.5A2.5 1.5 0 0 1 88.5 93H11.5A2.5 1.5 0 0 1 9 91.5V8.5A2.5 1.5 0 0 1 11.5 7Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: var(--ring) 0 0 / 100% 100% no-repeat;
 }
 
 /* Rainbow: full-spectrum bands across the whole card */
@@ -131,31 +134,41 @@ const failed = ref(false)
   );
 }
 
-/* Gold foil: bright metallic gold (hue 38-48, saturated, not the pale medal yellow). Overlay keeps the art's colours;
-   a cream highlight band slides with --foil-shift, a warm shadow band trails it, fine diagonal lines give the foil grain. */
+/* Gold foil: the frame becomes bright metallic gold (opaque, so it reads at rest and is not the pale medal yellow); the art keeps its
+   own colours and only a thin cream sheen band slides across it with --foil-shift. */
 .finish-gold .foil {
-  --rest: 0.6;
-  --gain: 0.3;
-  background-size: 230% 230%;
+  --rest: 0.85;
+  --gain: 0.15;
+  background-size: 250% 250%;
+  background-image: linear-gradient(115deg, #7a5a00 0%, #ffd84a 25%, #fff6c2 40%, #ffcf33 55%, #a87a00 75%, #ffe27a 100%);
+  mask: var(--ring) 0 0 / 100% 100% no-repeat;
+}
+.finish-gold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: calc(0.6 + var(--live, 0) * 0.4);
+  transition: opacity 0.3s ease-out;
   mix-blend-mode: overlay;
-  box-shadow: inset 0 0 0 2px hsl(44 100% 78% / 0.7);
-  background-image:
-    repeating-linear-gradient(125deg, transparent 0 5px, hsl(48 100% 96% / 0.4) 5px 7px),
-    linear-gradient(
-      125deg,
-      hsl(40 95% 55%) 0%,
-      hsl(44 100% 68%) 22%,
-      hsl(48 100% 94%) 34%,
-      hsl(42 95% 62%) 46%,
-      hsl(38 90% 46%) 60%,
-      hsl(43 100% 66%) 78%,
-      hsl(46 100% 82%) 100%
-    );
+  background-size: 250% 250%;
+  background-position: var(--foil-shift, 50%) var(--foil-shift, 50%);
+  background-image: linear-gradient(
+    115deg,
+    transparent 36%,
+    hsl(46 100% 82% / 0.35) 44%,
+    hsl(50 100% 97%) 50%,
+    hsl(46 100% 82% / 0.35) 56%,
+    transparent 64%
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
   .foil,
   .glare {
+    transition: none;
+  }
+  .finish-gold::after {
     transition: none;
   }
   .glare {
