@@ -35,7 +35,7 @@ function fakeDb(tables: Record<string, Row[]>, fail?: string) {
     from(table: string) {
       const call: Call = { table, eq: [] }
       calls.push(call)
-      const result = <T>(data: T) => fail === table ? { data: null, error: new Error('boom') } : { data, error: null }
+      const result = <T>(data: T) => fail === table ? { data: null, error: new Error('boom') } : { data, error: null, count: rows().length }
       const rows = () => (tables[table] ?? []).filter(r => call.eq.every(([c, v]) => r[c] === v))
       const q = {
         select(cols: string) {
@@ -82,7 +82,8 @@ test('toPublicProfile: maps every public field and keeps the ID a string', () =>
     level: { level: 62, xp: 1234, into_level: 14, per_level: 20 },
     bond_status: 'with you',
     intro: 'hi',
-    mahjong: null
+    mahjong: null,
+    cards_count: 0
   })
 })
 
@@ -213,4 +214,10 @@ test('levelFromXp: junk input is 0 XP, never NaN or a negative level', () => {
 test('PROFILE_COLUMNS no longer selects the dropped level column', () => {
   assert.doesNotMatch(PROFILE_COLUMNS, /\blevel\b/)
   assert.match(PROFILE_COLUMNS, /\bxp\b/)
+})
+
+test('fetchPublicProfile: cards_count counts the member\'s awards; a failed count query gives 0', async () => {
+  const tables = { discord_users: [{ ...user, discord_id: ID }], card_awards: [{ discord_id: ID }, { discord_id: ID }, { discord_id: '1' }] }
+  assert.equal((await fetchPublicProfile(fakeDb(tables).db, ID, GUILD))?.cards_count, 2)
+  assert.equal((await fetchPublicProfile(fakeDb(tables, 'card_awards').db, ID, GUILD))?.cards_count, 0)
 })

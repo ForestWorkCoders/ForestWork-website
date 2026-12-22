@@ -10,6 +10,8 @@ const baseURL = process.env.BASE_URL || 'http://localhost:3000'
 // that refusal can be seen; it never lifts the refusal.
 const WRITE_SPECS = '**/*.write.spec.ts'
 const skipWrite = writeRefusal(baseURL) && !process.env.E2E_FORCE_WRITE_SPECS ? [WRITE_SPECS] : []
+// The Cards tab spec is read-only apart from an idempotent bucket upload, and its touch behaviour (gyro, swipe) needs the phone project
+const WRITE_SPECS_EXCEPT_CARDS_TAB = /^(?!.*profile-cards).*\.write\.spec\.ts$/
 const BYPASS_STATE = 'node_modules/.cache/e2e-bypass-state.json'
 
 export default defineConfig({
@@ -43,7 +45,7 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     // Chromium with a phone viewport + touch; avoids needing WebKit.
     // HTTP-only and axe sweeps do not depend on the viewport, so they run once (desktop).
-    // Write specs run once (desktop): a second run would meet the first one's data.
-    { name: 'phone', use: { ...devices['Pixel 7'] }, testIgnore: ['**/seo-api.spec.ts', '**/a11y-axe.spec.ts', '**/discord-embeds.spec.ts', WRITE_SPECS] },
+    // Write specs run once (desktop): a second run would meet the first one's data. Exception: profile-cards.write.spec.ts runs on both.
+    { name: 'phone', use: { ...devices['Pixel 7'] }, testIgnore: ['**/seo-api.spec.ts', '**/a11y-axe.spec.ts', '**/discord-embeds.spec.ts', WRITE_SPECS_EXCEPT_CARDS_TAB] },
   ],
 })

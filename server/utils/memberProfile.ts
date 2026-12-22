@@ -86,6 +86,8 @@ export interface PublicProfile {
   intro: string | null
   /** Linked Mahjong Soul account (mahjong.participants), else null */
   mahjong: { account_id: number, nickname: string | null, achievements: Achievement[] } | null
+  /** Cards owned (copies): only used to decide whether the Cards tab shows */
+  cards_count: number
 }
 
 const num = (v: unknown): number => {
@@ -94,7 +96,7 @@ const num = (v: unknown): number => {
 }
 
 /** user row + optional member_profiles row -> public profile. Built field by field: unknown columns never pass through. */
-export function toPublicProfile(user: UserRow, profile: ProfileRow | null | undefined, guildId: string | undefined, mahjong: PublicProfile['mahjong'] = null): PublicProfile {
+export function toPublicProfile(user: UserRow, profile: ProfileRow | null | undefined, guildId: string | undefined, mahjong: PublicProfile['mahjong'] = null, cardsCount = 0): PublicProfile {
   const p = profile ?? {}
   return {
     discord_id: user.discord_id,
@@ -120,7 +122,8 @@ export function toPublicProfile(user: UserRow, profile: ProfileRow | null | unde
     level: levelFromXp(num(p.xp)),
     bond_status: p.bond_status ?? null,
     intro: p.intro ?? null,
-    mahjong
+    mahjong,
+    cards_count: cardsCount
   }
 }
 
@@ -155,10 +158,11 @@ async function achievementsOrEmpty(db: MemberDb, accountId: number): Promise<Ach
 
 /** null = no such member. Left members are still returned (in_guild false). Throws on a database error. */
 export async function fetchPublicProfile(db: MemberDb, id: string, guildId: string | undefined): Promise<PublicProfile | null> {
-  const [user, profile, participant] = await Promise.all([
+  const [user, profile, participant, cards] = await Promise.all([
     db.from('discord_users').select(USER_COLUMNS).eq('discord_id', id).maybeSingle(),
     db.from('member_profiles').select(PROFILE_COLUMNS).eq('discord_id', id).maybeSingle(),
-    db.schema('mahjong').from('participants').select(PARTICIPANT_COLUMNS).eq('discord_id', id).maybeSingle()
+    db.schema('mahjong').from('participants').select(PARTICIPANT_COLUMNS).eq('discord_id', id).maybeSingle(),
+    db.from('card_awards').select('id', { count: 'exact', head: true }).eq('discord_id', id)
   ])
   if (user.error) throw user.error
   if (profile.error) throw profile.error
@@ -168,7 +172,8 @@ export async function fetchPublicProfile(db: MemberDb, id: string, guildId: stri
   const mahjong = accountId == null
     ? null
     : { account_id: accountId as number, nickname: (participant.data.nickname as string | null) ?? null, achievements: await achievementsOrEmpty(db, accountId) }
-  return toPublicProfile(user.data, profile.data, guildId, mahjong)
+  // The count only hides or shows a tab: a failed query hides it rather than taking the profile down
+  return toPublicProfile(user.data, profile.data, guildId, mahjong, cards.error ? 0 : cards.count ?? 0)
 }
 
 /** Only ever filters by the ID it is given: the route passes the session's ID and nothing from the request. */

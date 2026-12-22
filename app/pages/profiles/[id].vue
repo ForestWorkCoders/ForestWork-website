@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Public member profile. The Mahjong tab shows for members with a linked Mahjong Soul account; the keys tab only for the signed-in owner and loads lazily (KeysPanel).
+// Public member profile. The Mahjong tab shows for members with a linked Mahjong Soul account, the Cards tab for members who own cards; the keys tab only for the signed-in owner and loads lazily (KeysPanel).
 import type { Achievement } from '~/types/mahjong'
 
 interface Profile {
@@ -18,6 +18,7 @@ interface Profile {
   bond_status: string | null
   intro: string | null
   mahjong: { account_id: number, nickname: string | null, achievements: Achievement[] } | null
+  cards_count: number
 }
 
 const route = useRoute()
@@ -63,6 +64,7 @@ const keysOpened = ref(false)
 const tabs = computed(() => [
   { label: '總覽 · Overview', value: 'overview', icon: 'i-lucide-layout-grid' },
   ...(profile.value?.mahjong ? [{ label: '雀魂 · Mahjong', value: 'mahjong', icon: 'i-lucide-trophy' }] : []),
+  ...(profile.value?.cards_count ? [{ label: '卡片 · Cards', value: 'cards', icon: 'i-lucide-layers' }] : []),
   ...(isOwner.value ? [{ label: '我的金鑰 · My keys', value: 'keys', icon: 'i-lucide-key-round' }] : [])
 ])
 // The tab named by ?tab= (a link from a player's name, back/forward, a shared URL); a tab that does not exist here means the Overview
@@ -70,16 +72,22 @@ const queryTab = () => String(tabs.value.find(t => t.value === route.query.tab)?
 const tab = ref(queryTab())
 // The sanma stats (and the charts library behind them) load when the Mahjong tab is first opened, never before
 const mahjongOpened = ref(tab.value === 'mahjong')
+// The cards load the same way: nothing is fetched until the Cards tab is first opened
+const cardsOpened = ref(tab.value === 'cards')
 // The URL follows the tab (replace: no history entry per click; other query params stay; the Overview has no param)
 watch(tab, (t) => {
   const query = { ...route.query, tab: t === 'overview' ? undefined : t } // vue-router leaves out undefined
   if (route.query.tab !== query.tab) navigateTo({ query }, { replace: true })
   if (t === 'keys') keysOpened.value = true
   if (t === 'mahjong') mahjongOpened.value = true
+  if (t === 'cards') cardsOpened.value = true
 })
 watch(() => route.query.tab, () => (tab.value = queryTab()))
 // Another member: charts load again only if the Mahjong tab is the one on screen
-watch(id, () => (mahjongOpened.value = tab.value === 'mahjong'))
+watch(id, () => {
+  mahjongOpened.value = tab.value === 'mahjong'
+  cardsOpened.value = tab.value === 'cards'
+})
 watch(isOwner, (owner) => {
   if (owner) return void (tab.value = queryTab()) // a reload on ?tab=keys: the tab exists only now
   tab.value = 'overview'
@@ -454,7 +462,20 @@ const levelPct = computed(() => {
         />
       </div>
 
-      <!-- 6. Keys (owner only, loaded on first view) -->
+      <!-- 6. Cards (lazy: fetched when the tab first opens) -->
+      <div
+        v-if="profile.cards_count"
+        v-show="tab === 'cards'"
+        role="tabpanel"
+        aria-label="卡片 · Cards"
+      >
+        <ProfileCardsTab
+          v-if="cardsOpened"
+          :member-id="id"
+        />
+      </div>
+
+      <!-- 7. Keys (owner only, loaded on first view) -->
       <ProfileKeysPanel
         v-if="isOwner && keysOpened"
         v-show="tab === 'keys'"
