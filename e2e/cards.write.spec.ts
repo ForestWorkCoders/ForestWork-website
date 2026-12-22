@@ -2,10 +2,16 @@
 // real 600x1050 PNG to the LOCAL `cards` bucket (a write, so this runs only via `pnpm e2e:local`, which passes the local URL and key).
 // ember_fox owns: souvenir (gold), Ember Card x2 (holo + rainbow), Moss Card x1 (plain). Nobody owns e2e-unowned.
 import sharp from 'sharp'
+import type { APIRequestContext } from '@playwright/test'
 import { test, expect } from './write-fixtures'
 import { MEMBERS } from './session'
 
 const cards = (id: string) => `/api/members/${id}/cards`
+/** Canonical thumb URL of a card, as the member's cards route emits it */
+async function thumbPath(request: APIRequestContext, cardId: string): Promise<string> {
+  const list = await (await request.get(cards(MEMBERS.ember.id))).json()
+  return list.find((c: { id: string }) => c.id === cardId).thumbUrl
+}
 
 test.describe('member cards (writes: bucket upload)', () => {
   test.beforeAll(async () => {
@@ -44,7 +50,7 @@ test.describe('member cards (writes: bucket upload)', () => {
   })
 
   test('CRD-04 the thumbnail is a 300x525 WebP cached for a year; an unknown or malformed card id is refused without long caching', async ({ request }) => {
-    const res = await request.get('/api/cards/e2e-ember/thumb?v=1')
+    const res = await request.get(await thumbPath(request, 'e2e-ember'))
     expect(res.status()).toBe(200)
     expect(res.headers()['content-type']).toBe('image/webp')
     expect(res.headers()['cache-control']).toBe('public, max-age=31536000, s-maxage=31536000, immutable')
@@ -52,9 +58,32 @@ test.describe('member cards (writes: bucket upload)', () => {
     expect([meta.format, meta.width, meta.height]).toEqual(['webp', 300, 525])
 
     for (const [id, status] of [['no-such-card', 404], ['Bad_Id', 400], ['e2e-moss', 502]] as const) { // e2e-moss: a row, but no file in the bucket
-      const bad = await request.get(`/api/cards/${id}/thumb`)
+      const bad = await request.get(id === 'e2e-moss' ? await thumbPath(request, id) : `/api/cards/${id}/thumb`)
       expect(bad.status(), id).toBe(status)
       expect(bad.headers()['cache-control'] ?? '', id).not.toContain('immutable')
+    }
+  })
+
+  test('CRD-05 a wrong or missing v is a cacheable 302 to the canonical URL, with no upstream fetch', async ({ request }) => {
+    const canonical = await thumbPath(request, 'e2e-moss') // e2e-moss has no file in the bucket: a fetch would be a 502
+    for (const q of ['?v=1', '', '?v=1&v=2']) {
+      const res = await request.get(`/api/cards/e2e-moss/thumb${q}`, { maxRedirects: 0 })
+      expect(res.status(), q).toBe(302)
+      expect(new URL(res.headers().location!, 'http://x').pathname + new URL(res.headers().location!, 'http://x').search, q).toBe(canonical)
+      expect(res.headers()['cache-control'], q).toContain('s-maxage=60')
+    }
+    expect((await request.get(canonical, { maxRedirects: 0 })).status()).toBe(502)
+  })
+
+  test('CRD-06 cards.image_path refuses traversal, absolute, backslash and URL values', async () => {
+    for (const image_path of ['../x.png', '/abs.png', 'a\\b.png', 'http://x/y.png', 'a/../b.png']) {
+      const res = await fetch(`${process.env.E2E_SUPABASE_URL}/rest/v1/cards`, {
+        method: 'POST',
+        headers: { 'authorization': `Bearer ${process.env.E2E_SUPABASE_SECRET_KEY}`, 'apikey': process.env.E2E_SUPABASE_SECRET_KEY!, 'content-type': 'application/json' },
+        body: JSON.stringify({ id: 'e2e-bad-path', title: 'Bad', kind: 'upgradable', image_path })
+      })
+      expect(res.status, image_path).toBe(400)
+      expect((await res.json()).code, image_path).toBe('23514')
     }
   })
 })

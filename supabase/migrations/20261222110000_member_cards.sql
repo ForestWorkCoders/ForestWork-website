@@ -45,11 +45,12 @@ CREATE TABLE public.cards (
   sort_order integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT cards_image_path_safe CHECK (image_path ~ '^[A-Za-z0-9][A-Za-z0-9._/-]*$' AND image_path !~ '(^|/)\.\.(/|$)'),
   CONSTRAINT cards_souvenir_has_fixed_finish CHECK ((kind = 'souvenir') = (fixed_finish IS NOT NULL))
 );
 COMMENT ON TABLE public.cards IS 'One row per card design. Art = file image_path in the public bucket "cards" (600x1050).';
 COMMENT ON COLUMN public.cards.id IS 'Slug, e.g. gamescom-2026. Used in the thumbnail URL.';
-COMMENT ON COLUMN public.cards.image_path IS 'File name in the public bucket "cards"';
+COMMENT ON COLUMN public.cards.image_path IS 'File name in the public bucket "cards": ASCII letters, digits and . _ / - only, no ".." segment (it becomes part of a fetch URL)';
 COMMENT ON COLUMN public.cards.fixed_finish IS 'Souvenir only: the finish every copy has. Null for upgradable';
 COMMENT ON COLUMN public.cards.updated_at IS 'Changes on every UPDATE; it is the thumbnail cache key, so bump it when the art is replaced';
 
@@ -147,6 +148,9 @@ DO $$
 BEGIN
   IF (SELECT count(*) FROM public.card_finishes) <> 5 THEN
     RAISE EXCEPTION 'card_finishes should hold 5 tiers';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.cards'::regclass AND conname = 'cards_image_path_safe') THEN
+    RAISE EXCEPTION 'cards_image_path_safe missing';
   END IF;
   IF has_table_privilege('anon', 'public.cards', 'SELECT') OR has_table_privilege('authenticated', 'public.cards', 'SELECT')
      OR has_table_privilege('anon', 'public.card_awards', 'SELECT') OR has_table_privilege('authenticated', 'public.card_awards', 'SELECT')

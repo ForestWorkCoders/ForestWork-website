@@ -37,9 +37,12 @@ export function cardImageUrl(base: string, path: string): string {
   return `${base}/${path.split('/').map(encodeURIComponent).join('/')}`
 }
 
-/** Our resized thumbnail. `v` is only a cache key: a new updated_at is a new URL. */
+/** The `v` cache key of a thumbnail URL: the updated_at epoch. */
+export const thumbVersion = (updatedAt: string): string => String(Date.parse(updatedAt) || 0)
+
+/** Our resized thumbnail. `v` is a cache key: a new updated_at is a new URL; the route redirects any other `v` here. */
 export function cardThumbUrl(id: string, updatedAt: string): string {
-  return `/api/cards/${encodeURIComponent(id)}/thumb?v=${Date.parse(updatedAt) || 0}`
+  return `/api/cards/${encodeURIComponent(id)}/thumb?v=${thumbVersion(updatedAt)}`
 }
 
 export function toOwnedCard(row: OwnedCardRow, base: string): OwnedCard {

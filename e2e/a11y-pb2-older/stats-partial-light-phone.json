@@ -1,0 +1,10 @@
+[
+  {
+    "id": "button-name",
+    "impact": "critical",
+    "count": 6,
+    "example": [
+      "#reka-tabs-v-0-17-6-0-trigger-overall"
+    ]
+  }
+]

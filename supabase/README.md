@@ -38,7 +38,7 @@ On Git Bash, set `MSYS_NO_PATHCONV=1` so `/baseline.sql` isn't rewritten to a Wi
 
 Cards are managed in the Supabase dashboard. There is no admin page. Migration `20261222110000_member_cards.sql` creates the tables and the public bucket `cards`.
 
-1. **Upload the art** to Storage, bucket `cards`: one 600x1050 PNG, WebP or JPEG, ideally under 1 MB (the bucket refuses files over 2 MB). Use a plain file name such as `gamescom-2026.png`. The site makes the 300x525 thumbnails itself.
+1. **Upload the art** to Storage, bucket `cards`: one 600x1050 PNG, WebP or JPEG, ideally under 1 MB (the bucket refuses files over 2 MB). Use a plain file name such as `gamescom-2026.png`: ASCII letters, digits and `. _ / -` only, no `..` (the database refuses anything else). The site makes the 300x525 thumbnails itself.
 2. **Add the card** (SQL editor). `id` is a lower-case slug, `image_path` is the file name from step 1. A `souvenir` has a `fixed_finish`; an `upgradable` card must not have one. Lower `sort_order` shows first.
 
    ```sql

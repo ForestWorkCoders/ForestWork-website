@@ -1,7 +1,7 @@
 // Run with: pnpm test  (node's built-in test runner)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cardImageUrl, cardThumbUrl, cardsBaseUrl, isCardId, toOwnedCard } from '../server/utils/cards.ts'
+import { cardImageUrl, cardThumbUrl, cardsBaseUrl, isCardId, thumbVersion, toOwnedCard } from '../server/utils/cards.ts'
 
 const SB = 'https://abc.supabase.co/'
 
@@ -13,12 +13,18 @@ test('cardsBaseUrl: defaults to the public bucket of the Supabase URL; a configu
 
 test('cardImageUrl: every path segment is encoded, slashes between segments stay', () => {
   assert.equal(cardImageUrl('https://x/cards', 'a b/c#d?.png'), 'https://x/cards/a%20b/c%23d%3F.png')
-  assert.equal(cardImageUrl('https://x/cards', '墨綠.png'), 'https://x/cards/%E5%A2%A8%E7%B6%A0.png')
+  assert.equal(cardImageUrl('https://x/cards', 'a é.png'), 'https://x/cards/a%20%C3%A9.png')
 })
 
 test('cardThumbUrl: the version is the updated_at epoch, so new art means a new URL', () => {
   assert.equal(cardThumbUrl('poal', '2026-12-01T00:00:00+00:00'), '/api/cards/poal/thumb?v=1796083200000')
   assert.notEqual(cardThumbUrl('poal', '2026-12-02T00:00:00Z'), cardThumbUrl('poal', '2026-12-01T00:00:00Z'))
+})
+
+test('thumbVersion: the epoch string the route compares ?v= with; the URL carries exactly it', () => {
+  assert.equal(thumbVersion('2026-12-01T00:00:00Z'), '1796083200000')
+  assert.equal(thumbVersion('garbage'), '0')
+  assert.ok(cardThumbUrl('poal', '2026-12-01T00:00:00Z').endsWith(`?v=${thumbVersion('2026-12-01T00:00:00Z')}`))
 })
 
 test('isCardId: lower-case slug only', () => {

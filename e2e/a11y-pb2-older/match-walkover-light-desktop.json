@@ -1,0 +1,10 @@
+[
+  {
+    "id": "color-contrast",
+    "impact": "serious",
+    "count": 1,
+    "example": [
+      "p"
+    ]
+  }
+]
