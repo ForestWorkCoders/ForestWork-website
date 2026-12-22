@@ -435,6 +435,8 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | ASW-01 | `/api/activities/submit`: bad moduleId or score is 400 | automated (activities-submit.write.spec.ts) |
 | ASW-02 | Valid numbers without a valid ticket: 401 | automated (activities-submit.write.spec.ts) |
 | ASW-03 | Valid ticket stores the attempt for the ticket owner | automated (activities-submit.write.spec.ts) |
+| SXP-01 | `/api/cron/sync-xp`: no, wrong or unprefixed bearer is 401 | automated (sync-xp.write.spec.ts) |
+| SXP-02 | With the cron secret it writes the XP awards, replaces the invented xp total, and a repeat changes nothing | automated (sync-xp.write.spec.ts) |
 | SES-01 | A minted cookie is a session (`/api/auth/me`) | automated (session-cookie.write.spec.ts) |
 | SES-02 | Expired, tampered, re-signed or garbage cookie is not | automated (session-cookie.write.spec.ts) |
 
