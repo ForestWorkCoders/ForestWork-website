@@ -34,6 +34,35 @@ On Git Bash, set `MSYS_NO_PATHCONV=1` so `/baseline.sql` isn't rewritten to a Wi
 
 `pnpm db:reset` (and the first `pnpm db:start`) runs `seed.sql` and then `seed/*.sql` after the migrations. `seed.sql` pauses the `fw-sync-*` cron jobs and never creates the Vault secrets `cron_secret` or `cron_site_url`. Since #446 the site URL that `cron_jobs.call_sync` calls is the Vault secret `cron_site_url` (production has it, set by the migration `20261222100000_cron_site_url.sql`): a local stack has none, so even if someone adds a `cron_secret` there, nothing is sent (a WARNING is logged). To try the jobs locally, add `cron_site_url` pointing at a local server yourself. `seed/` holds invented data for the e2e suite: members (Discord IDs `9000000000000000NN`), 41 mahjong tournaments with one fully seeded (the id six specs hard-code), a PB2 tournament with teams and a bracket, and three CTF challenges with flag hashes of made-up flags. Every insert names its columns, so a new nullable column does not break it. `tests/seedData.test.ts` fails if a seed holds a Discord ID outside that range, a flag-style string, or a hash that is not one of the made-up flags' hashes.
 
+## Cards (dashboard how-to)
+
+Cards are managed in the Supabase dashboard. There is no admin page. Migration `20261222110000_member_cards.sql` creates the tables and the public bucket `cards`.
+
+1. **Upload the art** to Storage, bucket `cards`: one 600x1050 PNG, WebP or JPEG, ideally under 1 MB (the bucket refuses files over 2 MB). Use a plain file name such as `gamescom-2026.png`: ASCII letters, digits and `. _ / -` only, no `..` (the database refuses anything else). The site makes the 300x525 thumbnails itself.
+2. **Add the card** (SQL editor). `id` is a lower-case slug, `image_path` is the file name from step 1. A `souvenir` has a `fixed_finish`; an `upgradable` card must not have one. Lower `sort_order` shows first.
+
+   ```sql
+   insert into public.cards (id, title, kind, image_path, fixed_finish, sort_order)
+   values ('gamescom-2026', 'Gamescom 2026', 'souvenir', 'gamescom-2026.png', 'gold', 10),
+          ('poal', 'Poal', 'upgradable', 'poal.png', null, 20);
+   ```
+3. **Give a card to a member**: one row per copy. A souvenir must use its `fixed_finish` (anything else is refused).
+
+   ```sql
+   insert into public.card_awards (discord_id, card_id, finish, reason)
+   values (123456789012345678, 'poal', 'plain', 'Won the October tournament');
+   ```
+4. **Upgrade a copy**: change its finish.
+
+   ```sql
+   update public.card_awards set finish = 'holo' where id = 42;
+   ```
+5. **Replace the art**: upload the new file under the same name (overwrite), then touch the card so the thumbnail address changes: `update public.cards set title = title where id = 'poal';` (any update sets `updated_at`).
+
+Finishes, worst to best: `plain` (1), `holo` (2), `reverse` (3), `rainbow` (4), `gold` (5). The ranks live in `public.card_finishes`. A member's tile shows the best finish they own, with the number of copies.
+
+The art address is one config value: `NUXT_CARDS_BASE_URL` (default: the `cards` bucket of the Supabase project). To move the art to another host, copy the files and set that value. Locally the bucket comes from `[storage.buckets.cards]` in `config.toml`.
+
 ## Regenerating
 
 1. Run `scripts/generate-baseline.sql` on production (read-only) and save the `baseline` value.

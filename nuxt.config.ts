@@ -136,6 +136,11 @@ export default defineNuxtConfig({
     ...(isVercelPreview && { '/**': { headers: { 'X-Robots-Tag': 'noindex' } } })
   },
 
+  runtimeConfig: {
+    // Where the card art is served from; empty = the Supabase public bucket `cards`. Env: NUXT_CARDS_BASE_URL
+    cardsBaseUrl: ''
+  },
+
   compatibilityDate: '2026-06-30',
 
   eslint: {
