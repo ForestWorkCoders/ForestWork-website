@@ -1,14 +1,21 @@
 import { defineConfig, devices } from '@playwright/test'
+import { writeRefusal } from './e2e/writeGuard'
 
-// Read-only regression suite. Point it at any deployment:
+// Read-only regression suite, plus the `*.write.spec.ts` files that run only through `pnpm e2e:local`. Point it at any deployment:
 //   BASE_URL=https://forestwork.vercel.app pnpm e2e
 // Default is the local dev server (which reads whatever Supabase .env points at: never write from tests).
 const baseURL = process.env.BASE_URL || 'http://localhost:3000'
+// Write specs (they change data, on the throwaway local stack only) are left out of every other run: deployed sites, the dev
+// server, smoke. e2e/write-fixtures.ts refuses again at test time. E2E_FORCE_WRITE_SPECS=1 only keeps them in the list so
+// that refusal can be seen; it never lifts the refusal.
+const WRITE_SPECS = '**/*.write.spec.ts'
+const skipWrite = writeRefusal(baseURL) && !process.env.E2E_FORCE_WRITE_SPECS ? [WRITE_SPECS] : []
 const BYPASS_STATE = 'node_modules/.cache/e2e-bypass-state.json'
 
 export default defineConfig({
   testDir: './e2e',
   testMatch: '*.spec.ts',
+  testIgnore: skipWrite,
   fullyParallel: true,
   retries: 0,
   workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : 4,
@@ -36,6 +43,7 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     // Chromium with a phone viewport + touch; avoids needing WebKit.
     // HTTP-only and axe sweeps do not depend on the viewport, so they run once (desktop).
-    { name: 'phone', use: { ...devices['Pixel 7'] }, testIgnore: ['**/seo-api.spec.ts', '**/a11y-axe.spec.ts', '**/discord-embeds.spec.ts'] },
+    // Write specs run once (desktop): a second run would meet the first one's data.
+    { name: 'phone', use: { ...devices['Pixel 7'] }, testIgnore: ['**/seo-api.spec.ts', '**/a11y-axe.spec.ts', '**/discord-embeds.spec.ts', WRITE_SPECS] },
   ],
 })

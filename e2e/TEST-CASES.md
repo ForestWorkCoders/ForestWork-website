@@ -418,7 +418,31 @@ BASE_URL=https://forestwork.vercel.app pnpm e2e -g "HOME-02"    # one case by ID
 key; use a preview deployment or production itself. Reports and traces land in `test-results/` and `playwright-report/`
 (both git-ignored). Retries are off on purpose: a failure is a real failure.
 
+## Write specs (local stack only, WL26e #445)
+
+`e2e/*.write.spec.ts` change data in the throwaway local database. They run only through `pnpm e2e:local`, in the desktop project, on a database reset to the seed. `playwright.config.ts` leaves them out of every other run, `e2e/write-fixtures.ts` refuses again at test time, and none is `@smoke`.
+
+| ID | Behaviour | Status |
+|---|---|---|
+| CTFW-01 | Right flag accepted in the terminal; the same flag again is "already solved"; the solve shows on the leaderboard | automated (ctf-submit.write.spec.ts) |
+| CTFW-02 | Wrong flag (and moss-gate's flag in capitals) rejected, nothing saved | automated (ctf-submit.write.spec.ts) |
+| CTFW-03 | Locked challenge refused before its prerequisite is solved | automated (ctf-submit.write.spec.ts) |
+| CTFW-04 | A player not in the guild is refused | automated (ctf-submit.write.spec.ts) |
+| CTFW-05 | No session or a forged cookie: 401 | automated (ctf-submit.write.spec.ts) |
+| PEW-01 | Owner edits bond and intro in the dialog; saved, survives a reload; clearing restores the seed | automated (profile-edit.write.spec.ts) |
+| PEW-02 | Guest 401, no or foreign Origin 403, too long / multi-line / not text / empty 400, nothing changed | automated (profile-edit.write.spec.ts) |
+| PEW-03 | The edited member is the session's, never a body id | automated (profile-edit.write.spec.ts) |
+| ASW-01 | `/api/activities/submit`: bad moduleId or score is 400 | automated (activities-submit.write.spec.ts) |
+| ASW-02 | Valid numbers without a valid ticket: 401 | automated (activities-submit.write.spec.ts) |
+| ASW-03 | Valid ticket stores the attempt for the ticket owner | automated (activities-submit.write.spec.ts) |
+| SXP-01 | `/api/cron/sync-xp`: no, wrong or unprefixed bearer is 401 | automated (sync-xp.write.spec.ts) |
+| SXP-02 | With the cron secret it writes the XP awards, replaces the invented xp total, and a repeat changes nothing | automated (sync-xp.write.spec.ts) |
+| SES-01 | A minted cookie is a session (`/api/auth/me`) | automated (session-cookie.write.spec.ts) |
+| SES-02 | Expired, tampered, re-signed or garbage cookie is not | automated (session-cookie.write.spec.ts) |
+
 ## Read-only guarantee
+
+The guarantee covers every spec except the write specs above.
 
 - Pages are loaded and read; the only non-GET requests are the unauthenticated rejected-by-auth probes in `seo-api.spec.ts`
   (POST with no cookie and an empty body: AUTH-06, AUTH-07, AUTH-08). They are expected to answer 401 or 4xx and cannot write.
