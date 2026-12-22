@@ -255,7 +255,9 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
   test('CARDS-07 a slow load shows the skeleton, a failed one shows the error with Retry, and Retry loads the cards', async ({ page }) => {
     await openProfile(page)
     let release!: () => void
-    const gate = new Promise<void>((r) => { release = r })
+    const gate = new Promise<void>((r) => {
+      release = r
+    })
     const pattern = '**/api/members/*/cards'
 
     await test.step('slow response: the skeleton shows, then the cards replace it', async () => {
@@ -339,7 +341,9 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
 
   test('CARDS-09a without a permission API the gyro tilts the overlay card at once (mocked deviceorientation), and an empty event changes nothing', async ({ page }) => {
     // Recent Chromium defines DeviceOrientationEvent.requestPermission too (so the app asks first); take it away to be the "no permission needed" case
-    await page.addInitScript(() => { (window.DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission = undefined })
+    await page.addInitScript(() => {
+      (window.DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission = undefined
+    })
     await openCardsTab(page)
     await openOverlayAt(page, 'Ember Card')
     const img = overlay(page).getByRole('img')
@@ -348,7 +352,10 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
     await expect(page.getByTestId('card-tilt-permission'), 'no permission button where none is needed').toHaveCount(0)
 
     await test.step('beta 60, gamma 20: tilted right, the card transform changes', async () => {
-      await expect.poll(async () => { await tiltEvent(page, 60, 20); return (await readTilt(img)).tiltX }).toBe('8.00deg')
+      await expect.poll(async () => {
+        await tiltEvent(page, 60, 20)
+        return (await readTilt(img)).tiltX
+      }).toBe('8.00deg')
       await expect.poll(async () => (await readTilt(img)).transform, 'the 0.15s transition ends on a tilted matrix').not.toBe(rest.transform)
     })
     await test.step('the opposite angle tilts the other way', async () => {
@@ -374,7 +381,10 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
       await page.addInitScript((a) => {
         const w = window as unknown as { __asked: number, DeviceOrientationEvent: { requestPermission?: () => Promise<string> } }
         w.__asked = 0
-        w.DeviceOrientationEvent.requestPermission = () => { w.__asked++; return Promise.resolve(a) }
+        w.DeviceOrientationEvent.requestPermission = () => {
+          w.__asked++
+          return Promise.resolve(a)
+        }
       }, answer)
     }
 
@@ -423,7 +433,10 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
         await page.getByTestId('card-tilt-permission').click()
         await expect(page.getByTestId('card-tilt-permission')).toHaveCount(0)
         const img = overlay(page).getByRole('img')
-        await expect.poll(async () => { await tiltEvent(page, 60, 20); return (await readTilt(img)).tiltX }).toBe('8.00deg')
+        await expect.poll(async () => {
+          await tiltEvent(page, 60, 20)
+          return (await readTilt(img)).tiltX
+        }).toBe('8.00deg')
       })
     })
 
@@ -464,7 +477,10 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
                   return Array.from(ctx.getImageData(0, 0, 1, 1).data)
                 }
                 const lum = ([r, g, b]: number[]) => {
-                  const f = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
+                  const f = (v: number) => {
+                    const c = v / 255
+                    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+                  }
                   return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!)
                 }
                 const cs = getComputedStyle(el)
