@@ -4,7 +4,7 @@
 // Scenarios: CARDS-01 tab only for members who own cards, nothing fetched before it opens; CARDS-02 grid, sections, counts,
 //   display order; CARDS-03 ?tab=cards deep link; CARDS-04 overlay opens by click and by Enter, #n/total, prev/next, close
 //   button, Esc, focus back on the tile; CARDS-05 arrow keys; CARDS-06 swipe (pointer events); CARDS-07 skeleton, error and
-//   retry; CARDS-08 reduced motion; CARDS-09 gyro (mocked deviceorientation), iOS permission denied and granted; CARDS-10 desktop
+//   retry; CARDS-08 reduced motion; CARDS-05b arrows after a click on the art / a disabled Next; CARDS-09 gyro (mocked deviceorientation), iOS permission denied and granted, Tilt button legibility (contrast + axe, light and dark) and absent on non-touch desktop; CARDS-10 desktop
 //   hover lift; CARDS-11 axe on the tab and the overlay (light and dark).
 // Preconditions: supabase/seed/10_members.sql + 60_cards.sql. ember_fox owns Seed Souvenir (gold), Moss Card (plain, x1), Ember Card (x2,
 //   best finish gold); moss_knight owns nothing. Public profiles: no sign-in. The Moss Card has no file in the bucket on purpose
@@ -196,6 +196,29 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
     await expect(tile(page, 'Ember Card'), 'not the Moss Card that opened it').toBeFocused()
   })
 
+  test('CARDS-05b arrow keys still work after a click on the art and after Next becomes disabled', async ({ page }) => {
+    await openCardsTab(page)
+    await openOverlayAt(page, 'Moss Card')
+
+    await test.step('click on the art (focus leaves the buttons), then ArrowRight moves on', async () => {
+      await overlay(page).getByRole('img').click({ position: { x: 20, y: 20 } })
+      await page.keyboard.press('ArrowRight')
+      await expect(position(page)).toHaveText('#3/3')
+    })
+    await test.step('Next is now disabled (it dropped focus): ArrowLeft still moves back', async () => {
+      await expect(page.getByTestId('card-next')).toBeDisabled()
+      await page.keyboard.press('ArrowLeft')
+      await expect(position(page)).toHaveText('#2/3')
+    })
+    await test.step('pressing Next to the end with the button, then an arrow key', async () => {
+      await page.getByTestId('card-next').click()
+      await expect(position(page)).toHaveText('#3/3')
+      await expect(page.getByTestId('card-next')).toBeDisabled()
+      await page.keyboard.press('ArrowLeft')
+      await expect(position(page)).toHaveText('#2/3')
+    })
+  })
+
   test('CARDS-06 a horizontal swipe of 50px or more moves to the neighbour; short or mostly vertical drags do not', async ({ page }) => {
     await openCardsTab(page)
     await openOverlayAt(page, 'Moss Card')
@@ -358,7 +381,8 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
     test.describe('denied', () => {
       test.beforeEach(stubPermission('denied'))
 
-      test('CARDS-09b a Tilt button shows, a denial leaves the card static for good and is never asked again', async ({ page }) => {
+      test('CARDS-09b a Tilt button shows, a denial leaves the card static for good and is never asked again', async ({ page, isMobile }) => {
+        test.skip(!isMobile, 'the ask button is for touch devices only (see CARDS-09d)')
         await openCardsTab(page)
         await openOverlayAt(page, 'Ember Card')
         const img = overlay(page).getByRole('img')
@@ -392,7 +416,8 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
     test.describe('granted', () => {
       test.beforeEach(stubPermission('granted'))
 
-      test('CARDS-09c after the user allows it the card follows the orientation', async ({ page }) => {
+      test('CARDS-09c after the user allows it the card follows the orientation', async ({ page, isMobile }) => {
+        test.skip(!isMobile, 'the ask button is for touch devices only (see CARDS-09d)')
         await openCardsTab(page)
         await openOverlayAt(page, 'Ember Card')
         await page.getByTestId('card-tilt-permission').click()
@@ -400,6 +425,67 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
         const img = overlay(page).getByRole('img')
         await expect.poll(async () => { await tiltEvent(page, 60, 20); return (await readTilt(img)).tiltX }).toBe('8.00deg')
       })
+    })
+
+    test.describe('desktop (no touch)', () => {
+      test.beforeEach(stubPermission('granted'))
+
+      test('CARDS-09d a non-touch desktop never gets the Tilt button, even where requestPermission exists (Chromium)', async ({ page, isMobile }) => {
+        test.skip(isMobile, 'touch device: CARDS-09b/09e')
+        await openCardsTab(page)
+        await openOverlayAt(page, 'Ember Card')
+        await expect(overlay(page).getByRole('img')).toBeVisible()
+        await expect(page.getByTestId('card-tilt-permission')).toHaveCount(0)
+        expect(await page.evaluate(() => (window as unknown as { __asked: number }).__asked), 'never asked').toBe(0)
+      })
+    })
+
+    test.describe('legibility', () => {
+      test.beforeEach(stubPermission('denied'))
+      for (const colorScheme of ['light', 'dark'] as const) {
+        test.describe(colorScheme, () => {
+          test.use({ colorScheme })
+
+          test(`CARDS-09e the Tilt button text is legible in ${colorScheme} mode: its colours differ, the contrast is at least 4.5 and axe color-contrast passes`, async ({ page, isMobile }) => {
+            test.skip(!isMobile, 'the button exists on touch devices only')
+            await openCardsTab(page)
+            await openOverlayAt(page, 'Ember Card')
+            const button = page.getByTestId('card-tilt-permission')
+            await expect(button).toBeVisible()
+
+            await test.step('text colour and background colour differ by a contrast ratio of 4.5 or more', async () => {
+              const ratio = await button.evaluate((el) => {
+                // Normalise any CSS colour (rgb, oklch, color-mix...) to sRGB through a 1px canvas
+                const px = (c: string) => {
+                  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+                  ctx.clearRect(0, 0, 1, 1)
+                  ctx.fillStyle = c
+                  ctx.fillRect(0, 0, 1, 1)
+                  return Array.from(ctx.getImageData(0, 0, 1, 1).data)
+                }
+                const lum = ([r, g, b]: number[]) => {
+                  const f = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
+                  return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!)
+                }
+                const cs = getComputedStyle(el)
+                const fg = px(cs.color)
+                const bg = px(cs.backgroundColor)
+                if (bg[3] !== 255) return { opaque: false, ratio: 0, fg, bg }
+                const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x)
+                return { opaque: true, ratio: (a! + 0.05) / (b! + 0.05), fg, bg }
+              })
+              expect(ratio.opaque, 'a solid background, so the text never sits on the art').toBe(true)
+              expect(ratio.fg.slice(0, 3)).not.toEqual(ratio.bg.slice(0, 3))
+              expect(ratio.ratio).toBeGreaterThanOrEqual(4.5)
+            })
+            await test.step('axe color-contrast finds nothing on the button', async () => {
+              const res = await new AxeBuilder({ page }).include('[data-testid="card-tilt-permission"]').withRules(['color-contrast']).analyze()
+              expect(res.violations.map(v => v.id)).toEqual([])
+              expect(res.passes.map(v => v.id), 'the rule really ran on the visible button').toContain('color-contrast')
+            })
+          })
+        })
+      }
     })
   })
 
