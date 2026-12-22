@@ -6,6 +6,10 @@
 //   button, Esc, focus back on the tile; CARDS-05 arrow keys; CARDS-06 swipe (pointer events); CARDS-07 skeleton, error and
 //   retry; CARDS-08 reduced motion; CARDS-05b arrows after a click on the art / a disabled Next; CARDS-09 gyro (mocked deviceorientation), iOS permission denied and granted, Tilt button legibility (contrast + axe, light and dark) and absent on non-touch desktop; CARDS-10 desktop
 //   hover lift; CARDS-11 axe on the tab and the overlay (light and dark).
+//   WL37c (#467, 2026-12-22): CARDS-13 tier border per finish and no CSS mask on any layer; CARDS-14 foil and glare hidden at rest,
+//   shown live, following the mouse (desktop) or the gyro (phone); CARDS-15 reduced motion: still faint foil, no glare, no
+//   transitions; CARDS-16 axe with all five finishes. The seed only has gold and plain, so these four rewrite the cards API
+//   response in the browser to one card per finish (no database writes).
 // Preconditions: supabase/seed/10_members.sql + 60_cards.sql. ember_fox owns Seed Souvenir (gold), Moss Card (plain, x1), Ember Card (x2,
 //   best finish gold); moss_knight owns nothing. Public profiles: no sign-in. The Moss Card has no file in the bucket on purpose
 //   (cards.write.spec.ts CRD-04/05 rely on that 502), so this spec answers its image URLs in the browser instead.
@@ -68,6 +72,59 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.getByRole('dialog').getByRole('heading', { name: title })).toBeVisible()
   }
+
+  const FINISHES = ['plain', 'holo', 'reverse', 'rainbow', 'gold'] as const
+  type Finish = typeof FINISHES[number]
+  /** A colour (or gradient kind) that only that tier's border has */
+  const EDGE: Record<Finish, string> = {
+    plain: 'rgb(113, 113, 122)',
+    holo: 'rgb(34, 184, 214)',
+    reverse: 'rgb(124, 58, 237)',
+    rainbow: 'conic-gradient',
+    gold: 'rgb(240, 187, 26)'
+  }
+  const finishTitle = (f: Finish) => `Finish ${f}`
+
+  /** One card per finish: the API's answer is rewritten in the browser, every card reusing Ember Card's art */
+  async function openFiveFinishes(page: Page) {
+    await page.route('**/api/members/*/cards', async (route) => {
+      const res = await route.fetch()
+      const ember = (await res.json() as { id: string }[]).find(c => c.id === 'e2e-ember')!
+      const cards = FINISHES.map((finish, i) => ({ ...ember, id: `e2e-finish-${finish}`, title: finishTitle(finish), sortOrder: i, finish, count: 1 }))
+      await route.fulfill({ response: res, json: cards })
+    })
+    await openProfile(page)
+    await page.getByRole('tab', { name: CARDS_TAB }).click()
+    await expect(page.getByTestId('card-tile')).toHaveCount(FINISHES.length)
+  }
+
+  /** The computed style of the finish layers around a card's art. The layers are decorative (no role, no test id), hence the class selectors. */
+  const layers = (img: Locator) => img.evaluate((i) => {
+    const art = i.closest('.art')!
+    const a = getComputedStyle(art)
+    const foil = getComputedStyle(art.querySelector('.foil')!)
+    const glare = getComputedStyle(art.querySelector('.glare')!)
+    const masked = [art, ...art.querySelectorAll('*')].flatMap(el => ['', '::before', '::after'].map((pseudo) => {
+      const s = getComputedStyle(el, pseudo || null)
+      const masks = [s.getPropertyValue('mask-image'), s.getPropertyValue('-webkit-mask-image')]
+      return masks.some(m => m && m !== 'none') ? `${el.tagName}.${el.getAttribute('class')}${pseudo}` : ''
+    })).filter(Boolean)
+    return {
+      edge: a.backgroundImage,
+      edgeWidth: parseFloat(a.paddingTop),
+      glow: a.boxShadow,
+      masked,
+      pseudo: [...art.querySelectorAll('*')].flatMap(el => ['::before', '::after'].map(p => getComputedStyle(el, p).content)).filter(c => c !== 'none' && c !== 'normal'),
+      foilShown: foil.display === 'none' ? 0 : Number(foil.opacity),
+      foilDisplay: foil.display,
+      foilImage: foil.backgroundImage,
+      foilPosition: foil.backgroundPosition,
+      glareShown: glare.display === 'none' ? 0 : Number(glare.opacity),
+      // The glare is left out: under reduced motion it is display: none, so its duration does not matter
+      transitions: [a, foil].map(s => s.transitionDuration)
+    }
+  })
+  const tileArt = (page: Page, f: Finish) => tile(page, finishTitle(f)).getByRole('img')
 
   test('CARDS-01 the Cards tab exists only for a member who owns cards, and nothing is fetched until it opens', async ({ page }) => {
     const fetched: string[] = []
@@ -327,6 +384,35 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
         expect(f.opacity).toBeGreaterThan(0)
       })
     })
+
+    test('CARDS-15 every finish has its border and a still, faint foil: no glare, no transitions, nothing changes on hover', async ({ page, isMobile }) => {
+      await openFiveFinishes(page)
+
+      for (const finish of FINISHES) {
+        await test.step(`${finish} tile: border, static foil at rest, unchanged by a hover`, async () => {
+          const rest = await layers(tileArt(page, finish))
+          expect(rest.edge).toContain(EDGE[finish])
+          expect(rest.glareShown).toBe(0)
+          expect(rest.transitions).toEqual(['0s', '0s'])
+          if (finish === 'plain') expect(rest.foilDisplay).toBe('none')
+          else {
+            expect(rest.foilShown).toBeGreaterThan(0)
+            expect(rest.foilShown, 'faint').toBeLessThan(0.35)
+          }
+          if (!isMobile) await tile(page, finishTitle(finish)).hover({ position: { x: 20, y: 20 } })
+          const hovered = await layers(tileArt(page, finish))
+          expect([hovered.foilShown, hovered.foilPosition, hovered.glareShown]).toEqual([rest.foilShown, rest.foilPosition, 0])
+        })
+      }
+      await test.step('overlay (which is always live): the same faint foil and no glare', async () => {
+        const rest = await layers(tileArt(page, 'rainbow'))
+        await openOverlayAt(page, finishTitle('rainbow'))
+        const open = await layers(overlay(page).getByRole('img'))
+        expect(open.foilShown).toBe(rest.foilShown)
+        expect(open.glareShown).toBe(0)
+        expect(open.transitions).toEqual(['0s', '0s'])
+      })
+    })
   })
 
   /** What the overlay's card is doing right now: the CSS variable the tilt sets (the neutral 0.00deg that a pointer leaving resets to counts as unset) and the computed transform of the 3D card. */
@@ -505,6 +591,101 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
     })
   })
 
+  test('CARDS-13 each finish has its own tier border, on the tile and in the overlay, and no layer uses a CSS mask', async ({ page }) => {
+    await openFiveFinishes(page)
+
+    await test.step('grid: five different borders, visible at rest, no mask and no pseudo-element overlay', async () => {
+      const edges: string[] = []
+      for (const finish of FINISHES) {
+        const l = await layers(tileArt(page, finish))
+        expect(l.edge, finish).toContain('gradient')
+        expect(l.edge, finish).toContain(EDGE[finish])
+        expect(l.edgeWidth, finish).toBeGreaterThanOrEqual(3)
+        expect(l.masked, finish).toEqual([])
+        expect(l.pseudo, finish).toEqual([])
+        edges.push(l.edge)
+      }
+      expect(new Set(edges).size).toBe(FINISHES.length)
+    })
+    await test.step('overlay: Next walks all five, each with its border and no mask; Previous goes back', async () => {
+      await openOverlayAt(page, finishTitle('plain'))
+      for (const [i, finish] of FINISHES.entries()) {
+        if (i) await page.getByTestId('card-next').click()
+        await expect(position(page)).toHaveText(`#${i + 1}/5`)
+        await expect(page.getByRole('dialog').getByRole('heading', { name: finishTitle(finish) })).toBeVisible()
+        const l = await layers(overlay(page).getByRole('img'))
+        expect(l.edge, finish).toContain(EDGE[finish])
+        expect(l.edgeWidth, finish).toBeGreaterThanOrEqual(3)
+        expect(l.masked, finish).toEqual([])
+      }
+      await expect(page.getByTestId('card-next')).toBeDisabled()
+      await page.getByTestId('card-prev').click()
+      await expect(position(page)).toHaveText('#4/5')
+    })
+  })
+
+  test('CARDS-14 the foil and glare are hidden at rest, show while the card is live, and follow the mouse or the gyro', async ({ page, isMobile }) => {
+    // No permission prompt on the phone project, so orientation events tilt at once (the prompt is CARDS-09b/c)
+    await page.addInitScript(() => {
+      (window.DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission = undefined
+    })
+    await openFiveFinishes(page)
+    await page.mouse.move(0, 0)
+
+    await test.step('at rest every tile shows the border only', async () => {
+      for (const finish of FINISHES) {
+        const l = await layers(tileArt(page, finish))
+        expect([l.foilShown, l.glareShown], finish).toEqual([0, 0])
+      }
+    })
+    if (!isMobile) {
+      for (const finish of FINISHES) {
+        await test.step(`hover the ${finish} tile: glare, glow and its foil come up, and go when the mouse leaves`, async () => {
+          await tile(page, finishTitle(finish)).hover({ position: { x: 20, y: 20 } })
+          await expect.poll(async () => (await layers(tileArt(page, finish))).glareShown).toBeGreaterThan(0.4)
+          await expect.poll(async () => (await layers(tileArt(page, finish))).glow).toContain('20px')
+          if (finish === 'plain') expect((await layers(tileArt(page, finish))).foilDisplay).toBe('none')
+          else await expect.poll(async () => (await layers(tileArt(page, finish))).foilShown).toBeGreaterThan(0.55)
+          await page.mouse.move(0, 0)
+          await expect.poll(async () => {
+            const l = await layers(tileArt(page, finish))
+            return [l.foilShown, l.glareShown]
+          }).toEqual([0, 0])
+        })
+      }
+    }
+    await test.step('overlay: each finish draws its own foil, plain has none', async () => {
+      const images: Partial<Record<Finish, string>> = {}
+      await openOverlayAt(page, finishTitle('plain'))
+      for (const [i, finish] of FINISHES.entries()) {
+        if (i) await page.getByTestId('card-next').click()
+        await expect(position(page)).toHaveText(`#${i + 1}/5`)
+        const img = overlay(page).getByRole('img')
+        await expect.poll(async () => (await layers(img)).glareShown, finish).toBeGreaterThan(0.4)
+        if (finish === 'plain') expect((await layers(img)).foilDisplay).toBe('none')
+        else await expect.poll(async () => (await layers(img)).foilShown, finish).toBeGreaterThan(0.55)
+        images[finish] = (await layers(img)).foilImage
+      }
+      expect(images.holo).toContain('repeating-linear-gradient')
+      expect(images.reverse).toContain('data:image/svg+xml')
+      expect(images.reverse).toContain('radial-gradient')
+      expect(images.rainbow).toContain('repeating-conic-gradient')
+      expect(images.gold).toContain('data:image/svg+xml')
+      expect(images.gold).toContain('linear-gradient')
+      expect(new Set([images.holo, images.reverse, images.rainbow, images.gold]).size).toBe(4)
+    })
+    await test.step(`the foil slides with the ${isMobile ? 'gyro' : 'mouse'}`, async () => {
+      const img = overlay(page).getByRole('img') // the gold card, last shown
+      const before = (await layers(img)).foilPosition
+      const box = (await img.boundingBox())!
+      await expect.poll(async () => {
+        if (isMobile) await tiltEvent(page, 65, 22)
+        else await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.75)
+        return (await layers(img)).foilPosition
+      }).not.toBe(before)
+    })
+  })
+
   test('CARDS-10 on a mouse device, hovering a tile lifts and tilts the art and leaving puts it back', async ({ page, isMobile }) => {
     test.skip(isMobile, 'hover exists on the desktop project only')
     await openCardsTab(page)
@@ -540,6 +721,17 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
           await openOverlayAt(page, 'Ember Card')
           await expect(overlay(page).getByRole('img')).toBeVisible()
           expect(await scan(page, 'overlay'), 'overlay').toEqual([])
+        })
+
+        test(`CARDS-16 axe serious/critical with all five finishes, on the live tile and overlay (${colorScheme})`, async ({ page, isMobile }) => {
+          await openFiveFinishes(page)
+          if (!isMobile) await tile(page, finishTitle('rainbow')).hover()
+          await expect(tileArt(page, 'rainbow')).toBeVisible()
+          expect(await scan(page, 'finishes-tab'), 'five finishes tab').toEqual([])
+
+          await openOverlayAt(page, finishTitle('rainbow'))
+          await expect(overlay(page).getByRole('img')).toBeVisible()
+          expect(await scan(page, 'finishes-overlay'), 'rainbow overlay').toEqual([])
         })
 
         test(`CARDS-12 when a card image fails to load, the fallback (role=img, label = title) shows and axe finds nothing serious (${colorScheme})`, async ({ page }) => {
