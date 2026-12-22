@@ -34,6 +34,15 @@ export function useCardTilt(target: Ref<HTMLElement | null>) {
 
 type OrientationPermission = { requestPermission?: () => Promise<'granted' | 'denied'> }
 const orientationApi = () => (window as unknown as { DeviceOrientationEvent?: OrientationPermission }).DeviceOrientationEvent
+// Chromium desktop also defines requestPermission: only a touch device gets the ask button
+const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+async function askPermission() {
+  try {
+    return (await orientationApi()?.requestPermission?.()) === 'granted'
+  } catch {
+    return false
+  }
+}
 
 /**
  * Phone tilt while `active`. mode: 'off' = nothing to do, 'ask' = iOS needs a tap, 'on' = listening, 'denied' = static for good.
@@ -57,19 +66,12 @@ export function useGyroTilt(target: Ref<HTMLElement | null>, active: Ref<boolean
     const api = orientationApi()
     if (!api || prefersReducedMotion() || mode.value === 'denied') return
     if (typeof api.requestPermission !== 'function') return listen()
-    // Chromium desktop also defines requestPermission: only a touch device gets the ask button
-    const touch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
-    if (mode.value !== 'on' && touch) mode.value = 'ask'
+    if (mode.value !== 'on' && isTouchDevice()) mode.value = 'ask'
     else if (mode.value === 'on') listen()
   }
   async function request() {
-    try {
-      const granted = (await orientationApi()?.requestPermission?.()) === 'granted'
-      if (granted) listen()
-      else mode.value = 'denied'
-    } catch {
-      mode.value = 'denied'
-    }
+    if (await askPermission()) listen()
+    else mode.value = 'denied'
   }
 
   watch(active, (on) => {

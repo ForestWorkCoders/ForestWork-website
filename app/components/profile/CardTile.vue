@@ -22,13 +22,13 @@ const label = computed(() => `${props.card.title}, ${CARD_FINISH_LABELS[props.ca
     @pointermove="onPointerMove"
     @pointerleave="onPointerLeave"
   >
-    <div class="lift rounded-lg shadow-sm group-hover:shadow-lg">
+    <span class="lift block rounded-lg shadow-sm group-hover:shadow-lg">
       <ProfileCardArt
         :src="card.thumbUrl"
         :alt="card.title"
         :finish="card.finish"
       />
-    </div>
+    </span>
     <!-- Always there, so tiles with and without copies keep one height -->
     <span class="mt-1 block h-5 text-right font-mono text-xs text-muted">
       <span

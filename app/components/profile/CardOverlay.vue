@@ -13,7 +13,12 @@ const open = computed({
     if (!v) index.value = null
   }
 })
-const card = computed(() => (index.value === null ? null : props.cards[index.value] ?? null))
+// Last shown position: stays put while the dialog fades out, so the content does not collapse
+const at = ref(index.value ?? 0)
+watch(index, (i) => {
+  if (i !== null) at.value = i
+})
+const card = computed(() => props.cards[at.value] ?? null)
 const last = computed(() => props.cards.length - 1)
 const go = (step: number) => {
   if (index.value !== null) index.value = Math.min(last.value, Math.max(0, index.value + step))
@@ -51,17 +56,15 @@ watch(open, (on) => {
 onBeforeUnmount(() => import.meta.client && document.removeEventListener('keydown', onKey))
 
 // Focus goes back to the tile of the card on screen (the browser would pick the opener, which may be another card)
-let lastId = ''
-watch(card, c => c && (lastId = c.id))
 function focusTile(e: Event) {
   e.preventDefault()
-  document.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(lastId)}"]`)?.focus()
+  document.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(card.value?.id ?? '')}"]`)?.focus()
 }
 
 const ui = { overlay: 'bg-black/85 backdrop-blur-none', content: 'bg-transparent shadow-none ring-0 max-w-md w-full' }
 const ghost = 'text-white hover:bg-white/15 focus-visible:outline-white disabled:opacity-40'
-// Solid light chip: readable on the dark scrim in both colour modes
-const chip = 'bg-white text-neutral-900 text-xs font-semibold hover:bg-white/90 focus-visible:outline-white'
+// Outline button: opaque bg-default + text-default, so it reads on the dark scrim in both colour modes
+const chip = 'text-xs font-semibold focus-visible:outline-primary-300'
 </script>
 
 <template>
@@ -122,7 +125,7 @@ const chip = 'bg-white text-neutral-900 text-xs font-semibold hover:bg-white/90 
           v-if="mode === 'ask'"
           size="sm"
           color="neutral"
-          variant="solid"
+          variant="outline"
           icon="i-lucide-smartphone"
           label="Tilt with your phone"
           :class="chip"
@@ -136,7 +139,7 @@ const chip = 'bg-white text-neutral-900 text-xs font-semibold hover:bg-white/90 
             color="neutral"
             variant="ghost"
             aria-label="上一張 · Previous card"
-            :disabled="index === 0"
+            :disabled="at === 0"
             :class="ghost"
             data-testid="card-prev"
             @click="go(-1)"
@@ -144,13 +147,13 @@ const chip = 'bg-white text-neutral-900 text-xs font-semibold hover:bg-white/90 
           <span
             class="font-mono text-sm text-white"
             data-testid="card-overlay-position"
-          >#{{ (index ?? 0) + 1 }}/{{ cards.length }}</span>
+          >#{{ at + 1 }}/{{ cards.length }}</span>
           <UButton
             icon="i-lucide-chevron-right"
             color="neutral"
             variant="ghost"
             aria-label="下一張 · Next card"
-            :disabled="index === last"
+            :disabled="at === last"
             :class="ghost"
             data-testid="card-next"
             @click="go(1)"

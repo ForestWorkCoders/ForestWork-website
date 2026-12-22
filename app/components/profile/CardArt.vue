@@ -9,11 +9,11 @@ const failed = ref(false)
 </script>
 
 <template>
-  <div
+  <span
     class="art"
     :class="`finish-${finish}`"
   >
-    <div
+    <span
       v-if="failed"
       role="img"
       :aria-label="alt"
@@ -23,7 +23,7 @@ const failed = ref(false)
         name="i-lucide-image-off"
         class="size-8"
       />
-    </div>
+    </span>
     <img
       v-else
       :src="src"
@@ -42,11 +42,12 @@ const failed = ref(false)
       class="glare"
       aria-hidden="true"
     />
-  </div>
+  </span>
 </template>
 
 <style scoped>
 .art {
+  display: block;
   position: relative;
   aspect-ratio: 4 / 7;
   overflow: hidden;
@@ -96,13 +97,11 @@ const failed = ref(false)
   );
 }
 
-/* Reverse: the foil is on the frame, the middle stays plain. A ring mask: padding box minus content box.
-   The elliptical radius (% of width / height) leaves the hole a ~0.5rem rounded corner: radius minus padding. */
+/* Reverse: the foil is on the frame, the middle stays plain. The outer edge is the .art clip (one radius, nothing leaks);
+   the mask punches a rounded hole: an SVG stretched over the box (rx 2.5% of width, ry 1.5% of height = ~0.5rem on a 4:7 card). */
 .finish-reverse .foil {
   --rest: 0.55;
   --gain: 0.4;
-  padding: 7% 9%;
-  border-radius: 11.5% / 8.5%;
   background-size: 220% 220%;
   mix-blend-mode: screen;
   background-image: repeating-linear-gradient(
@@ -111,9 +110,7 @@ const failed = ref(false)
     hsl(255 55% 72% / 0.7) 7px 14px,
     hsl(190 60% 80% / 0.8) 14px 21px
   );
-  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H100V100H0ZM11.5 7H88.5A2.5 1.5 0 0 1 91 8.5V91.5A2.5 1.5 0 0 1 88.5 93H11.5A2.5 1.5 0 0 1 9 91.5V8.5A2.5 1.5 0 0 1 11.5 7Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }
 
 /* Rainbow: full-spectrum bands across the whole card */
@@ -134,23 +131,26 @@ const failed = ref(false)
   );
 }
 
-/* Gold foil: a bright amber/bronze metallic sheen that keeps the art's colours (color-dodge lifts, never tints flat),
-   a pale highlight band that slides with --foil-shift, a thin amber rim. Not the medal yellow. */
+/* Gold foil: bright metallic gold (hue 38-48, saturated, not the pale medal yellow). Overlay keeps the art's colours;
+   a cream highlight band slides with --foil-shift, a warm shadow band trails it, fine diagonal lines give the foil grain. */
 .finish-gold .foil {
-  --rest: 0.4;
-  --gain: 0.35;
+  --rest: 0.6;
+  --gain: 0.3;
   background-size: 230% 230%;
-  mix-blend-mode: color-dodge;
-  box-shadow: inset 0 0 0 2px hsl(34 85% 48% / 0.6);
-  background-image: linear-gradient(
-    125deg,
-    hsl(30 55% 30%) 0%,
-    hsl(36 75% 42%) 20%,
-    hsl(44 100% 78%) 33%,
-    hsl(32 70% 38%) 48%,
-    hsl(38 80% 46%) 66%,
-    hsl(28 55% 30%) 100%
-  );
+  mix-blend-mode: overlay;
+  box-shadow: inset 0 0 0 2px hsl(44 100% 78% / 0.7);
+  background-image:
+    repeating-linear-gradient(125deg, transparent 0 5px, hsl(48 100% 96% / 0.4) 5px 7px),
+    linear-gradient(
+      125deg,
+      hsl(40 95% 55%) 0%,
+      hsl(44 100% 68%) 22%,
+      hsl(48 100% 94%) 34%,
+      hsl(42 95% 62%) 46%,
+      hsl(38 90% 46%) 60%,
+      hsl(43 100% 66%) 78%,
+      hsl(46 100% 82%) 100%
+    );
 }
 
 @media (prefers-reduced-motion: reduce) {

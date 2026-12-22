@@ -9,14 +9,17 @@ const { data, status, error, refresh } = useFetch<OwnedCard[]>(
   { lazy: true }
 )
 
-const ordered = computed(() => cardsInDisplayOrder(data.value ?? []))
+const ordered = computed(() => (error.value ? [] : cardsInDisplayOrder(data.value ?? [])))
 const sections = computed(() => [
   { kind: 'souvenir', title: '紀念卡 · Souvenir', cards: ordered.value.filter(c => c.kind === 'souvenir') },
   { kind: 'upgradable', title: '升級卡 · Upgradable', cards: ordered.value.filter(c => c.kind !== 'souvenir') }
 ].filter(s => s.cards.length))
 
 const openIndex = ref<number | null>(null)
-watch(() => props.memberId, () => (openIndex.value = null))
+watch(() => props.memberId, () => {
+  openIndex.value = null
+  data.value = undefined // the previous member's cards must not show while the new ones load
+})
 
 const cardUi = { root: 'rounded-xl shadow-sm' }
 const gridClass = 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
