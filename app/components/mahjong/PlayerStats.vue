@@ -309,7 +309,7 @@ const playPercentStyles = [
             data-testid="yakuman-row"
             class="bg-white dark:bg-elevated rounded-xl border border-gray-200 dark:border-default shadow-sm p-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
           >
-            <div class="text-sm text-gray-600 dark:text-gray-300 sm:w-56 shrink-0">
+            <div class="text-sm text-gray-600 dark:text-gray-300 sm:w-64 sm:whitespace-nowrap shrink-0">
               {{ r.played_on }} · Game {{ r.game_no }} · {{ yakumanRound(r) }}
             </div>
             <div class="flex items-center gap-3 sm:w-48 shrink-0">
