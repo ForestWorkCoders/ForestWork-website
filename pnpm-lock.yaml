@@ -47,6 +47,9 @@ importers:
       reveal.js:
         specifier: ^6.0.2
         version: 6.0.2
+      sharp:
+        specifier: ^0.35.5
+        version: 0.35.5(@types/node@26.6.6)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -75,9 +78,6 @@ importers:
       eslint:
         specifier: ^10.14.0
         version: 10.14.0(jiti@2.7.0)
-      sharp:
-        specifier: ^0.35.5
-        version: 0.35.5(@types/node@26.6.6)
       supabase:
         specifier: ^3.6.0
         version: 3.6.0

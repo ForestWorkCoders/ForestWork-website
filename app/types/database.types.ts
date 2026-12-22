@@ -1331,6 +1331,111 @@ export type Database = {
   }
   public: {
     Tables: {
+      card_awards: {
+        Row: {
+          awarded_at: string
+          card_id: string
+          discord_id: number
+          finish: string
+          id: number
+          reason: string | null
+        }
+        Insert: {
+          awarded_at?: string
+          card_id: string
+          discord_id: number
+          finish: string
+          id?: never
+          reason?: string | null
+        }
+        Update: {
+          awarded_at?: string
+          card_id?: string
+          discord_id?: number
+          finish?: string
+          id?: never
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_awards_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_awards_discord_id_fkey"
+            columns: ["discord_id"]
+            isOneToOne: false
+            referencedRelation: "discord_users"
+            referencedColumns: ["discord_id"]
+          },
+          {
+            foreignKeyName: "card_awards_finish_fkey"
+            columns: ["finish"]
+            isOneToOne: false
+            referencedRelation: "card_finishes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      card_finishes: {
+        Row: {
+          id: string
+          rank: number
+        }
+        Insert: {
+          id: string
+          rank: number
+        }
+        Update: {
+          id?: string
+          rank?: number
+        }
+        Relationships: []
+      }
+      cards: {
+        Row: {
+          created_at: string
+          fixed_finish: string | null
+          id: string
+          image_path: string
+          kind: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          fixed_finish?: string | null
+          id: string
+          image_path: string
+          kind: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          fixed_finish?: string | null
+          id?: string
+          image_path?: string
+          kind?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cards_fixed_finish_fkey"
+            columns: ["fixed_finish"]
+            isOneToOne: false
+            referencedRelation: "card_finishes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       discord_users: {
         Row: {
           avatar: string | null
@@ -1528,6 +1633,19 @@ export type Database = {
       discord_avatar_url: {
         Args: { p_avatar: string; p_discord_id: number }
         Returns: string
+      }
+      member_cards: {
+        Args: { p_discord_id: number }
+        Returns: {
+          copies: number
+          finish: string
+          id: string
+          image_path: string
+          kind: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }[]
       }
       member_xp_awards_after_change: { Args: never; Returns: undefined }
       recompute_member_xp: { Args: { p_discord_id: number }; Returns: undefined }

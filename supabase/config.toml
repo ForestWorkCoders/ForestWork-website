@@ -1,7 +1,7 @@
 #:schema https://supabase.com/schemas/config/v1.json
 # Local Supabase stack for ForestWork: Postgres + PostgREST + the API gateway only.
-# The site does not use Supabase Auth, Realtime, Storage, Edge Functions or Studio,
-# so they stay off. Production is never touched: nothing here links to a remote project.
+# The site does not use Supabase Auth, Realtime, Edge Functions or Studio, so they stay off.
+# Storage is on only for the public `cards` bucket (WL37a). Production is never touched: nothing here links to a remote project.
 project_id = "forestwork"
 
 [api]
@@ -41,7 +41,17 @@ enabled = false
 enabled = false
 
 [storage]
+enabled = true
+file_size_limit = "2MiB"
+
+[storage.image_transformation]
 enabled = false
+
+# Same bucket as migration 20261222110000_member_cards.sql creates in production
+[storage.buckets.cards]
+public = true
+file_size_limit = "2MiB"
+allowed_mime_types = ["image/png", "image/webp", "image/jpeg"]
 
 [auth]
 enabled = false
