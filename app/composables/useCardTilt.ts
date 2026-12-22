@@ -56,8 +56,11 @@ export function useGyroTilt(target: Ref<HTMLElement | null>, active: Ref<boolean
   function begin() {
     const api = orientationApi()
     if (!api || prefersReducedMotion() || mode.value === 'denied') return
-    if (mode.value !== 'on' && typeof api.requestPermission === 'function') mode.value = 'ask'
-    else listen()
+    if (typeof api.requestPermission !== 'function') return listen()
+    // Chromium desktop also defines requestPermission: only a touch device gets the ask button
+    const touch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+    if (mode.value !== 'on' && touch) mode.value = 'ask'
+    else if (mode.value === 'on') listen()
   }
   async function request() {
     try {

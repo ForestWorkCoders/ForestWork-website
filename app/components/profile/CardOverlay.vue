@@ -24,13 +24,31 @@ const { onPointerMove, onPointerLeave } = useCardTilt(stage)
 const { mode, request } = useGyroTilt(stage, open)
 
 // Swipe: a mostly-horizontal drag of 50px or more
-let startX = 0
-let startY = 0
-const onPointerDown = (e: PointerEvent) => ([startX, startY] = [e.clientX, e.clientY])
+let start: [number, number] | null = null
+const onPointerDown = (e: PointerEvent) => (start = [e.clientX, e.clientY])
+const onPointerCancel = () => (start = null)
 function onPointerUp(e: PointerEvent) {
-  const dx = e.clientX - startX
-  if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(e.clientY - startY) * 1.5) go(dx < 0 ? 1 : -1)
+  if (!start) return
+  const dx = e.clientX - start[0]
+  const dy = e.clientY - start[1]
+  start = null
+  if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1)
 }
+
+// Arrows move whatever has focus inside the overlay (a disabled prev/next button drops focus), except in text fields
+function onKey(e: KeyboardEvent) {
+  const t = e.target as HTMLElement | null
+  if (t?.closest('input, textarea, select, [contenteditable]')) return
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault()
+    go(e.key === 'ArrowLeft' ? -1 : 1)
+  }
+}
+watch(open, (on) => {
+  if (on) document.addEventListener('keydown', onKey)
+  else document.removeEventListener('keydown', onKey)
+})
+onBeforeUnmount(() => import.meta.client && document.removeEventListener('keydown', onKey))
 
 // Focus goes back to the tile of the card on screen (the browser would pick the opener, which may be another card)
 let lastId = ''
@@ -42,6 +60,8 @@ function focusTile(e: Event) {
 
 const ui = { overlay: 'bg-black/85 backdrop-blur-none', content: 'bg-transparent shadow-none ring-0 max-w-md w-full' }
 const ghost = 'text-white hover:bg-white/15 focus-visible:outline-white disabled:opacity-40'
+// Solid light chip: readable on the dark scrim in both colour modes
+const chip = 'bg-white text-neutral-900 text-xs font-semibold hover:bg-white/90 focus-visible:outline-white'
 </script>
 
 <template>
@@ -57,8 +77,6 @@ const ghost = 'text-white hover:bg-white/15 focus-visible:outline-white disabled
         v-if="card"
         class="flex flex-col items-center gap-3 p-4"
         data-testid="card-overlay"
-        @keydown.left.prevent="go(-1)"
-        @keydown.right.prevent="go(1)"
       >
         <div class="flex w-full justify-end">
           <UButton
@@ -77,6 +95,7 @@ const ghost = 'text-white hover:bg-white/15 focus-visible:outline-white disabled
           class="stage w-full touch-pan-y select-none"
           @pointerdown="onPointerDown"
           @pointerup="onPointerUp"
+          @pointercancel="onPointerCancel"
           @pointermove="onPointerMove"
           @pointerleave="onPointerLeave"
         >
@@ -103,10 +122,10 @@ const ghost = 'text-white hover:bg-white/15 focus-visible:outline-white disabled
           v-if="mode === 'ask'"
           size="sm"
           color="neutral"
-          variant="outline"
+          variant="solid"
           icon="i-lucide-smartphone"
           label="Tilt with your phone"
-          :class="ghost"
+          :class="chip"
           data-testid="card-tilt-permission"
           @click="request"
         />

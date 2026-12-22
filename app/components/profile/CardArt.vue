@@ -5,6 +5,7 @@
 import type { CardFinish } from '~/utils/cards'
 
 withDefaults(defineProps<{ src: string, alt: string, finish: CardFinish, lazy?: boolean }>(), { lazy: true })
+const failed = ref(false)
 </script>
 
 <template>
@@ -12,13 +13,26 @@ withDefaults(defineProps<{ src: string, alt: string, finish: CardFinish, lazy?: 
     class="art"
     :class="`finish-${finish}`"
   >
+    <div
+      v-if="failed"
+      role="img"
+      :aria-label="alt"
+      class="grid size-full place-items-center text-muted"
+    >
+      <UIcon
+        name="i-lucide-image-off"
+        class="size-8"
+      />
+    </div>
     <img
+      v-else
       :src="src"
       :alt="alt"
       :loading="lazy ? 'lazy' : 'eager'"
       decoding="async"
       draggable="false"
       class="size-full object-cover"
+      @error="failed = true"
     >
     <span
       class="foil"
@@ -82,11 +96,13 @@ withDefaults(defineProps<{ src: string, alt: string, finish: CardFinish, lazy?: 
   );
 }
 
-/* Reverse: the foil is on the frame, the middle stays plain. A ring mask: padding box minus content box. */
+/* Reverse: the foil is on the frame, the middle stays plain. A ring mask: padding box minus content box.
+   The elliptical radius (% of width / height) leaves the hole a ~0.5rem rounded corner: radius minus padding. */
 .finish-reverse .foil {
   --rest: 0.55;
   --gain: 0.4;
   padding: 7% 9%;
+  border-radius: 11.5% / 8.5%;
   background-size: 220% 220%;
   mix-blend-mode: screen;
   background-image: repeating-linear-gradient(
@@ -118,21 +134,22 @@ withDefaults(defineProps<{ src: string, alt: string, finish: CardFinish, lazy?: 
   );
 }
 
-/* Gold foil: bronze-leaning metal with a pale highlight band and a thin amber rim. Not the medal yellow. */
+/* Gold foil: a bright amber/bronze metallic sheen that keeps the art's colours (color-dodge lifts, never tints flat),
+   a pale highlight band that slides with --foil-shift, a thin amber rim. Not the medal yellow. */
 .finish-gold .foil {
-  --rest: 0.5;
+  --rest: 0.4;
   --gain: 0.35;
   background-size: 230% 230%;
-  mix-blend-mode: overlay;
+  mix-blend-mode: color-dodge;
   box-shadow: inset 0 0 0 2px hsl(34 85% 48% / 0.6);
   background-image: linear-gradient(
     125deg,
-    hsl(26 85% 26%) 0%,
-    hsl(36 92% 48%) 20%,
-    hsl(44 100% 82%) 33%,
-    hsl(30 85% 34%) 48%,
-    hsl(38 90% 54%) 66%,
-    hsl(24 80% 28%) 100%
+    hsl(30 55% 30%) 0%,
+    hsl(36 75% 42%) 20%,
+    hsl(44 100% 78%) 33%,
+    hsl(32 70% 38%) 48%,
+    hsl(38 80% 46%) 66%,
+    hsl(28 55% 30%) 100%
   );
 }
 
