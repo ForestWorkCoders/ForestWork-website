@@ -7,10 +7,10 @@ values
   ('e2e-moss',     'Moss Card',     'upgradable', 'e2e-moss.png',     null,   10, '2026-12-01 00:00+00', '2026-12-01 00:00+00'),
   ('e2e-unowned',  'Unowned Card',  'upgradable', 'e2e-unowned.png',  null,   30, '2026-12-01 00:00+00', '2026-12-01 00:00+00');
 
--- ember_fox: the souvenir, two copies of Ember Card (holo + rainbow), one Moss Card. Nobody owns e2e-unowned.
+-- ember_fox: the souvenir, two copies of Ember Card (holo + gold: alphabetical max is holo, rank max is gold), one Moss Card. Nobody owns e2e-unowned.
 insert into public.card_awards (discord_id, card_id, finish, reason, awarded_at)
 values
   (900000000000000001, 'e2e-souvenir', 'gold',    'seed', '2026-12-02 00:00+00'),
   (900000000000000001, 'e2e-ember',    'holo',    'seed', '2026-12-02 00:00+00'),
-  (900000000000000001, 'e2e-ember',    'rainbow', 'seed', '2026-12-03 00:00+00'),
+  (900000000000000001, 'e2e-ember',    'gold',    'seed', '2026-12-03 00:00+00'),
   (900000000000000001, 'e2e-moss',     'plain',   'seed', '2026-12-02 00:00+00');

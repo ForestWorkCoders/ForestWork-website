@@ -15,7 +15,7 @@
 --
 -- ROLLBACK (nothing else depends on these objects):
 --   DROP FUNCTION public.member_cards(bigint);
---   DROP TABLE public.card_awards;    -- also drops its trigger
+--   DROP TABLE public.card_awards;    -- also drops its trigger and its id sequence card_awards_id_seq
 --   DROP FUNCTION public.card_awards_check_finish();
 --   DROP TABLE public.cards;          -- also drops its trigger
 --   DROP FUNCTION public.cards_touch_updated_at();
@@ -128,6 +128,8 @@ ALTER TABLE public.cards ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.card_awards ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.card_finishes, public.cards, public.card_awards FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.card_finishes, public.cards, public.card_awards TO service_role;
+REVOKE ALL ON SEQUENCE public.card_awards_id_seq FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SEQUENCE public.card_awards_id_seq TO service_role; -- inserts call nextval
 REVOKE ALL ON FUNCTION public.cards_touch_updated_at() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.card_awards_check_finish() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.member_cards(bigint) FROM PUBLIC, anon, authenticated;
@@ -156,6 +158,10 @@ BEGIN
      OR has_table_privilege('anon', 'public.card_awards', 'SELECT') OR has_table_privilege('authenticated', 'public.card_awards', 'SELECT')
      OR has_table_privilege('anon', 'public.card_finishes', 'SELECT') OR has_table_privilege('authenticated', 'public.card_finishes', 'SELECT') THEN
     RAISE EXCEPTION 'card tables readable by anon/authenticated';
+  END IF;
+  IF has_sequence_privilege('anon', 'public.card_awards_id_seq', 'USAGE') OR has_sequence_privilege('authenticated', 'public.card_awards_id_seq', 'USAGE')
+     OR NOT has_sequence_privilege('service_role', 'public.card_awards_id_seq', 'USAGE') THEN
+    RAISE EXCEPTION 'card_awards_id_seq privileges wrong';
   END IF;
   IF has_function_privilege('anon', 'public.member_cards(bigint)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.member_cards(bigint)', 'EXECUTE')

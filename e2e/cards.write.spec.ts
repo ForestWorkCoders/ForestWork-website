@@ -1,6 +1,6 @@
 // Member cards API on the local stack (WL37a, #467). Reads the seeded awards (supabase/seed/60_cards.sql) and uploads one
 // real 600x1050 PNG to the LOCAL `cards` bucket (a write, so this runs only via `pnpm e2e:local`, which passes the local URL and key).
-// ember_fox owns: souvenir (gold), Ember Card x2 (holo + rainbow), Moss Card x1 (plain). Nobody owns e2e-unowned.
+// ember_fox owns: souvenir (gold), Ember Card x2 (holo + gold: the best finish by rank is gold, not the alphabetical max holo), Moss Card x1 (plain). Nobody owns e2e-unowned.
 import sharp from 'sharp'
 import type { APIRequestContext } from '@playwright/test'
 import { test, expect } from './write-fixtures'
@@ -32,8 +32,24 @@ test.describe('member cards (writes: bucket upload)', () => {
     expect(res.headers()['cache-control']).toContain('s-maxage=60')
     const list = await res.json()
     expect(list.map((c: { id: string }) => c.id)).toEqual(['e2e-souvenir', 'e2e-moss', 'e2e-ember'])
-    expect(list.map((c: { finish: string, count: number }) => [c.finish, c.count])).toEqual([['gold', 1], ['plain', 1], ['rainbow', 2]])
+    expect(list.map((c: { finish: string, count: number }) => [c.finish, c.count])).toEqual([['gold', 1], ['plain', 1], ['gold', 2]])
     expect(list[2]).toMatchObject({ title: 'Ember Card', kind: 'upgradable', sortOrder: 20, imageUrl: expect.stringMatching(/\/storage\/v1\/object\/public\/cards\/e2e-ember\.png$/), thumbUrl: expect.stringMatching(/^\/api\/cards\/e2e-ember\/thumb\?v=\d+$/) })
+  })
+
+  test('CRD-07 a souvenir award must carry the card fixed finish (trigger, SQLSTATE P0001)', async () => {
+    const url = `${process.env.E2E_SUPABASE_URL}/rest/v1/card_awards`
+    const key = process.env.E2E_SUPABASE_SECRET_KEY!
+    const headers = { 'authorization': `Bearer ${key}`, 'apikey': key, 'content-type': 'application/json', 'prefer': 'return=representation' }
+    const award = (finish: string) => fetch(url, { method: 'POST', headers, body: JSON.stringify({ discord_id: MEMBERS.ember.id, card_id: 'e2e-souvenir', finish, reason: 'crd-07' }) })
+
+    const bad = await award('plain')
+    expect(bad.status).toBe(400)
+    expect((await bad.json()).code).toBe('P0001')
+
+    const ok = await award('gold') // also proves service_role can use the identity sequence
+    expect(ok.status).toBe(201)
+    const [{ id }] = await ok.json()
+    await fetch(`${url}?id=eq.${id}`, { method: 'DELETE', headers }) // keep the seed's counts for the other specs
   })
 
   test('CRD-02 a card the member does not own is not listed; a member with no cards gets an empty list', async ({ request }) => {
