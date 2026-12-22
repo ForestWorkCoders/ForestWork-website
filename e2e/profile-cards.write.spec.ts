@@ -525,6 +525,28 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
           await expect(overlay(page).getByRole('img')).toBeVisible()
           expect(await scan(page, 'overlay'), 'overlay').toEqual([])
         })
+
+        test(`CARDS-12 when a card image fails to load, the fallback (role=img, label = title) shows and axe finds nothing serious (${colorScheme})`, async ({ page }) => {
+          // Registered after the beforeEach route, so it wins: every image request (thumb and full art) is dropped
+          await page.route(/\/api\/cards\/[^/]+\/thumb|\/cards\/e2e-[^/]+\.png/, route => route.abort('failed'))
+          await openCardsTab(page)
+
+          await test.step('every tile shows the fallback named after its card, and no broken <img>', async () => {
+            for (const title of ORDER) {
+              await expect(tile(page, title).getByRole('img', { name: title })).toBeVisible()
+              await expect(tile(page, title).locator('img')).toHaveCount(0)
+            }
+          })
+          await test.step('axe on the grid with fallbacks', async () => {
+            expect(await scan(page, 'fallback-tab'), 'fallback tab').toEqual([])
+          })
+          await test.step('the overlay shows the fallback too, and axe passes there', async () => {
+            await openOverlayAt(page, 'Ember Card')
+            await expect(overlay(page).getByRole('img', { name: 'Ember Card' })).toBeVisible()
+            await expect(overlay(page).locator('img')).toHaveCount(0)
+            expect(await scan(page, 'fallback-overlay'), 'fallback overlay').toEqual([])
+          })
+        })
       })
     }
   })
