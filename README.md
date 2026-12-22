@@ -86,7 +86,7 @@ New-NetFirewallRule -DisplayName "ForestWork local Supabase (block inbound)" -Di
 
 **Local safety.** `supabase/roles.sql` runs before the migrations and sets up what they assume (a role grant, `pg_cron`, `pg_net`). `supabase/seed.sql` runs after them and pauses the four `fw-sync-*` cron jobs. The Vault stays empty, so the database cannot call the live site. Never add a `cron_secret` to it.
 
-**Run the e2e suite against it.** `pnpm e2e:local` starts the stack if it is down, builds the site with the local Supabase URL and key, starts the built server on a free port, runs the whole suite (desktop and phone) against it, stops the server, and prints how long it took. It exits with Playwright's code. Extra arguments go to Playwright (`pnpm e2e:local --project=desktop -g PB-12`). It reads the local keys from the Kong container, never reads `.env`, and refuses to run if your environment holds the production project ref, a `supabase.co` URL or a foreign `sb_secret_` key. Needs Docker and the Playwright Chromium. The stack stays up afterwards for the next run; `pnpm db:stop` removes it. Logging in with Discord does not work there (dummy Discord values).
+**Run the e2e suite against it.** `pnpm e2e:local` starts the stack if it is down, builds the site with the local Supabase URL and key, starts the built server on a free port, runs the whole suite (desktop and phone) against it, stops the server, and prints how long it took. It exits with Playwright's code. Extra arguments go to Playwright (`pnpm e2e:local --project=desktop -g PB-12`). If the stack is already up it is first reset to the migrations and seed (`pnpm db:reset`), because the write specs change data. The server there answers Discord's guild-member check from `scripts/e2e-discord-stub.mjs` and refuses any other Discord request. It reads the local keys from the Kong container, never reads `.env`, and refuses to run if your environment holds the production project ref, a `supabase.co` URL or a foreign `sb_secret_` key. Needs Docker and the Playwright Chromium. The stack stays up afterwards for the next run; `pnpm db:stop` removes it. Logging in with Discord does not work there (dummy Discord values).
 
 ## Scripts
 
@@ -107,7 +107,7 @@ Scripts that take `--env-file=.env` talk to the real services. Run them only whe
 
 ## Tests
 
-`e2e/` is a read-only Playwright regression suite: it opens pages and calls public endpoints, and never writes. It runs in Chromium as a `desktop` and a `phone` project. The cases are listed in [`e2e/TEST-CASES.md`](e2e/TEST-CASES.md). Known bugs are `test.fixme`, shown as "skipped" until fixed.
+`e2e/` is a read-only Playwright regression suite: it opens pages and calls public endpoints, and never writes. The one exception is the `e2e/*.write.spec.ts` files (CTF submit, profile edit, activity submit, the test sign-in): they write to the throwaway local database, run only through `pnpm e2e:local` (desktop project, never `@smoke`, never against a deployed URL; they refuse otherwise) and sign in with a cookie minted by `e2e/session.ts`. It runs in Chromium as a `desktop` and a `phone` project. The cases are listed in [`e2e/TEST-CASES.md`](e2e/TEST-CASES.md). Known bugs are `test.fixme`, shown as "skipped" until fixed.
 
 ```bash
 pnpm exec playwright install chromium                 # once

@@ -1,4 +1,5 @@
-// Shared helpers. READ-ONLY suite: nothing here may POST, log in or submit anything.
+// Shared helpers. The suite is READ-ONLY: nothing here may POST, log in or submit anything. The one exception is the
+// `*.write.spec.ts` files, which run only through `pnpm e2e:local` (see e2e/writeGuard.ts) and use e2e/write-fixtures.ts and e2e/session.ts.
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
 export const DISCORD_SERVER = 'discord.com/servers/510192195509157909'

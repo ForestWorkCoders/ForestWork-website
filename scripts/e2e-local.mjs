@@ -2,7 +2,8 @@
 // Runs the e2e suite against a throwaway local Supabase stack and a local production build.
 // Never touches production: it refuses to start if the environment looks like it, and never reads .env.
 //
-//   1. start the local stack if it is not running (pnpm db:start) and read its keys
+//   1. start the local stack if it is not running (pnpm db:start), or reset it to the migrations + seed if it already runs
+//      (the write specs change data, so every run starts from the same database); read its keys
 //   2. nuxt build with the local URL and publishable key (read at BUILD time)
 //   3. start .output/server/index.mjs on a free port with the runtime env it needs
 //   4. wait until it answers, run playwright with BASE_URL pointing at it (extra args are passed through)
@@ -38,11 +39,17 @@ if (violations.length) die(`refusing to run: ${violations.join('; ')}`)
 
 // 1. The stack and its keys. kong.yml is the only place that holds them while Auth is off (`supabase status` prints none).
 const running = () => docker('inspect', '-f', '{{.State.Running}}', KONG).stdout?.trim() === 'true'
-if (!running()) {
-  log('local stack is down, starting it (pnpm db:start)')
+const pnpm = (script, label) => {
   const t = Date.now()
-  if (spawnSync('pnpm db:start', { stdio: 'inherit', shell: true }).status !== 0) die('pnpm db:start failed (is Docker running?)')
-  log(`db:start: ${secs(t)}`)
+  if (spawnSync(`pnpm ${script}`, { stdio: 'inherit', shell: true }).status !== 0) die(`pnpm ${script} failed (is Docker running?)`)
+  log(`${label}: ${secs(t)}`)
+}
+if (running()) {
+  log('local stack is up, resetting it to the migrations + seed (pnpm db:reset)')
+  pnpm('db:reset', 'db:reset')
+} else {
+  log('local stack is down, starting it (pnpm db:start)')
+  pnpm('db:start', 'db:start')
 }
 const kong = docker('exec', KONG, 'cat', '/home/kong/kong.yml').stdout ?? ''
 const publishable = kong.match(/sb_publishable_[A-Za-z0-9_-]+/)?.[0]
@@ -75,13 +82,19 @@ const port = await new Promise((res) => {
   })
 })
 const baseUrl = `http://127.0.0.1:${port}`
-const server = spawn(process.execPath, ['.output/server/index.mjs'], {
+// The write specs sign their own sessions: this secret goes to the server and, as E2E_SESSION_SECRET, to Playwright.
+const sessionSecret = randomBytes(32).toString('hex')
+const server = spawn(process.execPath, ['--import', './scripts/e2e-discord-stub.mjs', '.output/server/index.mjs'], {
   stdio: ['ignore', 'inherit', 'inherit'],
   env: {
     ...base, ...supabaseEnv,
     NODE_ENV: 'production', NITRO_HOST: '127.0.0.1', NITRO_PORT: String(port),
-    SESSION_SECRET: randomBytes(32).toString('hex'),
-    // Dummies so the login routes answer instead of 500. They never reach Discord.
+    SESSION_SECRET: sessionSecret,
+    // Dummies so the login and CTF routes answer instead of 500. They never reach Discord: the stub answers the guild-member
+    // check itself and throws on any other Discord request.
+    E2E_DISCORD_STUB: '1',
+    DISCORD_GUILD_ID: '100000000000000001',
+    DISCORD_BOT_TOKEN: 'e2e-dummy-token',
     DISCORD_APPLICATION_ID: '100000000000000000',
     DISCORD_REDIRECT_URI: `${baseUrl}/api/auth/discord/callback`
   }
@@ -117,7 +130,7 @@ try {
   log(`server up on ${baseUrl} (${secs(t)}), running playwright`)
   const tt = Date.now()
   const pw = spawnSync(process.execPath, [require.resolve('@playwright/test/cli'), 'test', ...process.argv.slice(2).filter((a, i) => !(i === 0 && a === '--'))], {
-    stdio: 'inherit', env: { ...base, BASE_URL: baseUrl }
+    stdio: 'inherit', env: { ...base, BASE_URL: baseUrl, E2E_SESSION_SECRET: sessionSecret }
   })
   code = pw.status ?? 1
   log(`playwright: ${secs(tt)} (exit ${code})`)
