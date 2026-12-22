@@ -132,7 +132,7 @@ try {
   log(`server up on ${baseUrl} (${secs(t)}), running playwright`)
   const tt = Date.now()
   const pw = spawnSync(process.execPath, [require.resolve('@playwright/test/cli'), 'test', ...process.argv.slice(2).filter((a, i) => !(i === 0 && a === '--'))], {
-    stdio: 'inherit', env: { ...base, BASE_URL: baseUrl, E2E_SESSION_SECRET: sessionSecret, E2E_CRON_SECRET: cronSecret }
+    stdio: 'inherit', env: { ...base, BASE_URL: baseUrl, E2E_SESSION_SECRET: sessionSecret, E2E_CRON_SECRET: cronSecret, E2E_SUPABASE_URL: API_URL, E2E_SUPABASE_SECRET_KEY: secret }
   })
   code = pw.status ?? 1
   log(`playwright: ${secs(tt)} (exit ${code})`)
