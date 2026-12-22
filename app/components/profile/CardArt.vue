@@ -99,20 +99,19 @@ const failed = ref(false)
 
 /* Reverse: the foil is on the frame, the middle stays plain. --ring is a mask in the art's own 600x1050 box: the hole follows the
    art's inner window (square TL/BR, big TR/BL curves) about 2px inside it, so the foil overlaps the frame edge and no dark wedge shows. */
-.foil {
+.foil,
+.finish-gold::after {
   --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 1050' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H600V1050H0ZM38 24H430C497 24 544 71 558 150C564 185 564 220 564 260V1006A3 3 0 0 1 561 1009H170C103 1009 56 962 42 883C36 848 36 813 36 773V27A3 3 0 0 1 39 24Z'/%3E%3C/svg%3E");
 }
+/* Reverse: fine low-alpha stripes plus a soft sheen that slides with --foil-shift; screen tints the frame (printed text and ornaments stay lighter) */
 .finish-reverse .foil {
-  --rest: 0.55;
-  --gain: 0.4;
-  background-size: 220% 220%;
+  --rest: 0.5;
+  --gain: 0.3;
+  background-size: 240% 240%, 3px 3px;
   mix-blend-mode: screen;
-  background-image: repeating-linear-gradient(
-    115deg,
-    hsl(210 40% 92% / 0.9) 0 7px,
-    hsl(255 55% 72% / 0.7) 7px 14px,
-    hsl(190 60% 80% / 0.8) 14px 21px
-  );
+  background-image:
+    linear-gradient(115deg, transparent 20%, hsl(200 60% 55% / 0.5) 38%, hsl(265 55% 65% / 0.5) 55%, hsl(320 50% 65% / 0.35) 70%, transparent 88%),
+    repeating-linear-gradient(115deg, hsl(215 40% 75% / 0.3) 0 1px, transparent 1px 3px);
   mask: var(--ring) 0 0 / 100% 100% no-repeat;
 }
 
@@ -134,13 +133,14 @@ const failed = ref(false)
   );
 }
 
-/* Gold foil: the frame becomes bright metallic gold (opaque, so it reads at rest and is not the pale medal yellow); the art keeps its
-   own colours and only a thin cream sheen band slides across it with --foil-shift. */
+/* Gold foil: the frame ring only (the art window never changes). hard-light lifts the dark frame to gold while printed text and
+   ornaments stay lighter, so they remain readable. ::after is a cream sheen, also ring-only, that slides with --foil-shift. */
 .finish-gold .foil {
-  --rest: 0.85;
+  --rest: 0.72;
   --gain: 0.15;
   background-size: 250% 250%;
-  background-image: linear-gradient(115deg, #7a5a00 0%, #ffd84a 25%, #fff6c2 40%, #ffcf33 55%, #a87a00 75%, #ffe27a 100%);
+  mix-blend-mode: hard-light;
+  background-image: linear-gradient(115deg, #b07a00 0%, #dfa400 25%, #f0bb1a 42%, #d69a00 58%, #b98300 78%, #e8b010 100%);
   mask: var(--ring) 0 0 / 100% 100% no-repeat;
 }
 .finish-gold::after {
@@ -148,19 +148,17 @@ const failed = ref(false)
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: calc(0.6 + var(--live, 0) * 0.4);
+  opacity: calc(0.5 + var(--live, 0) * 0.4);
   transition: opacity 0.3s ease-out;
-  mix-blend-mode: overlay;
+  mix-blend-mode: soft-light;
   background-size: 250% 250%;
   background-position: var(--foil-shift, 50%) var(--foil-shift, 50%);
-  background-image: linear-gradient(
-    115deg,
-    transparent 36%,
-    hsl(46 100% 82% / 0.35) 44%,
-    hsl(50 100% 97%) 50%,
-    hsl(46 100% 82% / 0.35) 56%,
-    transparent 64%
-  );
+  background-image: linear-gradient(115deg, transparent 36%, hsl(46 100% 82% / 0.4) 44%, hsl(50 100% 97%) 50%, hsl(46 100% 82% / 0.4) 56%, transparent 64%);
+  mask: var(--ring) 0 0 / 100% 100% no-repeat;
+}
+/* Over the art window gold only gets a faint glare, live only */
+.finish-gold .glare {
+  opacity: calc(var(--live, 0) * 0.3);
 }
 
 @media (prefers-reduced-motion: reduce) {
