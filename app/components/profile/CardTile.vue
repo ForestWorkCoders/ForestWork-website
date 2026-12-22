@@ -7,7 +7,9 @@ defineEmits<{ open: [] }>()
 
 const root = ref<HTMLElement | null>(null)
 const { onPointerMove, onPointerLeave } = useCardTilt(root)
-const label = computed(() => `${props.card.title}, ${CARD_FINISH_LABELS[props.card.finish]}${props.card.count > 1 ? `, ×${props.card.count}` : ''}`)
+// The badge shows the short tier name (plain: none); the accessible name repeats the visible footer text in the same order
+const tier = computed(() => (props.card.finish === 'plain' ? '' : CARD_FINISH_LABELS[props.card.finish].split(' · ')[0]))
+const label = computed(() => [props.card.title, tier.value, props.card.count > 1 ? `×${props.card.count}` : ''].filter(Boolean).join(', '))
 </script>
 
 <template>
@@ -30,9 +32,16 @@ const label = computed(() => `${props.card.title}, ${CARD_FINISH_LABELS[props.ca
       />
     </span>
     <!-- Always there, so tiles with and without copies keep one height -->
-    <span class="mt-1 block h-5 text-right font-mono text-xs text-muted">
+    <span class="mt-1 flex h-5 items-center justify-between font-mono text-xs text-muted">
+      <!-- The aria-label already names the tier; plain has no badge -->
+      <span
+        v-if="card.finish !== 'plain'"
+        aria-hidden="true"
+        data-testid="card-tier"
+      >{{ CARD_FINISH_LABELS[card.finish].split(' · ')[0] }}</span>
       <span
         v-if="card.count > 1"
+        class="ml-auto"
         data-testid="card-count"
       >×{{ card.count }}</span>
     </span>

@@ -8,7 +8,8 @@
 //   hover lift; CARDS-11 axe on the tab and the overlay (light and dark).
 //   WL37c (#467, 2026-12-22): CARDS-13 tier border per finish and no CSS mask on any layer; CARDS-14 foil and glare hidden at rest,
 //   shown live, following the mouse (desktop) or the gyro (phone); CARDS-15 reduced motion: still faint foil, no glare, no
-//   transitions; CARDS-16 axe with all five finishes. The seed only has gold and plain, so these four rewrite the cards API
+//   transitions; CARDS-16 axe with all five finishes (the tier badges included). WL37d (2026-12-22): CARDS-17 tier badge text per finish and one tile height;
+//   CARDS-18 tier left / count right, equal height with and without a count; the gold foil's blend (overlay) is asserted in CARDS-14. The seed only has gold and plain, so these six rewrite the cards API
 //   response in the browser to one card per finish (no database writes).
 // Preconditions: supabase/seed/10_members.sql + 60_cards.sql. ember_fox owns Seed Souvenir (gold), Moss Card (plain, x1), Ember Card (x2,
 //   best finish gold); moss_knight owns nothing. Public profiles: no sign-in. The Moss Card has no file in the bucket on purpose
@@ -54,7 +55,7 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
     }
   })
 
-  const tile = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title},`) })
+  const tile = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}(,|$)`) })
   const overlay = (page: Page) => page.getByTestId('card-overlay')
   const position = (page: Page) => page.getByTestId('card-overlay-position')
 
@@ -118,6 +119,7 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
       foilShown: foil.display === 'none' ? 0 : Number(foil.opacity),
       foilDisplay: foil.display,
       foilImage: foil.backgroundImage,
+      foilBlend: foil.mixBlendMode,
       foilPosition: foil.backgroundPosition,
       glareShown: glare.display === 'none' ? 0 : Number(glare.opacity),
       // The glare is left out: under reduced motion it is display: none, so its duration does not matter
@@ -161,15 +163,15 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
     await test.step('Souvenir section: one card, badge 1', async () => {
       await expect(souvenir.getByRole('heading', { name: '紀念卡 · Souvenir' })).toBeVisible()
       await expect(souvenir.getByTestId('card-tile')).toHaveCount(1)
-      await expect(souvenir.getByTestId('card-tile')).toHaveAttribute('aria-label', /^Seed Souvenir, 金箔 · Gold foil/)
+      await expect(souvenir.getByTestId('card-tile')).toHaveAttribute('aria-label', /^Seed Souvenir, 金箔/)
       await expect(souvenir.getByText('1', { exact: true })).toBeVisible()
     })
     await test.step('Upgradable section: Moss Card (plain) then Ember Card (best finish gold, x2)', async () => {
       await expect(upgradable.getByRole('heading', { name: '升級卡 · Upgradable' })).toBeVisible()
       const tiles = upgradable.getByTestId('card-tile')
       await expect(tiles).toHaveCount(2)
-      await expect(tiles.nth(0)).toHaveAttribute('aria-label', 'Moss Card, 普通 · Plain')
-      await expect(tiles.nth(1)).toHaveAttribute('aria-label', 'Ember Card, 金箔 · Gold foil, ×2')
+      await expect(tiles.nth(0)).toHaveAttribute('aria-label', 'Moss Card')
+      await expect(tiles.nth(1)).toHaveAttribute('aria-label', 'Ember Card, 金箔, ×2')
       await expect(upgradable.getByText('2', { exact: true }).first()).toBeVisible()
     })
     await test.step('the copy count shows on Ember Card only', async () => {
@@ -656,6 +658,7 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
     }
     await test.step('overlay: each finish draws its own foil, plain has none', async () => {
       const images: Partial<Record<Finish, string>> = {}
+      const blends: Partial<Record<Finish, string>> = {}
       await openOverlayAt(page, finishTitle('plain'))
       for (const [i, finish] of FINISHES.entries()) {
         if (i) await page.getByTestId('card-next').click()
@@ -665,7 +668,9 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
         if (finish === 'plain') expect((await layers(img)).foilDisplay).toBe('none')
         else await expect.poll(async () => (await layers(img)).foilShown, finish).toBeGreaterThan(0.55)
         images[finish] = (await layers(img)).foilImage
+        blends[finish] = (await layers(img)).foilBlend
       }
+      expect(blends.gold, 'overlay keeps black art black (hard-light turned the 2026 black panels olive)').toBe('overlay')
       expect(images.holo).toContain('repeating-linear-gradient')
       expect(images.reverse).toContain('data:image/svg+xml')
       expect(images.reverse).toContain('radial-gradient')
@@ -684,6 +689,39 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
         return (await layers(img)).foilPosition
       }).not.toBe(before)
     })
+  })
+
+  /** The tier badge's text is the Chinese half of the finish label; plain has no badge */
+  const BADGE: Record<Finish, string> = { plain: '', holo: '全息', reverse: '反轉', rainbow: '彩虹', gold: '金箔' }
+  const height = async (t: Locator) => (await t.boundingBox())!.height
+
+  test('CARDS-17 the grid shows the tier name on every tile except plain, and the tiles all keep one height', async ({ page }) => {
+    await openFiveFinishes(page)
+    const heights: number[] = []
+    for (const finish of FINISHES) {
+      const t = tile(page, finishTitle(finish))
+      const badge = t.getByTestId('card-tier')
+      if (finish === 'plain') await expect(badge, finish).toHaveCount(0)
+      else {
+        await expect(badge, finish).toHaveText(BADGE[finish])
+        await expect(badge, 'the button label already names the tier').toHaveAttribute('aria-hidden', 'true')
+      }
+      heights.push(await height(t))
+    }
+    expect(new Set(heights.map(h => Math.round(h))).size, `tile heights ${heights}`).toBe(1)
+  })
+
+  test('CARDS-18 the tier sits left and the copy count right, and a tile with a count is as tall as one without', async ({ page }) => {
+    await openCardsTab(page)
+    const [moss, ember] = [tile(page, 'Moss Card'), tile(page, 'Ember Card')]
+
+    await expect(moss.getByTestId('card-tier')).toHaveCount(0)
+    await expect(moss.getByTestId('card-count')).toHaveCount(0)
+    await expect(ember.getByTestId('card-tier')).toHaveText('金箔')
+    await expect(ember.getByTestId('card-count')).toHaveText('×2')
+    const [tier, count] = await Promise.all([ember.getByTestId('card-tier').boundingBox(), ember.getByTestId('card-count').boundingBox()])
+    expect(tier!.x + tier!.width, 'tier left of the count').toBeLessThan(count!.x)
+    expect(Math.round(await height(ember)), 'with and without a count').toBe(Math.round(await height(moss)))
   })
 
   test('CARDS-10 on a mouse device, hovering a tile lifts and tilts the art and leaving puts it back', async ({ page, isMobile }) => {
