@@ -26,7 +26,7 @@ const INNOCENT_WORDS = [
   '3小時', '三小時'
 ]
 
-const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const escape = word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 function wholeToken(word) {
   const before = /^[a-z0-9]/i.test(word) ? '(?<![a-z0-9])' : ''

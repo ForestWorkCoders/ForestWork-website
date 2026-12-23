@@ -56,7 +56,6 @@ useDiscordPageEmbed({ title: pageTitle, description: pageDescription, label: '�
 <template>
   <!-- 背景采用深邃的午夜紫底，衬托上层高饱和度的彩色卡片 -->
   <div class="min-h-screen bg-[#0f0c29] px-4 py-12 text-white font-sans">
-    
     <!-- 标头：经典粗边框波普招牌 -->
     <header class="max-w-6xl mx-auto mb-14 text-center">
       <div class="inline-block bg-amber-400 border-4 border-black shadow-[6px_6px_0px_0px_#000] px-8 py-4 rounded-2xl -rotate-1 hover:rotate-0 transition-transform">
@@ -72,8 +71,8 @@ useDiscordPageEmbed({ title: pageTitle, description: pageDescription, label: '�
     <main class="max-w-6xl mx-auto">
       <!-- 卡片网格 -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        <NuxtLink 
-          v-for="session in sortedSessions" 
+        <NuxtLink
+          v-for="session in sortedSessions"
           :key="session.id"
           :to="`/games/garticphone/${session.id}`"
           class="group block bg-white border-4 border-black rounded-2xl p-6 shadow-[5px_5px_0px_0px_#000] hover:shadow-[8px_8px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-1 transition-all duration-200"
@@ -87,8 +86,8 @@ useDiscordPageEmbed({ title: pageTitle, description: pageDescription, label: '�
             </span>
 
             <!-- 2. 模式徽章：动态波普色系，文字纯黑，清晰易读 -->
-            <span 
-              :class="getModeBadgeClass(session.mode)" 
+            <span
+              :class="getModeBadgeClass(session.mode)"
               class="text-xs font-extrabold px-3 py-1.5 rounded-lg border-2 border-black uppercase shadow-[2px_2px_0px_0px_#000]"
             >
               {{ session.mode || session.phase }}
@@ -103,8 +102,8 @@ useDiscordPageEmbed({ title: pageTitle, description: pageDescription, label: '�
           <!-- 底部故事链计数与动作引导 -->
           <div class="text-sm font-extrabold text-gray-700 flex justify-between items-center mt-6 pt-4 border-t-2 border-black/10">
             <span class="flex items-center gap-1.5">
-              故事鏈數量: 
-              <span class="text-black font-extrabold">{{ session.chainsCount }}</span> 
+              故事鏈數量:
+              <span class="text-black font-extrabold">{{ session.chainsCount }}</span>
               條
             </span>
             <span class="bg-black text-white px-3.5 py-1.5 rounded-lg text-xs font-extrabold group-hover:bg-rose-500 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,0.2)]">

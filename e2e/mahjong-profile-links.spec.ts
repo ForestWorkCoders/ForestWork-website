@@ -50,7 +50,7 @@ test.describe('retired sanma page redirects', () => {
     }
     expect(Object.fromEntries(answers)).toEqual({
       '10001': 301, '10002': 301, '10003': 302, '10004': 302, '10005': 302,
-      '999999999': 302, abc: 302, '': 302, '99999999999': 302
+      '999999999': 302, 'abc': 302, '': 302, '99999999999': 302
     })
     expect((await get(request, SANMA, { maxRedirects: 0 })).status(), 'no ?player=').toBe(302)
   })

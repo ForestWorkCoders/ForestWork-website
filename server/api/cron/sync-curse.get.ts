@@ -84,7 +84,7 @@ export default defineEventHandler(async (event) => {
         p_channel_id: channelId,
         p_expected_cursor: expectedCursor,
         p_new_cursor: newCursor,
-        p_deltas: deltas.map((d) => ({
+        p_deltas: deltas.map(d => ({
           user_id: d.userId,
           username: d.username,
           year: d.year,

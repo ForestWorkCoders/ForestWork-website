@@ -3,7 +3,7 @@ import { sendRedirect, getRequestURL, getQuery, setResponseHeader } from 'h3'
 import { serverSupabaseClient } from '#supabase/server'
 import type { Database } from '~/types/database.types'
 
-const MONTH_MAP: Record<string, { num: number; pad: string; aliases: string[] }> = {
+const MONTH_MAP: Record<string, { num: number, pad: string, aliases: string[] }> = {
   jan: { num: 1, pad: '01', aliases: ['1月', '01月', 'jan', 'january'] },
   feb: { num: 2, pad: '02', aliases: ['2月', '02月', 'feb', 'february'] },
   mar: { num: 3, pad: '03', aliases: ['3月', '03月', 'mar', 'march'] },
@@ -85,7 +85,7 @@ export default defineEventHandler(async (event) => {
 
         const titleLower = (t.title || '').toLowerCase()
         const titleYearHit = titleLower.includes(String(targetYear))
-        const titleMonthHit = spec.aliases.some((alias) => titleLower.includes(alias))
+        const titleMonthHit = spec.aliases.some(alias => titleLower.includes(alias))
         return titleYearHit && titleMonthHit
       })
 

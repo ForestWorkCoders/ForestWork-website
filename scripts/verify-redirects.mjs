@@ -127,7 +127,7 @@ async function runRedirectSuite() {
       const debugReason = res.headers.get('x-redirect-reason') || 'none'
 
       // 檢查狀態碼匹配
-      const statusMatched = Array.isArray(test.status) 
+      const statusMatched = Array.isArray(test.status)
         ? test.status.includes(res.status)
         : res.status === test.status
 

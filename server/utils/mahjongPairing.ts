@@ -25,7 +25,7 @@ export function shuffle<T>(array: T[]): T[] {
  * - 本場賽事同桌：碰面 1 次 +500，碰面 2 次暴增至 +2000 (平方懲罰嚴格拆散)
  */
 export function buildCompositePenaltyMap(
-  historicalPairs: { player1: string; player2: string; count: number }[],
+  historicalPairs: { player1: string, player2: string, count: number }[],
   currentTournamentPastTables: string[][][] // 三維陣列: [輪次][桌次][玩家]
 ): Map<string, number> {
   const penaltyMap = new Map<string, number>()

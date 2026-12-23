@@ -18,10 +18,10 @@ export interface CoCCheckResult {
 export function rollCoC(target: number, bonus: number = 0): CoCCheckResult {
   const units = crypto.randomInt(0, 10) // 個位數 0~9
   const count = Math.min(2, Math.max(0, Math.abs(bonus))) + 1 // 候選十位數數量: 1 ~ 3
-  
+
   // 生成十位數候選組 (0, 10, 20 ... 90)
   const tensList = Array.from({ length: count }, () => crypto.randomInt(0, 10) * 10)
-  
+
   // 拼接十位與個位 (00 + 0 = 100)
   const rolls = tensList.map(t => (t + units === 0 ? 100 : t + units))
 

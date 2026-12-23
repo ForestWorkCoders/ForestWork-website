@@ -5,7 +5,7 @@
 // ==========================================
 export const STAGE_WIDTH = 800
 export const STAGE_HEIGHT = 600
-export const STAGE_CENTER_X = STAGE_WIDTH / 2  // 400
+export const STAGE_CENTER_X = STAGE_WIDTH / 2 // 400
 export const STAGE_CENTER_Y = STAGE_HEIGHT / 2 // 300
 
 // A phone draws the 800×600 stage at about 0.43×, so a 14px label shows at about 6px.
@@ -55,16 +55,16 @@ export type SkillModuleInitParams = SkillGameContext
 // ==========================================
 // 4. 战术结算与排位契约
 // ==========================================
-export type TacticalRating =
-  | 'FLAWLESS ACE'
-  | 'TACTICAL APEX'
-  | 'COMBAT READY'
-  | 'BURST CADENCE'
-  | 'TACTICAL LOCK'
-  | 'STANDARD CADENCE'
-  | 'REFLEX COMPLIANT'
-  | 'TEST COMPLETED'
-  | (string & {}) // 保持开放扩展性，同时给 IDE 智能提示提供一等公民候选
+export type TacticalRating
+  = | 'FLAWLESS ACE'
+    | 'TACTICAL APEX'
+    | 'COMBAT READY'
+    | 'BURST CADENCE'
+    | 'TACTICAL LOCK'
+    | 'STANDARD CADENCE'
+    | 'REFLEX COMPLIANT'
+    | 'TEST COMPLETED'
+    | (string & {}) // 保持开放扩展性，同时给 IDE 智能提示提供一等公民候选
 
 export interface ResultMetric {
   value: string | number

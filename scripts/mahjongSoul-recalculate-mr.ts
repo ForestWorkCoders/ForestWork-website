@@ -32,7 +32,7 @@ function calculateEloDelta(
 ): number {
   const diff = tableAvgMr - playerMr
   const basePt = BASE_POINTS[rank as 1 | 2 | 3] || 0
-  
+
   // 場次阻尼 (新手期加速收斂，老手期穩定防噪)
   let k = 1.0
   if (matchesPlayed < 30) k = 1.5
@@ -48,8 +48,8 @@ async function run() {
   const argYear = args[0] ? Number(args[0]) : null
 
   // 如果敲 `npx tsx scripts/... --all` 則全量重放，否則只跑 2026
-  const TARGET_YEARS = argYear 
-    ? [argYear] 
+  const TARGET_YEARS = argYear
+    ? [argYear]
     : (args.includes('--all') ? [2024, 2025, 2026] : [2026])
 
   console.log('🚀 開始執行 MR 歷史重放計算 (2024 ~ 2026)...')
@@ -77,7 +77,7 @@ async function run() {
     // 每年 1 月 1 日全員重置回 1000 分
     const playerMrMap = new Map<number, number>()
     const playerMatchesCount = new Map<number, number>()
-    allAccountIds.forEach(id => {
+    allAccountIds.forEach((id) => {
       playerMrMap.set(id, 1000)
       playerMatchesCount.set(id, 0)
     })
@@ -98,7 +98,7 @@ async function run() {
     }
 
     // ★★★ 核心過濾：只保留常規三麻對局 ★★★
-    const regularMatches = (matches || []).filter(m => {
+    const regularMatches = (matches || []).filter((m) => {
       // 1. 排除接力賽與分組賽
       const tourney = tourneyMap.get(String(m.tournament_bind_id || '').toLowerCase())
       if (tourney?.format === 'relay' || (m.group_tag && String(m.group_tag).trim() !== '')) {
@@ -118,7 +118,7 @@ async function run() {
     console.log(`${year} 年共有 ${matches?.length || 0} 場對局，其中正規對局: ${regularMatches.length} 場`)
 
     // 時序重放演算法
-    regularMatches.forEach(m => {
+    regularMatches.forEach((m) => {
       const seats = [
         { id: m.east_id, score: m.east_score },
         { id: m.south_id, score: m.south_score },

@@ -25,7 +25,7 @@ function placeholder(path: string) {
 // bound: route-mocked requests are counted too) plus the calls made through the `request` fixture.
 const REQUEST_LOG = 'test-results/requests.ndjson'
 const API_CALLS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch'])
-const logRequests = (line: { documents?: number; browser?: number; api?: number }) => {
+const logRequests = (line: { documents?: number, browser?: number, api?: number }) => {
   try {
     mkdirSync('test-results', { recursive: true })
     appendFileSync(REQUEST_LOG, JSON.stringify(line) + '\n')
@@ -45,7 +45,7 @@ export const test = base.extend<{ stubStorageImages: boolean }>({
           if (typeof prop === 'string' && API_CALLS.has(prop)) api++
           return (v as (...a: unknown[]) => unknown).apply(target, args)
         }
-      },
+      }
     }) as APIRequestContext)
     logRequests({ api })
   },
@@ -68,5 +68,5 @@ export const test = base.extend<{ stubStorageImages: boolean }>({
     }
     await use(context)
     logRequests(seen)
-  },
+  }
 })

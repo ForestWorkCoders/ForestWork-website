@@ -367,8 +367,8 @@ export class Module2Dual implements SkillModuleInstance {
     const rating = (evasionNum >= 95 && this.dodged >= 70)
       ? 'FLAWLESS ACE'
       : (evasionNum >= 82 && this.dodged >= 45)
-        ? 'COMBAT READY'
-        : 'TACTICAL APEX'
+          ? 'COMBAT READY'
+          : 'TACTICAL APEX'
 
     return {
       rating,

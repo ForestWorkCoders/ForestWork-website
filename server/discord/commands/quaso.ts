@@ -50,7 +50,7 @@ export async function handleGiveQuasoContextMenu(interaction: any, event: H3Even
     type: 4,
     data: {
       content: `🥐 <@${callerId}> 投遞了 **1** 枚 Quaso 給 <@${targetId}>！*(今日剩餘: \`${result.remaining}/3\`)*`,
-      
+
       // ★★★ 核心好品味：禁用所有 Mention 通知！★★★
       // 名字依然會渲染為藍色可點擊標籤，但絕對不會彈推播、不會響鈴、不會產生小紅點！
       allowed_mentions: {

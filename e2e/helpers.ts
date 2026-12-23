@@ -12,7 +12,7 @@ export async function stubClipboard(page: Page) {
     ;(window as any).__copied = []
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: async (t: string) => { (window as any).__copied.push(t) } },
+      value: { writeText: async (t: string) => { (window as any).__copied.push(t) } }
     })
   })
 }
@@ -25,7 +25,7 @@ export async function hydrated(page: Page) {
 /** Collects uncaught errors and console errors (analytics noise skipped). */
 export function watchErrors(page: Page) {
   const errors: string[] = []
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('pageerror', e => errors.push(`pageerror: ${e.message}`))
   page.on('console', (m) => {
     if (m.type() !== 'error' || analytics.test(m.text()) || analytics.test(m.location().url)) return
     errors.push(`console: ${m.text()}`)
@@ -112,12 +112,12 @@ export async function firstPb2Match(page: Page) {
 /** All <loc> paths in the sitemap. */
 export async function sitemapPaths(request: APIRequestContext) {
   const xml = await (await get(request, '/sitemap.xml')).text()
-  return [...xml.matchAll(/<loc>https?:\/\/[^/]+([^<]*)<\/loc>/g)].map((m) => m[1] || '/')
+  return [...xml.matchAll(/<loc>https?:\/\/[^/]+([^<]*)<\/loc>/g)].map(m => m[1] || '/')
 }
 
 /** Pages every sweep visits. Paths only; never an ID. */
 export const PUBLIC_PAGES = [
   '/', '/brand', '/tools/giveaway', '/games/ctf', '/games/garticphone', '/games/minecraftsmp',
   '/games/mahjongsoul', '/games/mahjongsoul/rules', '/games/mahjongsoul/how-to',
-  '/games/plazmaburst', '/games/plazmaburst/rules', '/activities/skill-test',
+  '/games/plazmaburst', '/games/plazmaburst/rules', '/activities/skill-test'
 ]

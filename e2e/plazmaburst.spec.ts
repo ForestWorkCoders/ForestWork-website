@@ -16,7 +16,7 @@ test.describe('plazma burst game page', () => {
   test('PB-02 background is a fixed cover image that loads', async ({ page, request }) => {
     await page.goto(GAME)
     const bg = await page.evaluate(() => {
-      const el = [...document.querySelectorAll('body *')].find((e) => getComputedStyle(e).backgroundAttachment === 'fixed' && getComputedStyle(e).backgroundImage !== 'none')
+      const el = [...document.querySelectorAll('body *')].find(e => getComputedStyle(e).backgroundAttachment === 'fixed' && getComputedStyle(e).backgroundImage !== 'none')
       if (!el) return null
       const s = getComputedStyle(el)
       return { url: s.backgroundImage.match(/url\("?([^")]+)"?\)/)![1], size: s.backgroundSize }

@@ -18,7 +18,7 @@ export function isDiceExpression(expression: string): boolean {
 /**
  * 带有 Keep (kh/kl) / Drop (dh/dl) 修饰符的标准 Dice 词法解析器
  */
-export function evaluateDiceExpression(expression: string): { total: number; breakdown: string } {
+export function evaluateDiceExpression(expression: string): { total: number, breakdown: string } {
   const clean = expression.replace(/\s+/g, '').toLowerCase()
 
   const termRegex = /([+-]?)(?:(?:(\d*)d(\d+)(?:(kh|kl|dh|dl|k|d)(\d*))?)|(\d+))/g

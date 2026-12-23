@@ -195,8 +195,8 @@ export class Module3Trail implements SkillModuleInstance {
     const rating = (this.maxSequence >= 30 && accNum >= 90)
       ? 'FLAWLESS ACE'
       : (this.maxSequence >= 20 && accNum >= 80)
-        ? 'COMBAT READY'
-        : 'TACTICAL APEX'
+          ? 'COMBAT READY'
+          : 'TACTICAL APEX'
 
     return {
       rating,

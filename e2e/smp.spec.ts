@@ -29,7 +29,7 @@ test.describe('minecraft smp', () => {
     const video = page.locator('video')
     await expect(video).toHaveCount(1)
     expect(await video.getAttribute('preload')).not.toBe('auto')
-    const src = await video.evaluate((v) => (v as HTMLVideoElement).currentSrc)
+    const src = await video.evaluate(v => (v as HTMLVideoElement).currentSrc)
     const head = await request.head(src)
     expect(head.status()).toBe(200)
     expect(head.headers()['content-type']).toContain('video/mp4')

@@ -443,8 +443,8 @@ export class Module5Reaction implements SkillModuleInstance {
     const rating = (avgMs > 0 && avgMs <= 180 && this.falseStarts === 0)
       ? 'FLAWLESS ACE'
       : (avgMs > 0 && avgMs <= 240)
-        ? 'COMBAT READY'
-        : 'REFLEX COMPLIANT'
+          ? 'COMBAT READY'
+          : 'REFLEX COMPLIANT'
 
     return {
       rating,

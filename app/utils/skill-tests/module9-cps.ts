@@ -67,12 +67,14 @@ export class Module9Cps implements SkillModuleInstance {
     y: STAGE_CENTER_Y,
     r: 120
   }
+
   private readonly nextBtn: Rect = {
     x: (STAGE_WIDTH - 360) / 2, // 220 (自动居中)
     y: 390,
     w: 360,
     h: 54
   }
+
   private readonly finishBtn: Rect = {
     x: (STAGE_WIDTH - 360) / 2,
     y: 460,

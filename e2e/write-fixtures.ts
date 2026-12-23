@@ -10,5 +10,5 @@ export const test = base.extend<{ writeGuard: void }>({
   writeGuard: [async ({}, use, testInfo) => {
     assertWriteAllowed(testInfo.project.use.baseURL)
     await use()
-  }, { auto: true }],
+  }, { auto: true }]
 })

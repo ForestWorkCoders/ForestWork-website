@@ -271,9 +271,13 @@ const levelPct = computed(() => {
             :class="profile.intro ? 'text-default' : 'text-muted'"
             data-testid="profile-intro"
           >
-            <template v-if="profile.intro">{{ profile.intro }}</template>
+            <template v-if="profile.intro">
+              {{ profile.intro }}
+            </template>
             <!-- Same text as ever; the last clause never breaks, so 「下……」 can't be left on a line of its own -->
-            <template v-else>這個人好懶，<span class="whitespace-nowrap">什麽東西都沒留下……</span></template>
+            <template v-else>
+              這個人好懶，<span class="whitespace-nowrap">什麽東西都沒留下……</span>
+            </template>
           </p>
 
           <UBadge

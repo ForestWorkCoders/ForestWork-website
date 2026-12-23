@@ -4,53 +4,53 @@ import type { CtfHost } from '~/utils/ctfHost'
 const { user: currentUser, login, logout } = useAuth()
 
 function triggerDownload(url: string, filename?: string) {
-    if (!url) return
+  if (!url) return
 
-    // 如果没有显式指定文件名，从 URL 末尾优雅截取，兜底为 artifact.bin
-    const fallbackName = url.split('/').pop()?.split('?')[0] || 'artifact.bin'
-    const finalName = filename?.trim() || fallbackName
+  // 如果没有显式指定文件名，从 URL 末尾优雅截取，兜底为 artifact.bin
+  const fallbackName = url.split('/').pop()?.split('?')[0] || 'artifact.bin'
+  const finalName = filename?.trim() || fallbackName
 
-    const link = document.createElement('a')
-    link.href = url
-    link.download = finalName
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
+  const link = document.createElement('a')
+  link.href = url
+  link.download = finalName
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
 
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
 }
 
 function openExternalTab(rawUrl: string) {
-    if (!rawUrl) return
-    let dest = rawUrl.trim()
+  if (!rawUrl) return
+  let dest = rawUrl.trim()
 
-    // 协议安全补齐：防止相对路径污染
-    if (!/^https?:\/\//i.test(dest)) {
-        dest = `https://${dest}`
-    }
+  // 协议安全补齐：防止相对路径污染
+  if (!/^https?:\/\//i.test(dest)) {
+    dest = `https://${dest}`
+  }
 
-    const link = document.createElement('a')
-    link.href = dest
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+  const link = document.createElement('a')
+  link.href = dest
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
 }
 
 // Website host: session cookie identifies the player, links open in new tabs
 const host = reactive<CtfHost>({
-    get operator() {
-        return currentUser.value
-    },
-    headers: () => ({}),
-    openExternal: openExternalTab,
-    download: triggerDownload,
-    mediaUrl: url => url,
-    login,
-    logout,
-    exitTo: '/'
+  get operator() {
+    return currentUser.value
+  },
+  headers: () => ({}),
+  openExternal: openExternalTab,
+  download: triggerDownload,
+  mediaUrl: url => url,
+  login,
+  logout,
+  exitTo: '/'
 })
 
 // ==========================================
@@ -91,8 +91,9 @@ useDiscordEmbed(buildDiscordEmbed({
 </script>
 
 <template>
-    <!-- 用 100dvh 精准扣除 Header 与 Footer 高度，彻底封死外层滚动条 -->
-    <CtfTerminal
-        :host="host"
-        class="h-[58dvh] md:h-[62dvh] lg:h-[calc(100dvh-10.5rem)] max-h-[620px] lg:max-h-none" />
+  <!-- 用 100dvh 精准扣除 Header 与 Footer 高度，彻底封死外层滚动条 -->
+  <CtfTerminal
+    :host="host"
+    class="h-[58dvh] md:h-[62dvh] lg:h-[calc(100dvh-10.5rem)] max-h-[620px] lg:max-h-none"
+  />
 </template>

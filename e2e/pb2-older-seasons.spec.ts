@@ -90,7 +90,7 @@ async function open(page: Page, to: string) {
 }
 
 const VIEWS = {
-  league: { to: `${TOURNAMENT}?tab=result`, mocks: {} as Mocks },
+  'league': { to: `${TOURNAMENT}?tab=result`, mocks: {} as Mocks },
   'match-nogames': { to: `${TOURNAMENT}/matches/${M}`, mocks: {} as Mocks },
   'match-walkover': { to: `${TOURNAMENT}/matches/${M}`, mocks: { match: match({ status: 'Walkover_Red', score: { red: 0, blue: 0 } }) } as Mocks },
   'stats-empty': { to: `${TOURNAMENT}?tab=stats`, mocks: { stats: [], games: [] } as Mocks },
@@ -227,7 +227,6 @@ for (const scheme of ['light', 'dark'] as const) {
             })), null, 2))
             expect(violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([])
           })
-
         })
       }
     }

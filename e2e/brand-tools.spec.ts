@@ -6,8 +6,8 @@ import { get, noHScroll, watchErrors, watchWrites } from './helpers'
 const smallText = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('body *')]
-      .filter((e) => e.children.length === 0 && e.textContent?.trim() && (e as HTMLElement).offsetParent && parseFloat(getComputedStyle(e).fontSize) < 12)
-      .map((e) => `${e.tagName}:${e.textContent!.trim().slice(0, 20)}`))
+      .filter(e => e.children.length === 0 && e.textContent?.trim() && (e as HTMLElement).offsetParent && parseFloat(getComputedStyle(e).fontSize) < 12)
+      .map(e => `${e.tagName}:${e.textContent!.trim().slice(0, 20)}`))
 
 test.describe('brand', () => {
   test('BRAND-01 brand page: title, h1, colour / logo / type sections', async ({ page }) => {
@@ -41,7 +41,7 @@ test.describe('brand', () => {
 
   test('BRAND-04 brand page serves no hot-linked images from other hosts', async ({ page }) => {
     await page.goto('/brand')
-    const hosts = await page.locator('img').evaluateAll((imgs) => [...new Set(imgs.map((i) => new URL((i as HTMLImageElement).src).host))])
+    const hosts = await page.locator('img').evaluateAll(imgs => [...new Set(imgs.map(i => new URL((i as HTMLImageElement).src).host))])
     expect(hosts).toEqual([new URL(page.url()).host])
   })
 })
@@ -93,7 +93,7 @@ test.describe('skill-test hub (guest, no round is played)', () => {
   test('SKT-02 hub load reads the leaderboard with GET only; no score is submitted; no console errors', { tag: '@smoke' }, async ({ page }) => {
     const errors = watchErrors(page)
     const writes = watchWrites(page)
-    const board = page.waitForRequest((r) => r.url().includes('/api/activities/leaderboard'))
+    const board = page.waitForRequest(r => r.url().includes('/api/activities/leaderboard'))
     await page.goto(PATH)
     expect((await board).method()).toBe('GET')
     await expect(slots(page)).toHaveCount(10)
@@ -104,7 +104,7 @@ test.describe('skill-test hub (guest, no round is played)', () => {
   test('SKT-03 trial card artwork loads', async ({ page }) => {
     await page.goto(PATH)
     await expect(slots(page)).toHaveCount(10)
-    await expect.poll(() => page.locator('img').evaluateAll((imgs) => imgs.filter((i) => (i as HTMLImageElement).naturalWidth > 0).length)).toBeGreaterThanOrEqual(6)
+    await expect.poll(() => page.locator('img').evaluateAll(imgs => imgs.filter(i => (i as HTMLImageElement).naturalWidth > 0).length)).toBeGreaterThanOrEqual(6)
   })
 
   test('SKT-04 hub has no text under 12px and does not scroll sideways', async ({ page }) => {

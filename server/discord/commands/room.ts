@@ -16,7 +16,7 @@ async function discordApi(path: string, method: string = 'GET', body?: any) {
   const res = await fetch(`https://discord.com/api/v10${path}`, {
     method,
     headers: {
-      Authorization: `Bot ${token}`,
+      'Authorization': `Bot ${token}`,
       'Content-Type': 'application/json'
     },
     body: body ? JSON.stringify(body) : undefined,

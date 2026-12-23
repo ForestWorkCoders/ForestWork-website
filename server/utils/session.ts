@@ -64,7 +64,7 @@ export function unsealSessionData(cookieValue?: unknown): UserSession | null {
 
   const given = Buffer.from(signature)
   const expected = Buffer.from(
-    crypto.createHmac('sha256', getSecretKey()).update(payload).digest('base64url'),
+    crypto.createHmac('sha256', getSecretKey()).update(payload).digest('base64url')
   )
 
   // timingSafeEqual throws on a length mismatch; the length is public, so check it first
@@ -82,7 +82,7 @@ export function unsealSessionData(cookieValue?: unknown): UserSession | null {
       id: data.id,
       username: data.username,
       global_name: data.global_name ?? null,
-      avatar: data.avatar ?? null,
+      avatar: data.avatar ?? null
     }
   } catch {
     return null

@@ -29,7 +29,7 @@ test.describe('sync-xp cron (writes)', () => {
     const first = await run()
     expect(first).toEqual({
       mahjong_regular: { inserted: expect.any(Number), updated: expect.any(Number) },
-      ctf_solve: { inserted: expect.any(Number), updated: expect.any(Number) },
+      ctf_solve: { inserted: expect.any(Number), updated: expect.any(Number) }
     })
     expect(first.ctf_solve.inserted, 'the seed has CTF solves').toBeGreaterThanOrEqual(3)
     const after = await xp()

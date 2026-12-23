@@ -45,8 +45,8 @@ const readRing = (link: Locator) => link.evaluate((el): Ring => {
 })
 
 const inside = (inner: Box, outer: Box) =>
-  inner.x >= outer.x - 0.01 && inner.y >= outer.y - 0.01 &&
-  inner.x + inner.width <= outer.x + outer.width + 0.01 && inner.y + inner.height <= outer.y + outer.height + 0.01
+  inner.x >= outer.x - 0.01 && inner.y >= outer.y - 0.01
+  && inner.x + inner.width <= outer.x + outer.width + 0.01 && inner.y + inner.height <= outer.y + outer.height + 0.01
 
 /** The outline is solid, wide enough to see, drawn inward and inside every clipping ancestor. */
 function expectVisibleRing(r: Ring) {

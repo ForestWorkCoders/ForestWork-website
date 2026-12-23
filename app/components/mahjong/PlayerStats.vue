@@ -75,7 +75,7 @@ const top3Players = computed(() => {
 // 放銃 is reversed (0% dealt in = full 20, 20% or more = 0) so bigger is always better.
 function playstyleAxes(p) {
   if (!p) return null
-  const n = (v) => Number(v) || 0
+  const n = v => Number(v) || 0
   const dealIn = n(p.deal_in_rate)
   return [
     { name: '和牌', max: 50, value: n(p.win_rate), display: `${n(p.win_rate)}%` },
@@ -108,7 +108,6 @@ const items = [{
   label: '打法風格 · Playstyle Stats',
   icon: 'i-lucide-chart-pie'
 }]
-
 
 const matchColumns = createSortableColumns([
   // 注意這裡：你的 SQL 返回的是 nickname，所以 accessorKey 必須是對應的字段名！
@@ -170,120 +169,177 @@ const playPercentStyles = [
 
 <template>
   <div class="px-4 md:px-6 mt-8 space-y-8 animate-fade-in pb-12">
-
     <!-- One sub-tab per phase (2+ phases), styled like the result tab's toggle -->
-    <div v-if="phaseList.length > 1" class="flex justify-center">
+    <div
+      v-if="phaseList.length > 1"
+      class="flex justify-center"
+    >
       <div class="inline-flex flex-wrap justify-center bg-gray-100 dark:bg-accented p-1 rounded-xl border border-gray-200 dark:border-default">
-        <button v-for="p in phaseList" :key="p.id" type="button" :aria-pressed="p.id === phase.id" @click="activePhaseId = p.id"
-          class="px-4 sm:px-6 py-2 rounded-lg text-sm font-bold transition-all duration-200" :class="p.id === phase.id
+        <button
+          v-for="p in phaseList"
+          :key="p.id"
+          type="button"
+          :aria-pressed="p.id === phase.id"
+          class="px-4 sm:px-6 py-2 rounded-lg text-sm font-bold transition-all duration-200"
+          :class="p.id === phase.id
             ? 'bg-white dark:bg-elevated text-primary shadow-sm'
-            : 'text-muted hover:text-gray-900 dark:hover:text-white'">
+            : 'text-muted hover:text-gray-900 dark:hover:text-white'"
+          @click="activePhaseId = p.id"
+        >
           {{ p.title }}
         </button>
       </div>
     </div>
 
     <!-- Previous phase stays on screen, dimmed, while the next one loads -->
-    <div class="space-y-8 transition-opacity duration-200" :class="pending || playstylePending || yakumanPending ? 'opacity-60' : ''">
+    <div
+      class="space-y-8 transition-opacity duration-200"
+      :class="pending || playstylePending || yakumanPending ? 'opacity-60' : ''"
+    >
+      <!-- Early in a cup nobody has enough games yet; the podium says so instead of showing nothing -->
+      <TournamentPodium
+        :entries="podiumEntries"
+        value-label="AVG RANK"
+        sub-icon="i-lucide-swords"
+        :empty-text="podiumEmptyText"
+      />
 
-    <!-- Early in a cup nobody has enough games yet; the podium says so instead of showing nothing -->
-    <TournamentPodium :entries="podiumEntries" value-label="AVG RANK"
-      sub-icon="i-lucide-swords"
-      :empty-text="podiumEmptyText" />
+      <section>
+        <div class="mb-6 border-b border-gray-200 dark:border-default pb-4 flex justify-between items-end">
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white tracking-wide">
+            綜合數據 · Overall Statistics
+          </h2>
+        </div>
 
-    <section>
-      <div class="mb-6 border-b border-gray-200 dark:border-default pb-4 flex justify-between items-end">
-        <h2 class="text-2xl font-bold text-gray-900 dark:text-white tracking-wide">
-          綜合數據 · Overall Statistics
-        </h2>
-      </div>
+        <div
+          class="bg-white dark:bg-elevated rounded-xl border border-gray-200 dark:border-default shadow-sm w-full overflow-hidden detailed-stats-section"
+        >
+          <UTabs
+            :items="items"
+            default-value="match_stats"
+            class="w-full"
+          >
+            <!-- 1. 宏观战绩 Tab -->
+            <template #match>
+              <BaseEsportsTable
+                :columns="matchColumns"
+                :data="matchData"
+                :loading="pending"
+                :pinned-left="['nickname']"
+                min-width-class="min-w-[1600px]"
+              >
+                <!-- 选手列保持头像 + 名字 -->
+                <template #nickname-cell="{ row }">
+                  <div class="flex items-center gap-3">
+                    <UAvatar
+                      :src="row.original.avatar"
+                      :alt="row.original.nickname"
+                      size="sm"
+                    />
+                    <MahjongPlayerName
+                      :name="row.original.nickname"
+                      :discord-id="row.original.discordId"
+                      class="font-bold text-sm text-gray-900 dark:text-gray-100"
+                    />
+                  </div>
+                </template>
 
-      <div
-        class="bg-white dark:bg-elevated rounded-xl border border-gray-200 dark:border-default shadow-sm w-full overflow-hidden detailed-stats-section">
-        <UTabs :items="items" default-value="match_stats" class="w-full">
+                <!-- 平均顺位加粗高亮 -->
+                <template #avg_rank-cell="{ row }">
+                  <span class="font-mono font-extrabold text-gray-900 dark:text-white text-sm">
+                    {{ row.original.avg_rank != null ? row.original.avg_rank.toFixed(2) : '–' }}
+                  </span>
+                </template>
 
-          <!-- 1. 宏观战绩 Tab -->
-          <template #match>
-            <BaseEsportsTable :columns="matchColumns" :data="matchData" :loading="pending" :pinned-left="['nickname']"
-              min-width-class="min-w-[1600px]">
-              <!-- 选手列保持头像 + 名字 -->
-              <template #nickname-cell="{ row }">
-                <div class="flex items-center gap-3">
-                  <UAvatar :src="row.original.avatar" :alt="row.original.nickname" size="sm" />
-                  <MahjongPlayerName :name="row.original.nickname" :discord-id="row.original.discordId" class="font-bold text-sm text-gray-900 dark:text-gray-100" />
-                </div>
-              </template>
+                <!-- 核心优化：动态驱动所有百分比字段（一位率、连对率、避四率、被飞率），带防空与 % -->
+                <template
+                  v-for="col in matchPercentStyles"
+                  #[`${col.key}-cell`]="{ row }"
+                  :key="col.key"
+                >
+                  <span :class="['font-mono text-sm', col.color]">
+                    {{ row.original[col.key] != null ? `${row.original[col.key]}%` : '–' }}
+                  </span>
+                </template>
 
-              <!-- 平均顺位加粗高亮 -->
-              <template #avg_rank-cell="{ row }">
-                <span class="font-mono font-extrabold text-gray-900 dark:text-white text-sm">
-                  {{ row.original.avg_rank != null ? row.original.avg_rank.toFixed(2) : '–' }}
-                </span>
-              </template>
+                <!-- 最高马点 -->
+                <template #highest_point-cell="{ row }">
+                  <span
+                    class="font-mono font-semibold"
+                    :class="umaClass(row.original.highest_point)"
+                  >
+                    {{ row.original.highest_point != null ? signed(row.original.highest_point) : '–' }}
+                  </span>
+                </template>
 
-              <!-- 核心优化：动态驱动所有百分比字段（一位率、连对率、避四率、被飞率），带防空与 % -->
-              <template v-for="col in matchPercentStyles" #[`${col.key}-cell`]="{ row }" :key="col.key">
-                <span :class="['font-mono text-sm', col.color]">
-                  {{ row.original[col.key] != null ? `${row.original[col.key]}%` : '–' }}
-                </span>
-              </template>
+                <!-- 最低马点 -->
+                <template #lowest_point-cell="{ row }">
+                  <span
+                    class="font-mono font-semibold"
+                    :class="umaClass(row.original.lowest_point)"
+                  >
+                    {{ row.original.lowest_point != null ? signed(row.original.lowest_point) : '–' }}
+                  </span>
+                </template>
+              </BaseEsportsTable>
+            </template>
 
-              <!-- 最高马点 -->
-              <template #highest_point-cell="{ row }">
-                <span class="font-mono font-semibold" :class="umaClass(row.original.highest_point)">
-                  {{ row.original.highest_point != null ? signed(row.original.highest_point) : '–' }}
-                </span>
-              </template>
+            <!-- 2. 打法风格 Tab -->
+            <template #playstyle>
+              <BaseEsportsTable
+                :columns="playstyleColumns"
+                :data="playstyleData"
+                :loading="playstylePending"
+                :pinned-left="['nickname']"
+                min-width-class="min-w-[1800px]"
+              >
+                <template #nickname-cell="{ row }">
+                  <div class="flex items-center gap-3">
+                    <UAvatar
+                      :src="row.original.avatar"
+                      :alt="row.original.nickname"
+                      size="sm"
+                    />
+                    <MahjongPlayerName
+                      :name="row.original.nickname"
+                      :discord-id="row.original.discordId"
+                      class="font-bold text-sm"
+                    />
+                  </div>
+                </template>
 
-              <!-- 最低马点 -->
-              <template #lowest_point-cell="{ row }">
-                <span class="font-mono font-semibold" :class="umaClass(row.original.lowest_point)">
-                  {{ row.original.lowest_point != null ? signed(row.original.lowest_point) : '–' }}
-                </span>
-              </template>
-            </BaseEsportsTable>
-          </template>
+                <template
+                  v-for="col in playPercentStyles"
+                  #[`${col.key}-cell`]="{ row }"
+                  :key="col.key"
+                >
+                  <span :class="['font-mono', col.color]">
+                    {{ row.original[col.key] != null ? `${row.original[col.key]}%` : '–' }}
+                  </span>
+                </template>
 
-          <!-- 2. 打法风格 Tab -->
-          <template #playstyle>
-            <BaseEsportsTable :columns="playstyleColumns" :data="playstyleData" :loading="playstylePending"
-              :pinned-left="['nickname']" min-width-class="min-w-[1800px]">
-              <template #nickname-cell="{ row }">
-                <div class="flex items-center gap-3">
-                  <UAvatar :src="row.original.avatar" :alt="row.original.nickname" size="sm" />
-                  <MahjongPlayerName :name="row.original.nickname" :discord-id="row.original.discordId" class="font-bold text-sm" />
-                </div>
-              </template>
+                <template #avg_win_score-cell="{ row }">
+                  <span class="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                    {{ row.original.avg_win_score != null ? `+${row.original.avg_win_score}` : '–' }}
+                  </span>
+                </template>
 
-              <template v-for="col in playPercentStyles" #[`${col.key}-cell`]="{ row }" :key="col.key">
-                <span :class="['font-mono', col.color]">
-                  {{ row.original[col.key] != null ? `${row.original[col.key]}%` : '–' }}
-                </span>
-              </template>
+                <template #avg_deal_in_score-cell="{ row }">
+                  <span class="font-mono font-semibold text-red-700 dark:text-red-400">
+                    {{ row.original.avg_deal_in_score != null ? `-${row.original.avg_deal_in_score}` : '–' }}
+                  </span>
+                </template>
 
-              <template #avg_win_score-cell="{ row }">
-                <span class="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
-                  {{ row.original.avg_win_score != null ? `+${row.original.avg_win_score}` : '–' }}
-                </span>
-              </template>
-
-              <template #avg_deal_in_score-cell="{ row }">
-                <span class="font-mono font-semibold text-red-700 dark:text-red-400">
-                  {{ row.original.avg_deal_in_score != null ? `-${row.original.avg_deal_in_score}` : '–' }}
-                </span>
-              </template>
-
-              <template #avg_baopai-cell="{ row }">
-                <span class="font-mono font-bold text-amber-700 dark:text-amber-500">
-                  {{ row.original.avg_baopai ?? '–' }}
-                </span>
-              </template>
-            </BaseEsportsTable>
-          </template>
-
-        </UTabs>
-      </div>
-    </section>
+                <template #avg_baopai-cell="{ row }">
+                  <span class="font-mono font-bold text-amber-700 dark:text-amber-500">
+                    {{ row.original.avg_baopai ?? '–' }}
+                  </span>
+                </template>
+              </BaseEsportsTable>
+            </template>
+          </UTabs>
+        </div>
+      </section>
 
       <section data-testid="yakuman-section">
         <div class="mb-6 border-b border-gray-200 dark:border-default pb-4 flex justify-between items-end">
@@ -318,7 +374,11 @@ const playPercentStyles = [
                 :alt="r.nickname"
                 size="sm"
               />
-              <MahjongPlayerName :name="r.nickname" :discord-id="r.discordId" class="font-bold text-sm text-gray-900 dark:text-white" />
+              <MahjongPlayerName
+                :name="r.nickname"
+                :discord-id="r.discordId"
+                class="font-bold text-sm text-gray-900 dark:text-white"
+              />
             </div>
             <div class="flex-1 font-semibold text-gray-900 dark:text-white">
               {{ r.is_counted ? `累計役滿 (${r.han_total}翻)` : r.yaku_names.join(' + ') }}
@@ -330,7 +390,6 @@ const playPercentStyles = [
           </li>
         </ul>
       </section>
-
     </div>
   </div>
 </template>

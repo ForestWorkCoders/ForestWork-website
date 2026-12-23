@@ -12,7 +12,7 @@ export const MEMBERS = {
   pine: { id: '900000000000000003', username: 'pine_scout', global_name: 'Pine Scout', avatar: null },
   fern: { id: '900000000000000004', username: 'fern_walker', global_name: 'Fern Walker', avatar: null },
   /** Not in the seed and not a guild member for the Discord stub (scripts/e2e-discord-stub.mjs). */
-  stranger: { id: '900000000000000099', username: 'not_in_guild', global_name: null, avatar: null },
+  stranger: { id: '900000000000000099', username: 'not_in_guild', global_name: null, avatar: null }
 } as const satisfies Record<string, UserSession>
 
 /** The signed token. `ttl` in seconds: negative gives an already expired one. Throws unless the secret is the local server's. */

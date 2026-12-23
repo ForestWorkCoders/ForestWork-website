@@ -8,7 +8,6 @@ import { getSupabase } from '../../utils/supabase'
 const d100 = () => crypto.randomInt(1, 101)
 const d10 = () => crypto.randomInt(1, 11)
 
-
 export async function handleCocGrowth(interaction: any, event: H3Event) {
   const callerId = interaction.member?.user?.id || interaction.user?.id
   const skillParam = getInteractionOption<string>(interaction, 'skill')?.trim()

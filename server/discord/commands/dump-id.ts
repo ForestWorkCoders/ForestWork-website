@@ -91,7 +91,7 @@ export async function handleDumpIds(interaction: any, event: H3Event) {
       const allMembers = await fetchAllGuildMembers(guildId, botToken)
 
       // 過濾身分組成員
-      const targetMembers = allMembers.filter((m: any) => 
+      const targetMembers = allMembers.filter((m: any) =>
         Array.isArray(m.roles) && m.roles.includes(roleId)
       )
 

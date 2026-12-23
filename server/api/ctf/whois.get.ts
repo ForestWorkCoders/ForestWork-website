@@ -59,11 +59,11 @@ export default defineEventHandler(async (event) => {
     return { found: false }
   }
 
-  let challengeMap = new Map<string, { title: string; category: string; points: number }>()
+  const challengeMap = new Map<string, { title: string, category: string, points: number }>()
 
   if (solvesData && solvesData.length > 0) {
     const challengeIds = Array.from(new Set(solvesData.map(s => s.challenge_id)))
-    
+
     const { data: challengesData, error: challengesError } = await supabase
       .schema('ctf')
       .from('challenges')
@@ -76,7 +76,7 @@ export default defineEventHandler(async (event) => {
     }
 
     if (challengesData) {
-      challengesData.forEach(c => {
+      challengesData.forEach((c) => {
         challengeMap.set(c.id, {
           title: c.title || c.id,
           category: c.category || 'MISC',
@@ -86,9 +86,8 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-
   // 4. 裝配最終檔案
-  const solves = (solvesData || []).map(s => {
+  const solves = (solvesData || []).map((s) => {
     const meta = challengeMap.get(s.challenge_id)
     return {
       title: meta?.title || s.challenge_id,
@@ -104,7 +103,7 @@ export default defineEventHandler(async (event) => {
 
   // 優先以純淨 Handle 作為主標識，若無則降級為 operator_後四位
   const operatorHandle = rawRank?.username || rawRank?.user || `operator_${String(targetAccountId).slice(-4)}`
-  
+
   // 社交暱稱僅作為備註展示
   const displayNickname = rawRank?.nickname || operatorHandle
 

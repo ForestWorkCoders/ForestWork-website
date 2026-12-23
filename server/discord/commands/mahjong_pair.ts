@@ -122,7 +122,7 @@ export async function handleMahjongPair(interaction: any, event: H3Event) {
 
   // Real meet-ups from match history (shown to people)
   const meetups = new Map<string, number>()
-  meetupData.forEach(r => {
+  meetupData.forEach((r) => {
     const pairKey = getPairKey(Number(r.player1), Number(r.player2))
     meetups.set(pairKey, (meetups.get(pairKey) || 0) + Number(r.meet_up_count))
   })
@@ -131,12 +131,12 @@ export async function handleMahjongPair(interaction: any, event: H3Event) {
   const playerFrequency = new Map(meetups)
 
   // ★★★ 改造點 2：核心好品味！疊加本場近期輪次，施加超強 L6 範數虛擬懲罰 (+20 次) ★★★
-  recentRounds.forEach(roundRow => {
+  recentRounds.forEach((roundRow) => {
     const pastTriplets = roundRow.triplets as [number, number, number][]
     if (Array.isArray(pastTriplets)) {
       pastTriplets.forEach(([p1, p2, p3]) => {
         if (p1 === undefined || p2 === undefined || p3 === undefined) return
-        
+
         // 明確定義為固定 2 元組陣列，消滅解構 undefined 隱患
         const pairs: [number, number][] = [[p1, p2], [p2, p3], [p1, p3]]
         for (const [a, b] of pairs) {
@@ -148,8 +148,8 @@ export async function handleMahjongPair(interaction: any, event: H3Event) {
   })
 
   // 構造座位頻次與昵稱表
-  const seatFrequency = new Map<number, { east: number; south: number; west: number }>()
-  seatData.forEach(r => {
+  const seatFrequency = new Map<number, { east: number, south: number, west: number }>()
+  seatData.forEach((r) => {
     seatFrequency.set(r.account_id, {
       east: r.east || 0,
       south: r.south || 0,
@@ -169,7 +169,7 @@ export async function handleMahjongPair(interaction: any, event: H3Event) {
   const allTriplets = getTriplets(shuffledAccountIds)
   const numTriplets = shuffledAccountIds.length / 3
 
-  const tripletCosts = allTriplets.map(triplet => {
+  const tripletCosts = allTriplets.map((triplet) => {
     const [p1, p2, p3] = triplet as [number, number, number]
     const f1 = getPairFreq(p1, p2)
     const f2 = getPairFreq(p2, p3)
@@ -226,7 +226,7 @@ export async function handleMahjongPair(interaction: any, event: H3Event) {
   // ★★★ 改造點 4：持久化本輪選中的三元組！立刻成為下一輪的避碰約束 ★★★
   if (selectedTriplets.length > 0) {
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-    
+
     await Promise.all([
       // 寫入本輪
       supabase.schema('mahjong').from('recent_pairings').insert({
@@ -244,11 +244,11 @@ export async function handleMahjongPair(interaction: any, event: H3Event) {
 
   selectedTriplets.forEach((triplet, idx) => {
     const perms = getPermutations3(triplet)
-    
+
     let minSeatCost = Infinity
     let bestPerm = perms[0]!
 
-    perms.forEach(perm => {
+    perms.forEach((perm) => {
       let cost = 0
       perm.forEach((pid, seatIdx) => {
         const seatName = SEATS[seatIdx]!
@@ -262,9 +262,9 @@ export async function handleMahjongPair(interaction: any, event: H3Event) {
     })
 
     const names = bestPerm.map(pid => playerMap.get(pid) || '未登記')
-    
-    const exportIds = isAccountMode 
-      ? bestPerm 
+
+    const exportIds = isAccountMode
+      ? bestPerm
       : bestPerm.map(acc2friend)
 
     // Real meet-ups only, without this session's penalties
@@ -275,11 +275,11 @@ export async function handleMahjongPair(interaction: any, event: H3Event) {
 
     // 通道 A: 人類核對用富文本卡片
     matchResults.push(
-      `🀄 **桌次 #${idx + 1}**\n` +
-      `> 東家: **${names[0]}** (\`${exportIds[0]}\`)\n` +
-      `> 南家: **${names[1]}** (\`${exportIds[1]}\`)\n` +
-      `> 西家: **${names[2]}** (\`${exportIds[2]}\`)\n` +
-      `> *(歷史碰撞: {${rawF1}, ${rawF2}, ${rawF3}})*`
+      `🀄 **桌次 #${idx + 1}**\n`
+      + `> 東家: **${names[0]}** (\`${exportIds[0]}\`)\n`
+      + `> 南家: **${names[1]}** (\`${exportIds[1]}\`)\n`
+      + `> 西家: **${names[2]}** (\`${exportIds[2]}\`)\n`
+      + `> *(歷史碰撞: {${rawF1}, ${rawF2}, ${rawF3}})*`
     )
 
     // 通道 B: 外部表格粘貼專用純數字行
@@ -287,10 +287,10 @@ export async function handleMahjongPair(interaction: any, event: H3Event) {
   })
 
   // 6. 終極報文拼裝
-  const content = 
-    `🎲 **三麻均衡隨機分桌完成** (${isAccountMode ? '帳號 ID 模式' : '好友碼模式'}，共 ${rawNumbers.length} 人，${numTriplets} 桌)：\n\n` +
-    matchResults.join('\n\n') +
-    `\n\n📋 **外部主表格粘貼專用 (點擊右上角複製)：**\n\`\`\`text\n${pureClipboardRows.join('\n')}\n\`\`\``
+  const content
+    = `🎲 **三麻均衡隨機分桌完成** (${isAccountMode ? '帳號 ID 模式' : '好友碼模式'}，共 ${rawNumbers.length} 人，${numTriplets} 桌)：\n\n`
+      + matchResults.join('\n\n')
+      + `\n\n📋 **外部主表格粘貼專用 (點擊右上角複製)：**\n\`\`\`text\n${pureClipboardRows.join('\n')}\n\`\`\``
 
   return {
     type: 4,

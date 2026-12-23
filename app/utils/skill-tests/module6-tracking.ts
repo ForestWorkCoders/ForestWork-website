@@ -215,8 +215,8 @@ export class Module6Tracking implements SkillModuleInstance {
     const rating = (accNum >= 80 && this.maxStreakTicks >= 240)
       ? 'FLAWLESS ACE'
       : (accNum >= 55)
-        ? 'COMBAT READY'
-        : 'TACTICAL LOCK'
+          ? 'COMBAT READY'
+          : 'TACTICAL LOCK'
 
     return {
       rating,

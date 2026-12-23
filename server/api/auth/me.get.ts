@@ -3,7 +3,7 @@
 export default defineEventHandler((event) => {
   // 1. 只看浏览器悄悄带上来的 HttpOnly Cookie
   const cookieValue = getCookie(event, SESSION_COOKIE_NAME)
-  
+
   // 2. 解密封包（防篡改签名校验）
   const session = unsealSessionData(cookieValue)
 

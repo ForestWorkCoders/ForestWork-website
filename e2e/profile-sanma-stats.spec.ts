@@ -344,4 +344,3 @@ test.describe('screenshots', () => {
     })
   }
 })
-

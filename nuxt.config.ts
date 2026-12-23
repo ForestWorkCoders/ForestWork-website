@@ -11,14 +11,8 @@ export default defineNuxtConfig({
     '@nuxtjs/sitemap'
   ],
 
-  site: {
-    url: 'https://forestwork.vercel.app'
-  },
-
-  // The signed-in dropdown's icons are named in a script (Header.vue), which the build's icon scan misses:
-  // without these the first open of the menu asks api.iconify.design for them
-  icon: {
-    clientBundle: { icons: ['lucide:user-round', 'lucide:log-out'] }
+  devtools: {
+    enabled: true
   },
 
   app: {
@@ -27,65 +21,16 @@ export default defineNuxtConfig({
     }
   },
 
-  sitemap: {
-    // 自动整合 Nitro 动态 URL 来源
-    sources: [
-      '/api/__sitemap__/urls'
-    ],
-    // 排除纯内部 API 端点，防止泄露给搜索引擎
-    exclude: [
-      '/api/**',
-      '/activities/**',
-      '/tools/giveaway'
-    ]
-  },
-
-  devtools: {
-    enabled: true
-  },
-
-  // @nuxt/fonts (bundled with Nuxt UI) self-hosts the families named in main.css.
-  // Open Sans tops out at 800. The Chinese fallbacks stay system fonts: never download them.
-  fonts: {
-    defaults: {
-      weights: [400, 500, 600, 700, 800] // 500: Nuxt UI's buttons, tabs, badges, breadcrumbs
-    },
-    families: [
-      { name: 'PingFang TC', provider: 'none' },
-      { name: 'Microsoft JhengHei', provider: 'none' },
-      { name: 'Noto Sans TC', provider: 'none' }
-    ]
-  },
-
-  supabase: {
-    // 强制关闭所有对外部机器人的全局鉴权检查与重定向
-    redirect: false,
-    // 或者如果你开启了重定向保护，必须显式排除该路径：
-    redirectOptions: {
-      login: '/login',
-      callback: '/confirm',
-      exclude: [
-        '/api/discord/**',   // ★ 核心：彻底禁止 Supabase 插手 Discord 端点！
-        '/api/discord'
-      ]
-    }
-  },
-
-  vite: {
-    optimizeDeps: {
-      include: [
-        '@vercel/speed-insights/vue',
-        'echarts/charts',
-        'echarts/components',
-        'echarts/core',
-        'echarts/renderers',
-        'markdown-it',
-        'vue-echarts',
-      ]
-    }
-  },
-
   css: ['~/assets/css/main.css'],
+
+  site: {
+    url: 'https://forestwork.vercel.app'
+  },
+
+  runtimeConfig: {
+    // Where the card art is served from; empty = the Supabase public bucket `cards`. Env: NUXT_CARDS_BASE_URL
+    cardsBaseUrl: ''
+  },
 
   routeRules: {
     // 0. 絕對默認
@@ -96,7 +41,7 @@ export default defineNuxtConfig({
     '/pages/rules/': { redirect: { to: '/games/mahjongsoul/rules', statusCode: 301 } },
     '/how-to': { redirect: { to: '/games/mahjongsoul/how-to', statusCode: 301 } },
     '/tournaments/**': { redirect: { to: '/games/mahjongsoul/tournaments/**', statusCode: 301 } },
- 
+
     // 2.1. 2022 年 6 月 數番盃（精確命中 -> 301 永久重定向）
     '/pages/event_week/2022JuneMahjongEvent': { redirect: { to: '/games/mahjongsoul/tournaments/fec16063-0e19-41ce-a766-aa41eb930ecf', statusCode: 301 } },
     '/pages/event_week/2022JuneMahjongEvent/**': { redirect: { to: '/games/mahjongsoul/tournaments/fec16063-0e19-41ce-a766-aa41eb930ecf', statusCode: 301 } },
@@ -128,7 +73,7 @@ export default defineNuxtConfig({
     //    X-Frame-Options has no "allow these hosts" value, so it is not sent here.
     '/activities/**': {
       headers: {
-        'Content-Security-Policy': "frame-ancestors 'self' https://*.discordsays.com https://discord.com"
+        'Content-Security-Policy': 'frame-ancestors \'self\' https://*.discordsays.com https://discord.com'
       }
     },
 
@@ -136,12 +81,21 @@ export default defineNuxtConfig({
     ...(isVercelPreview && { '/**': { headers: { 'X-Robots-Tag': 'noindex' } } })
   },
 
-  runtimeConfig: {
-    // Where the card art is served from; empty = the Supabase public bucket `cards`. Env: NUXT_CARDS_BASE_URL
-    cardsBaseUrl: ''
-  },
-
   compatibilityDate: '2026-06-30',
+
+  vite: {
+    optimizeDeps: {
+      include: [
+        '@vercel/speed-insights/vue',
+        'echarts/charts',
+        'echarts/components',
+        'echarts/core',
+        'echarts/renderers',
+        'markdown-it',
+        'vue-echarts'
+      ]
+    }
+  },
 
   eslint: {
     config: {
@@ -149,6 +103,52 @@ export default defineNuxtConfig({
         commaDangle: 'never',
         braceStyle: '1tbs'
       }
+    }
+  },
+
+  // @nuxt/fonts (bundled with Nuxt UI) self-hosts the families named in main.css.
+  // Open Sans tops out at 800. The Chinese fallbacks stay system fonts: never download them.
+  fonts: {
+    defaults: {
+      weights: [400, 500, 600, 700, 800] // 500: Nuxt UI's buttons, tabs, badges, breadcrumbs
+    },
+    families: [
+      { name: 'PingFang TC', provider: 'none' },
+      { name: 'Microsoft JhengHei', provider: 'none' },
+      { name: 'Noto Sans TC', provider: 'none' }
+    ]
+  },
+
+  // The signed-in dropdown's icons are named in a script (Header.vue), which the build's icon scan misses:
+  // without these the first open of the menu asks api.iconify.design for them
+  icon: {
+    clientBundle: { icons: ['lucide:user-round', 'lucide:log-out'] }
+  },
+
+  sitemap: {
+    // 自动整合 Nitro 动态 URL 来源
+    sources: [
+      '/api/__sitemap__/urls'
+    ],
+    // 排除纯内部 API 端点，防止泄露给搜索引擎
+    exclude: [
+      '/api/**',
+      '/activities/**',
+      '/tools/giveaway'
+    ]
+  },
+
+  supabase: {
+    // 强制关闭所有对外部机器人的全局鉴权检查与重定向
+    redirect: false,
+    // 或者如果你开启了重定向保护，必须显式排除该路径：
+    redirectOptions: {
+      login: '/login',
+      callback: '/confirm',
+      exclude: [
+        '/api/discord/**', // ★ 核心：彻底禁止 Supabase 插手 Discord 端点！
+        '/api/discord'
+      ]
     }
   }
 })

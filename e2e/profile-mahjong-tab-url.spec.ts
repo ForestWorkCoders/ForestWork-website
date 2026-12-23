@@ -22,7 +22,7 @@ const historyLength = (page: Page) => page.evaluate(() => history.length)
 const selected = async (page: Page, tab: RegExp) => expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true')
 
 /** In-app navigation (no page load), as a link click would do it: pushes a history entry like a normal link. */
-const routerPush = (page: Page, to: string) => page.evaluate((t) => (window as any).useNuxtApp().$router.push(t), to)
+const routerPush = (page: Page, to: string) => page.evaluate(t => (window as any).useNuxtApp().$router.push(t), to)
 
 test.describe('profile tab and URL', () => {
   test('PTU-01 clicking Mahjong sets ?tab=mahjong without a new history entry; Overview removes it', async ({ page }) => {

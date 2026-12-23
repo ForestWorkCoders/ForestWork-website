@@ -545,7 +545,7 @@ export async function handleCardCommand(interaction: any, event: H3Event) {
       const isClearing = ['none', 'clear', '正常', '無', '0', '无'].includes(inputInsanity.toLowerCase())
       const finalInsanity = isClearing ? null : inputInsanity
       updatePayload.insanity = finalInsanity
-      
+
       if (finalInsanity) {
         changes.push(`🐙 **精神異常**: \`【${finalInsanity}】\``)
       } else {
@@ -565,15 +565,24 @@ export async function handleCardCommand(interaction: any, event: H3Event) {
     // 4. 處理八圍屬性修改
     if (inputAttr && inputValue !== undefined) {
       // 自動轉換別名 (例如 "力量" -> "STR")
-      const canonical = inputAttr.toUpperCase() === 'STR' || inputAttr === '力量' ? 'STR'
-        : inputAttr.toUpperCase() === 'CON' || inputAttr === '體質' ? 'CON'
-          : inputAttr.toUpperCase() === 'DEX' || inputAttr === '敏捷' ? 'DEX'
-            : inputAttr.toUpperCase() === 'APP' || inputAttr === '外貌' ? 'APP'
-              : inputAttr.toUpperCase() === 'POW' || inputAttr === '意志' ? 'POW'
-                : inputAttr.toUpperCase() === 'INT' || inputAttr === '智力' ? 'INT'
-                  : inputAttr.toUpperCase() === 'SIZ' || inputAttr === '體型' ? 'SIZ'
-                    : inputAttr.toUpperCase() === 'EDU' || inputAttr === '教育' ? 'EDU'
-                      : inputAttr.toUpperCase() === 'LUK' || inputAttr === '幸運' ? 'LUK'
+      const canonical = inputAttr.toUpperCase() === 'STR' || inputAttr === '力量'
+        ? 'STR'
+        : inputAttr.toUpperCase() === 'CON' || inputAttr === '體質'
+          ? 'CON'
+          : inputAttr.toUpperCase() === 'DEX' || inputAttr === '敏捷'
+            ? 'DEX'
+            : inputAttr.toUpperCase() === 'APP' || inputAttr === '外貌'
+              ? 'APP'
+              : inputAttr.toUpperCase() === 'POW' || inputAttr === '意志'
+                ? 'POW'
+                : inputAttr.toUpperCase() === 'INT' || inputAttr === '智力'
+                  ? 'INT'
+                  : inputAttr.toUpperCase() === 'SIZ' || inputAttr === '體型'
+                    ? 'SIZ'
+                    : inputAttr.toUpperCase() === 'EDU' || inputAttr === '教育'
+                      ? 'EDU'
+                      : inputAttr.toUpperCase() === 'LUK' || inputAttr === '幸運'
+                        ? 'LUK'
                         : inputAttr.toUpperCase()
 
       const attrs = { ...(char.attributes || {}) }
@@ -687,7 +696,6 @@ export async function handleCardCreateModal(interaction: any, event: H3Event) {
     }
   }
 }
-
 
 // 收集彈窗欄位：同時支援 Label (component) 與舊的 Action Row (components)
 function collectModalValues(nodes: any[], out: Record<string, any> = {}): Record<string, any> {

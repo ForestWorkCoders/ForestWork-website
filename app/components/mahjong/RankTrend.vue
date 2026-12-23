@@ -3,7 +3,7 @@ const props = defineProps({
   diff: {
     type: [Number, String],
     default: null // null 代表新進榜
-  },
+  }
 })
 
 const d = computed(() => {
@@ -23,36 +23,84 @@ const label = computed(() => {
 
 <template>
   <div class="flex items-center justify-center font-bold text-sm w-8">
-    <span v-if="d === null" :title="label" class="flex items-center justify-center text-blue-700 dark:text-blue-400 bg-blue-500/20 px-1.5 py-0.5 rounded text-xs gap-1">
-      <UIcon name="i-lucide-plus" class="w-3 h-3" aria-hidden="true" />
+    <span
+      v-if="d === null"
+      :title="label"
+      class="flex items-center justify-center text-blue-700 dark:text-blue-400 bg-blue-500/20 px-1.5 py-0.5 rounded text-xs gap-1"
+    >
+      <UIcon
+        name="i-lucide-plus"
+        class="w-3 h-3"
+        aria-hidden="true"
+      />
       <span class="sr-only">{{ label }}</span>
     </span>
 
-    <span v-else-if="d === 0" :title="label" class="text-muted flex items-center">
-      <UIcon name="i-lucide-minus" class="w-4 h-4" aria-hidden="true" />
+    <span
+      v-else-if="d === 0"
+      :title="label"
+      class="text-muted flex items-center"
+    >
+      <UIcon
+        name="i-lucide-minus"
+        class="w-4 h-4"
+        aria-hidden="true"
+      />
       <span class="sr-only">{{ label }}</span>
     </span>
 
-    <span v-else-if="d > 0 && d < 4" :title="label" class="text-green-700 dark:text-green-400 flex items-center">
-      <UIcon name="i-lucide-chevron-up" class="w-4 h-4" aria-hidden="true" />
+    <span
+      v-else-if="d > 0 && d < 4"
+      :title="label"
+      class="text-green-700 dark:text-green-400 flex items-center"
+    >
+      <UIcon
+        name="i-lucide-chevron-up"
+        class="w-4 h-4"
+        aria-hidden="true"
+      />
       <span aria-hidden="true">{{ d }}</span>
       <span class="sr-only">{{ label }}</span>
     </span>
 
-    <span v-else-if="d >= 4" :title="label" class="text-green-700 dark:text-green-400 flex items-center">
-      <UIcon name="i-lucide-chevrons-up" class="w-4 h-4" aria-hidden="true" />
+    <span
+      v-else-if="d >= 4"
+      :title="label"
+      class="text-green-700 dark:text-green-400 flex items-center"
+    >
+      <UIcon
+        name="i-lucide-chevrons-up"
+        class="w-4 h-4"
+        aria-hidden="true"
+      />
       <span aria-hidden="true">{{ d }}</span>
       <span class="sr-only">{{ label }}</span>
     </span>
 
-    <span v-else-if="d < 0 && d > -4" :title="label" class="text-red-700 dark:text-red-400 flex items-center">
-      <UIcon name="i-lucide-chevron-down" class="w-4 h-4" aria-hidden="true" />
+    <span
+      v-else-if="d < 0 && d > -4"
+      :title="label"
+      class="text-red-700 dark:text-red-400 flex items-center"
+    >
+      <UIcon
+        name="i-lucide-chevron-down"
+        class="w-4 h-4"
+        aria-hidden="true"
+      />
       <span aria-hidden="true">{{ Math.abs(d) }}</span>
       <span class="sr-only">{{ label }}</span>
     </span>
 
-    <span v-else-if="d <= -4" :title="label" class="text-red-700 dark:text-red-400 flex items-center">
-      <UIcon name="i-lucide-chevrons-down" class="w-4 h-4" aria-hidden="true" />
+    <span
+      v-else-if="d <= -4"
+      :title="label"
+      class="text-red-700 dark:text-red-400 flex items-center"
+    >
+      <UIcon
+        name="i-lucide-chevrons-down"
+        class="w-4 h-4"
+        aria-hidden="true"
+      />
       <span aria-hidden="true">{{ Math.abs(d) }}</span>
       <span class="sr-only">{{ label }}</span>
     </span>

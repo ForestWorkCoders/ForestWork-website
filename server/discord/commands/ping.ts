@@ -27,10 +27,10 @@ export async function handlePing(interaction: any, event: H3Event) {
   return {
     type: 4, // CHANNEL_MESSAGE_WITH_SOURCE
     data: {
-      content: `🏓 **PONG!**\n` +
-               `* **網路延遲**: \`${latency} ms\` ${statusEmoji} (${remark})\n` +
-               `* **運行環境**: \`Vercel Serverless (Node.js)\`\n` +
-               `* **主站狀態**: \`正常運作中\``
+      content: `🏓 **PONG!**\n`
+        + `* **網路延遲**: \`${latency} ms\` ${statusEmoji} (${remark})\n`
+        + `* **運行環境**: \`Vercel Serverless (Node.js)\`\n`
+        + `* **主站狀態**: \`正常運作中\``
     }
   }
 }

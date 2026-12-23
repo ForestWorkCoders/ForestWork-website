@@ -18,8 +18,8 @@ export interface Entrant {
 export interface Column {
   key: string
   label: string
-  main?: boolean    // the number the table is ranked by (drawn bold)
-  signed?: boolean  // a gain or loss: shown with +, green or red
+  main?: boolean // the number the table is ranked by (drawn bold)
+  signed?: boolean // a gain or loss: shown with +, green or red
 }
 
 export interface Row {
@@ -30,12 +30,12 @@ export interface Row {
 
 // One side of a match: a team in a duel, a seat at a mahjong table
 export interface Side {
-  entrant: Entrant | null   // null = not decided yet (bracket slot)
+  entrant: Entrant | null // null = not decided yet (bracket slot)
   score: number | null
-  points?: number           // mahjong: points after uma
-  seat?: string             // mahjong: 東 南 西 北
+  points?: number // mahjong: points after uma
+  seat?: string // mahjong: 東 南 西 北
   winner?: boolean
-  out?: boolean             // gauntlet: knocked out in this match (greyed)
+  out?: boolean // gauntlet: knocked out in this match (greyed)
 }
 
 export interface Match {
@@ -43,10 +43,10 @@ export interface Match {
   title?: string
   time?: string | null
   status?: string | null
-  url?: string | null       // a replay (mahjong paipu) or the match page (PB2)
-  label?: string            // short note on the card, e.g. W/O for a walkover
+  url?: string | null // a replay (mahjong paipu) or the match page (PB2)
+  label?: string // short note on the card, e.g. W/O for a walkover
   sides: Side[]
-  next?: string | null      // bracket: where the winner goes
+  next?: string | null // bracket: where the winner goes
   nextLoser?: string | null // bracket: where the loser goes
 }
 
@@ -67,7 +67,7 @@ export interface Group {
   id: string
   title?: string
   standings?: Row[]
-  placings?: Row[]          // gauntlet: final places decided so far
+  placings?: Row[] // gauntlet: final places decided so far
   rounds: Round[]
   sections?: Section[]
 }
@@ -77,7 +77,7 @@ export interface Phase {
   title: string
   subtitle?: string
   stage: Stage
-  sides: number             // 2 = duel, more = FFA
+  sides: number // 2 = duel, more = FFA
   entrant: 'player' | 'team'
   final?: boolean
   columns: Column[]

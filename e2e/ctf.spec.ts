@@ -37,13 +37,13 @@ test.describe('ctf terminal', () => {
     await expect(page.getByText(/^\s*logout\s+登出當前操作員會話/m)).toBeVisible()
     await expect(page.getByText('名稱含空格可加引號')).toBeVisible()
     await run(page, 'whoami')
-    await expect(page.getByText("OPERATOR: Anonymous Guest. Type 'login' to authenticate.")).toBeVisible()
+    await expect(page.getByText('OPERATOR: Anonymous Guest. Type \'login\' to authenticate.')).toBeVisible()
   })
 
   test('CTF-03 ls shows the challenge directory; ls challenges lists week folders and welcome-root', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop project only')
     // The terminal takes input at once but fills challenges/ only after GET /api/ctf/challenges returns (Terminal.vue hydrateChallenges).
-    const hydrated = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/ctf/challenges')
+    const hydrated = page.waitForResponse(r => new URL(r.url()).pathname === '/api/ctf/challenges')
     await openTerminal(page)
     await run(page, 'ls')
     await expect(page.getByText('challenges/  readme.txt')).toBeVisible()
@@ -101,13 +101,13 @@ test.describe('ctf whois (API route-mocked: nothing reaches production)', () => 
   const cases: Array<[string, string, string[]]> = [
     ['unquoted two-word name', 'whois aozora lycans', ['aozora lycans']],
     ['double-quoted name', 'whois "aozora lycans"', ['aozora lycans']],
-    ['single-quoted name', "whois 'aozora lycans'", ['aozora lycans']],
+    ['single-quoted name', 'whois \'aozora lycans\'', ['aozora lycans']],
     ['extra spaces collapse', 'whois   aozora    lycans', ['aozora lycans']],
-    ['single word unchanged', 'whois swifty', ['swifty']],
+    ['single word unchanged', 'whois swifty', ['swifty']]
   ]
   async function mock(page: Page) {
     const operators: string[] = []
-    await page.route('**/api/ctf/challenges', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
+    await page.route('**/api/ctf/challenges', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
     await page.route('**/api/ctf/whois*', (r) => {
       const op = new URL(r.request().url()).searchParams.get('operator') ?? ''
       operators.push(op)
@@ -163,7 +163,7 @@ test.describe('ctf api (guest GETs)', () => {
 
 test.describe('discord activity host', () => {
   test.skip(({ isMobile }) => isMobile, 'desktop project only')
-  const CSP = "frame-ancestors 'self' https://*.discordsays.com https://discord.com"
+  const CSP = 'frame-ancestors \'self\' https://*.discordsays.com https://discord.com'
 
   test('ACT-01 /activities/* send the Discord frame-ancestors CSP and no X-Frame-Options', async ({ request }) => {
     for (const p of ['/activities/ctf?frame_id=abc', '/activities/skill-test', '/activities/skill-test?frame_id=abc']) {
@@ -203,11 +203,11 @@ test.describe('discord activity host', () => {
     expect(await (await get(request, '/activities/ctf?frame_id=test')).text()).toContain('Signing in through Discord')
     const errors = watchErrors(page)
     await page.goto('/activities/ctf?frame_id=test')
-    await expect(page.getByText("Couldn't sign in through Discord. Close and relaunch the Activity.")).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText('Couldn\'t sign in through Discord. Close and relaunch the Activity.')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('banner')).toHaveCount(0)
     await expect(page.getByRole('contentinfo')).toHaveCount(0)
     await expect(page.getByRole('link', { name: '[EXIT SESSION]' })).toHaveCount(0)
-    expect(errors.filter((e) => !e.includes('[Activity Auth Error]'))).toEqual([])
+    expect(errors.filter(e => !e.includes('[Activity Auth Error]'))).toEqual([])
   })
 
   test.describe('small window overlay', () => {
@@ -218,7 +218,7 @@ test.describe('discord activity host', () => {
       test(`ACT-06 340x${h}: overlay ${visible ? 'shown' : 'hidden'}`, async ({ page }) => {
         await page.setViewportSize({ width: 340, height: h })
         await page.goto(URL_)
-        await expect(page.getByText("Couldn't sign in through Discord. Close and relaunch the Activity.")).toBeAttached()
+        await expect(page.getByText('Couldn\'t sign in through Discord. Close and relaunch the Activity.')).toBeAttached()
         if (visible) {
           await expect(overlay(page)).toBeVisible()
           await expect(overlay(page)).toContainText('目前視窗高度受限，無法使用 CTF 終端。')
@@ -233,7 +233,7 @@ test.describe('discord activity host', () => {
       await expect(overlay(page)).toBeHidden()
       await page.setViewportSize({ width: 340, height: 190 })
       await expect(overlay(page)).toBeVisible()
-      const sizes = await overlay(page).locator('*').evaluateAll((els) => els.filter((e) => e.children.length === 0 && e.textContent?.trim()).map((e) => parseFloat(getComputedStyle(e).fontSize)))
+      const sizes = await overlay(page).locator('*').evaluateAll(els => els.filter(e => e.children.length === 0 && e.textContent?.trim()).map(e => parseFloat(getComputedStyle(e).fontSize)))
       expect(sizes.length).toBeGreaterThan(0)
       for (const s of sizes) expect(s).toBeGreaterThanOrEqual(12)
     })

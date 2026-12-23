@@ -30,7 +30,7 @@ export async function handleSc(interaction: any, event: H3Event) {
   // 1. 若未手動傳入 SAN，自動從當前出戰卡獲取
   if (manualSan !== undefined) {
     currentSan = manualSan
-  } 
+  }
   // -------------------------------------------------------------
   // 分支 2：未指定數值，自動從當前出戰卡獲取 (角色連動模式)
   // -------------------------------------------------------------
