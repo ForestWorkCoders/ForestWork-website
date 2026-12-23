@@ -117,7 +117,8 @@ async function initDiscordSdkAsync() {
       console.log(`[Activity Auth] 選手就位: ${currentOperatorDisplay.value} (${authRes.user.id})`)
       fetchLeaderboardAndPbs(currentSlot.value.moduleId ?? 1)
     }
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string, data?: { statusMessage?: string } }
     const errMsg = err?.data?.statusMessage || err?.message || 'UNKNOWN_ERROR'
     console.error('[Activity Auth Error]:', err)
 

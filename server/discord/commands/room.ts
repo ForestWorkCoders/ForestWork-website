@@ -154,7 +154,8 @@ async function handleOpen(interaction: any, subOptions: any[]) {
           content: `🔒 ${gmTagText} **GM 私密暗骰箱已就緒！**\n> 💡 *所有暗骰點數將自動同步至此處，本子區僅 GM 陣營可見。*`
         })
       ])
-    } catch (err: any) {
+    } catch (e) {
+      const err = e as { message?: string }
       return `⚠️ **房間【${title}】已建立並存檔**，但無法在子區 @GM（${err.message}）。\n> 請 GM 手動前往 <#${mainThread.id}> 與 <#${gmThread.id}>。`
     }
 
@@ -184,7 +185,8 @@ async function handleAddGm(interaction: any, subOptions: any[]) {
   let room: any
   try {
     room = await findRoom(currentChannelId)
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string }
     return dbReadFailed(err)
   }
 
@@ -214,7 +216,8 @@ async function handleAddGm(interaction: any, subOptions: any[]) {
           content: `🛡️ <@${targetUserId}> 已獲取暗骰箱監聽權限。`
         })
       ])
-    } catch (err: any) {
+    } catch (e) {
+      const err = e as { message?: string }
       return `⚠️ <@${targetUserId}> 已登記為 **【${room.room_name}】** 的 GM，但無法在子區 @提及（${err.message}）。\n> 請手動邀請進入 <#${room.main_thread_id}> 與 <#${room.gm_thread_id}>。`
     }
 
@@ -234,7 +237,8 @@ async function handleClose(interaction: any, subOptions: any[]) {
   let room: any
   try {
     room = await findRoom(currentChannelId)
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string }
     return dbReadFailed(err)
   }
 

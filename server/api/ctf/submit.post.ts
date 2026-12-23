@@ -51,7 +51,8 @@ export default defineEventHandler(async (event) => {
         signal: AbortSignal.timeout(5000)
       }
     )
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string }
     console.error('[CTF-AUTH] Discord guild member check failed:', err.message)
     return unverified
   }

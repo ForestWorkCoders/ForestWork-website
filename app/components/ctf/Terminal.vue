@@ -126,7 +126,8 @@ async function showScoreboard() {
   try {
     const entries = await $fetch<ScoreboardEntry[]>('/api/ctf/leaderboard', { headers: props.host.headers() })
     appendHistory(formatScoreboard(entries), 'output')
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string }
     appendHistory(`Failed to fetch standings: ${err.message}`, 'error')
   }
 }
@@ -434,7 +435,8 @@ async function hydrateChallenges(): Promise<string[]> {
     }
 
     return loadedIds
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string }
     appendHistory(`[WARN] Failed to sync challenges: ${err.message || 'Offline mode'}`, 'error')
     return []
   }
@@ -635,7 +637,8 @@ const commands: Record<string, (args: string[]) => void> = {
         const timeStr = formatTimestamp(s.solvedAt)
         appendHistory(`  ${catStr}  ${titleStr}  ${ptsStr}  @ ${timeStr}`, 'output')
       })
-    } catch (err: any) {
+    } catch (e) {
+      const err = e as { message?: string }
       appendHistory(`whois: failed to inspect operator: ${err.message || 'Network error'}`, 'error')
     }
   },
@@ -892,7 +895,8 @@ const commands: Record<string, (args: string[]) => void> = {
       } else {
         appendHistory(`[-] ${res.message}`, 'error')
       }
-    } catch (err: any) {
+    } catch (e) {
+      const err = e as { statusCode?: number, statusMessage?: string, message?: string, response?: { status?: number } }
       const status = err.statusCode ?? err.response?.status
       if (status === 401 && props.host.unauthorizedMessage) {
         appendHistory(`[-] ${props.host.unauthorizedMessage}`, 'error')

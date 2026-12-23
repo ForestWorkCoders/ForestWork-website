@@ -92,7 +92,8 @@ export default defineEventHandler(async (event) => {
         return sendRedirect(event, `/games/mahjongsoul/tournaments/${hit.id}`, 301)
       }
     }
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string }
     console.error('[Middleware Crash]:', err?.message)
   }
 

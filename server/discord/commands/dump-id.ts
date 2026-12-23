@@ -137,7 +137,8 @@ export async function handleDumpIds(interaction: any, _event: H3Event) {
         const patchErr = await patchRes.text()
         console.error('[DumpIDs PATCH Error]:', patchRes.status, patchErr)
       }
-    } catch (err: any) {
+    } catch (e) {
+      const err = e as { message?: string }
       console.error('[DumpIDs Fatal Error]:', err)
       await fetch(webhookUrl, {
         method: 'PATCH',

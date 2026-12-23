@@ -741,7 +741,8 @@ export async function handleCardProfileModal(interaction: any, _event: H3Event) 
       update.avatar_url = avatarUrl
       changes.push('🎨 立繪已更新 (圖片網址)')
     }
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string }
     console.error('[Profile Avatar Failed]:', err)
     return { type: 4, data: { content: `❌ 立繪更新失敗：${err?.message || '內部錯誤'}`, flags: 64 } }
   }

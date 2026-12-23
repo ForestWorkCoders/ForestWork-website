@@ -56,7 +56,8 @@ export default defineEventHandler(async (event) => {
           headers: { Authorization: `Bot ${botToken}` },
           signal: AbortSignal.timeout(5000)
         })
-      } catch (err: any) {
+      } catch (e) {
+        const err = e as { message?: string }
         console.error('[Discord API Error]:', err.message)
         return { kind: 'error' }
       }

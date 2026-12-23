@@ -130,7 +130,8 @@ const handlePull = async () => {
     pool.value = res.candidates
     await nextTick()
     drawWheel(currentAngle)
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { statusCode?: number, message?: string, data?: { statusMessage?: string } }
     if (err?.statusCode === 401) {
       await navigateTo('/api/auth/discord/login?redirect=/tools/giveaway', { external: true })
       return
