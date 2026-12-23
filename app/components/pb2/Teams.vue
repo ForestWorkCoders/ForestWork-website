@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 
 const props = defineProps({
   tournamentId: {
@@ -25,7 +25,9 @@ const toggleTeam = (teamId) => {
 const teamTabs = ref({})
 
 const getActiveTab = teamId => teamTabs.value[teamId] || 'main'
-const setActiveTab = (teamId, tab) => { teamTabs.value[teamId] = tab }
+const setActiveTab = (teamId, tab) => {
+  teamTabs.value[teamId] = tab
+}
 
 // 3. 核心過濾邏輯：Dumb UI 的大腦
 const getFilteredPlayers = (team) => {

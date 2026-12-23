@@ -81,7 +81,7 @@ export class Module8Tiles implements SkillModuleInstance {
     }
   }
 
-  render(ctx: CanvasRenderingContext2D, now: number, elapsed: number = 0): void {
+  render(ctx: CanvasRenderingContext2D, now: number, _elapsed: number = 0): void {
     // 1. 绘制舞台浅青蓝天际渐变
     const bgGrad = ctx.createLinearGradient(this.STAGE_X, 0, this.STAGE_X, STAGE_HEIGHT)
     bgGrad.addColorStop(0, '#c7eafb')

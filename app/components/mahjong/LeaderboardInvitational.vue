@@ -5,7 +5,7 @@ const props = defineProps({
   tournamentId: { type: String, required: true }
 })
 
-const { data: response, pending, error } = await useFetch(`/api/mahjong/tournaments/${props.tournamentId}/invitational-leaderboard`)
+const { data: response, pending } = await useFetch(`/api/mahjong/tournaments/${props.tournamentId}/invitational-leaderboard`)
 
 const leaderboardColumns = computed(() => {
   const baseColumns = [

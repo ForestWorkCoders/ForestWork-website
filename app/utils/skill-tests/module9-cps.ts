@@ -158,7 +158,7 @@ export class Module9Cps implements SkillModuleInstance {
     }
   }
 
-  update(dt: number, now: number, elapsed: number): void {
+  update(dt: number, now: number, _elapsed: number): void {
     if (this.status !== 'RUNNING') return
 
     const stageElapsed = now - this.startTime
@@ -167,7 +167,7 @@ export class Module9Cps implements SkillModuleInstance {
     }
   }
 
-  render(ctx: CanvasRenderingContext2D, now: number, elapsed: number = 0): void {
+  render(ctx: CanvasRenderingContext2D, now: number, _elapsed: number = 0): void {
     // ==========================================
     // 视图 A：Stage 1 过渡结算卡片
     // ==========================================

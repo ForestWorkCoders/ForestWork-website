@@ -118,7 +118,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test(`MJDQ-0${scheme === 'light' ? 3 : 4} standings with a 取消 row pass wcag2a/2aa in ${scheme} mode`, async ({ page }) => {
       await openResult(page, true)
       await expect(page.getByRole('table').first().getByText('取消', { exact: true })).toBeVisible()
-      await expect(page.locator('html')).toHaveClass(scheme === 'dark' ? /(^|\s)dark(\s|$)/ : /^((?!dark).)*$/)
+      await expect(page.locator('html')).toHaveClass(scheme === 'dark' ? /(^|\s)dark(\s|$)/ : /^((?!\bdark\b).)*$/)
       const res = await new AxeBuilder({ page }).include('table').withTags(['wcag2a', 'wcag2aa']).analyze()
       const bad = res.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
         .map(v => `${v.id}: ${v.nodes.map(n => n.any.map(a => a.message).join(' ')).join(' | ')}`)

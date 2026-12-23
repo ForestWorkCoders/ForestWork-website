@@ -28,37 +28,32 @@ export function rollCoC(target: number, bonus: number = 0): CoCCheckResult {
   // 獎勵骰取最小值，懲罰骰取最大值，標準檢定取第 1 個
   const dice = bonus > 0 ? Math.min(...rolls) : bonus < 0 ? Math.max(...rolls) : rolls[0]!
 
-  let level: CoCSuccessLevel = '失敗'
-  let isSuccess = false
+  let level: CoCSuccessLevel
+  let isSuccess: boolean
 
   // 正統 CoC 7版判定規則：
   // 1. 01 永遠是大成功
   if (dice === 1) {
     level = '★大成功'
     isSuccess = true
-  }
-  // 2. 大失敗判定：目標值 < 50 時 96~100 為大失敗；目標值 >= 50 時僅 100 為大失敗
-  else if ((target < 50 && dice >= 96) || dice === 100) {
+  } else if ((target < 50 && dice >= 96) || dice === 100) {
+    // 2. 大失敗判定：目標值 < 50 時 96~100 為大失敗；目標值 >= 50 時僅 100 為大失敗
     level = '●大失敗'
     isSuccess = false
-  }
-  // 3. 極限成功：<= 目標值 / 5
-  else if (dice <= Math.floor(target / 5)) {
+  } else if (dice <= Math.floor(target / 5)) {
+    // 3. 極限成功：<= 目標值 / 5
     level = '極限成功'
     isSuccess = true
-  }
-  // 4. 困難成功：<= 目標值 / 2
-  else if (dice <= Math.floor(target / 2)) {
+  } else if (dice <= Math.floor(target / 2)) {
+    // 4. 困難成功：<= 目標值 / 2
     level = '困難成功'
     isSuccess = true
-  }
-  // 5. 普通成功：<= 目標值
-  else if (dice <= target) {
+  } else if (dice <= target) {
+    // 5. 普通成功：<= 目標值
     level = '普通成功'
     isSuccess = true
-  }
-  // 6. 失敗
-  else {
+  } else {
+    // 6. 失敗
     level = '失敗'
     isSuccess = false
   }

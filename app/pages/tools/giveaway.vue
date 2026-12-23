@@ -1,6 +1,6 @@
 <!-- app/pages/tools/giveaway.vue -->
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue'
+import { ref, nextTick } from 'vue'
 
 interface Candidate {
   id: string

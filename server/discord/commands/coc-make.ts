@@ -29,7 +29,7 @@ export function generateCocAttributes() {
   return { g1Pct, g2Pct, luckA, luckB, autoTemplate, blankTemplate }
 }
 
-export async function handleCocMake(interaction: any, event: H3Event) {
+export async function handleCocMake(interaction: any, _event: H3Event) {
   const isSecret = Boolean(getInteractionOption<boolean>(interaction, 'secret'))
   const callerId = interaction.member?.user?.id || interaction.user?.id
   const data = generateCocAttributes()

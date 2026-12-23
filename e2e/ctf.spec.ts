@@ -182,7 +182,9 @@ test.describe('discord activity host', () => {
   test('ACT-03 launch URL loads exactly one document, loads once and ends on /activities/ctf with params intact', { tag: '@smoke' }, async ({ page }) => {
     const docs: string[] = []
     let loads = 0
-    page.on('request', (r) => { if (r.resourceType() === 'document' && r.frame() === page.mainFrame()) docs.push(new URL(r.url()).pathname) })
+    page.on('request', (r) => {
+      if (r.resourceType() === 'document' && r.frame() === page.mainFrame()) docs.push(new URL(r.url()).pathname)
+    })
     page.on('load', () => loads++)
     await page.goto(LAUNCH)
     await expect(page).toHaveURL(/\/activities\/ctf\?frame_id=f1&instance_id=i1&platform=desktop$/)

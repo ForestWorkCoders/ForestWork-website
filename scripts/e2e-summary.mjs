@@ -61,7 +61,9 @@ if (existsSync(REQUESTS)) {
     try {
       const r = JSON.parse(l)
       for (const k of Object.keys(meter)) meter[k] += Number(r[k]) || 0
-    } catch {}
+    } catch {
+      // intentionally empty: skip unreadable result files
+    }
   }
 }
 const cost = existsSync(REQUESTS)

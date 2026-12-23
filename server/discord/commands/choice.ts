@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 import type { H3Event } from 'h3'
 import { getInteractionOption, tokenizeChoices } from '../utils'
 
-export async function handleChoice(interaction: any, event: H3Event) {
+export async function handleChoice(interaction: any, _event: H3Event) {
   const rawInput = getInteractionOption<string>(interaction, 'options') || ''
   const choices = tokenizeChoices(rawInput)
 

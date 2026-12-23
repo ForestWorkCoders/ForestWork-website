@@ -79,8 +79,14 @@ export function calculateGeoguessrDamage(
 
     const isP1Hit = err1 === 0
     const isP2Hit = err2 === 0
-    if (isP1Hit) { p1Heal += sysDigit; p1ExactHits++ }
-    if (isP2Hit) { p2Heal += sysDigit; p2ExactHits++ }
+    if (isP1Hit) {
+      p1Heal += sysDigit
+      p1ExactHits++
+    }
+    if (isP2Hit) {
+      p2Heal += sysDigit
+      p2ExactHits++
+    }
 
     // ★ 系統數字採用中性純白，確保不與命中者的金色搶視覺焦點
     sysDigitsColored.push(`${ANSI.WHITE}${sysDigit}${ANSI.RESET}`)
@@ -216,7 +222,7 @@ export function buildLinerBattleComponents(battle: any) {
 // 4. 指令入口: /lb challenge & /lb help
 // -------------------------------------------------------------
 
-export async function handleLinerBattleCommand(interaction: any, event: H3Event) {
+export async function handleLinerBattleCommand(interaction: any, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const callerName = interaction.member?.nick || interaction.member?.user?.global_name || interaction.user?.username || '調查員'
   const subCommand = interaction.data?.options?.[0]?.name
@@ -313,7 +319,7 @@ export async function handleLinerBattleCommand(interaction: any, event: H3Event)
 // 5. 按鈕交互入口
 // -------------------------------------------------------------
 
-export async function handleLinerBattleButton(interaction: any, event: H3Event) {
+export async function handleLinerBattleButton(interaction: any, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const callerName = interaction.member?.nick || interaction.member?.user?.global_name || interaction.user?.username || '調查員'
   const customId = interaction.data?.custom_id || ''
@@ -451,7 +457,7 @@ export async function handleLinerBattleButton(interaction: any, event: H3Event) 
 // 6. Modal 提交與 Geoguessr 差額傷害結算
 // -------------------------------------------------------------
 
-export async function handleLinerBattleModal(interaction: any, event: H3Event) {
+export async function handleLinerBattleModal(interaction: any, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const customId = interaction.data?.custom_id || ''
   const battleId = parseInt(customId.replace('lb_modal:', ''), 10)

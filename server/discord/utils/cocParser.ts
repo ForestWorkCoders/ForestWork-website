@@ -1,5 +1,5 @@
 // server/discord/utils/coc-parser.ts
-import { COC_ATTRIBUTES, ALL_COC_SKILLS, BASE_ATTR_KEYS } from '../assets/coc-skills'
+import { ALL_COC_SKILLS } from '../assets/coc-skills'
 
 export interface ParsedCharacterData {
   hp: number

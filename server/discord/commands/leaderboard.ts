@@ -301,7 +301,7 @@ export async function renderCtfLeaderboardPayload(viewerId: string) {
 // -------------------------------------------------------------
 // 3. 斜槓指令入口 (/leaderboard)
 // -------------------------------------------------------------
-export async function handleLeaderboardCommand(interaction: any, event: H3Event) {
+export async function handleLeaderboardCommand(interaction: any, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const subCommand = interaction.data?.options?.[0]?.name
   const subOptions = interaction.data?.options?.[0]?.options || []

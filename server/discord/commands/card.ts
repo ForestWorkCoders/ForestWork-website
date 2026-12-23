@@ -233,11 +233,15 @@ async function storeAvatar(attachment: any, callerId: string): Promise<string> {
 }
 
 function isHttpsUrl(text: string): boolean {
-  try { return new URL(text).protocol === 'https:' } catch { return false }
+  try {
+    return new URL(text).protocol === 'https:'
+  } catch {
+    return false
+  }
 }
 
 // 4. 处理 /card 所有子命令分发
-export async function handleCardCommand(interaction: any, event: H3Event) {
+export async function handleCardCommand(interaction: any, _event: H3Event) {
   const subCommand = interaction.data?.options?.[0]?.name
   const subOptions = interaction.data?.options?.[0]?.options || []
 
@@ -632,7 +636,7 @@ export async function handleCardCommand(interaction: any, event: H3Event) {
 }
 
 // 4. 处理 Modal 提交 (MODAL_SUBMIT)
-export async function handleCardCreateModal(interaction: any, event: H3Event) {
+export async function handleCardCreateModal(interaction: any, _event: H3Event) {
   const callerId = interaction.member?.user?.id || interaction.user?.id
   const userDiscordAvatar = interaction.member?.user?.avatar
     ? `https://cdn.discordapp.com/avatars/${callerId}/${interaction.member.user.avatar}.png`
@@ -710,7 +714,7 @@ function collectModalValues(nodes: any[], out: Record<string, any> = {}): Record
 /**
  * 處理檔案彈窗提交 (WL17)：生平與立繪
  */
-export async function handleCardProfileModal(interaction: any, event: H3Event) {
+export async function handleCardProfileModal(interaction: any, _event: H3Event) {
   const callerId = interaction.member?.user?.id || interaction.user?.id
   const charId = (interaction.data?.custom_id || '').slice(PROFILE_MODAL_PREFIX.length)
   const fields = collectModalValues(interaction.data?.components)

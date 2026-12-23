@@ -69,20 +69,39 @@ export async function pb2GroupStage(supabase: SupabaseClient<Database>, tourname
 
     // 只有已完賽或棄權的比賽才計入積分榜
     if (match.status === 'Completed' || match.status === 'Draw') {
-      tRed.pld++; tBlue.pld++
+      tRed.pld++
+      tBlue.pld++
       const diffRed = (match.red_team_score || 0) - (match.blue_team_score || 0)
       const diffBlue = (match.blue_team_score || 0) - (match.red_team_score || 0)
 
-      tRed.diff += diffRed; tBlue.diff += diffBlue
+      tRed.diff += diffRed
+      tBlue.diff += diffBlue
 
-      if (diffRed > 0) { tRed.w++; tRed.pts += 3; tBlue.l++ } else if (diffBlue > 0) { tBlue.w++; tBlue.pts += 3; tRed.l++ } else { tRed.d++; tBlue.d++; tRed.pts += 1; tBlue.pts += 1 }
+      if (diffRed > 0) {
+        tRed.w++
+        tRed.pts += 3
+        tBlue.l++
+      } else if (diffBlue > 0) {
+        tBlue.w++
+        tBlue.pts += 3
+        tRed.l++
+      } else {
+        tRed.d++
+        tBlue.d++
+        tRed.pts += 1
+        tBlue.pts += 1
+      }
     } else if (match.status === 'Walkover_Red') {
-      tRed.pld++; tBlue.pld++
-      tRed.w++; tRed.pts += 3 // 紅隊不戰而勝
+      tRed.pld++
+      tBlue.pld++
+      tRed.w++
+      tRed.pts += 3 // 紅隊不戰而勝
       tBlue.l++
     } else if (match.status === 'Walkover_Blue') {
-      tRed.pld++; tBlue.pld++
-      tBlue.w++; tBlue.pts += 3 // 藍隊不戰而勝
+      tRed.pld++
+      tBlue.pld++
+      tBlue.w++
+      tBlue.pts += 3 // 藍隊不戰而勝
       tRed.l++
     }
   }
@@ -94,7 +113,9 @@ export async function pb2GroupStage(supabase: SupabaseClient<Database>, tourname
     return b.w - a.w
   })
 
-  standings.forEach((team, index) => { team.rank = index + 1 })
+  standings.forEach((team, index) => {
+    team.rank = index + 1
+  })
 
   // 格式化賽程為陣列
   const rounds = Object.keys(roundsMap).map(phase => ({

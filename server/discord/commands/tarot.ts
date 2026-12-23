@@ -22,7 +22,7 @@ function drawUniqueCards(deck: readonly TarotCard[], count: number): TarotCard[]
   return drawn
 }
 
-export async function handleTarot(interaction: any, event: H3Event) {
+export async function handleTarot(interaction: any, _event: H3Event) {
   const question = getInteractionOption<string>(interaction, 'question')?.trim()
   const spreadKey = getInteractionOption<string>(interaction, 'spread') || 'holy_triangle'
 

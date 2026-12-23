@@ -87,7 +87,9 @@ test.describe('mahjong list', () => {
 
 test.describe('mahjong tournament', () => {
   let t: string
-  test.beforeEach(async ({ request }) => { t = await firstTournament(request, 'mahjongsoul') })
+  test.beforeEach(async ({ request }) => {
+    t = await firstTournament(request, 'mahjongsoul')
+  })
 
   test('MJ-06 tournament page: title suffix, h1, breadcrumb, rules link and three tabs', async ({ page }) => {
     await page.goto(t)

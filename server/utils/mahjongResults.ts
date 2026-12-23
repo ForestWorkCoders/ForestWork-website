@@ -141,7 +141,7 @@ export async function mahjongResults(supabase: SupabaseClient<Database>, id: str
 
   const ruleData = rawRule || { basepts: 25000, uma1: 15, uma2: 5, uma3: -5, uma4: -15 }
 
-  let config: any = { entity_type: 'player', columns: [], phases: [] }
+  let config: any
 
   if (tourney.phase_configs) {
     // 如果有特殊配置，听配置的
@@ -189,7 +189,7 @@ export async function mahjongResults(supabase: SupabaseClient<Database>, id: str
   const playerDict = await fetchPlayerDict(supabase, accountIds)
 
   // 4. 路由到正確的計算引擎
-  let dashboardData: Record<string, PhaseData> = {}
+  let dashboardData: Record<string, PhaseData>
 
   if (config.entity_type === 'team' || tourney.format === 'relay') {
     // Relay 走隊伍加總與繼承引擎

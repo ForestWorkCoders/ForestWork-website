@@ -2,7 +2,7 @@
 // Flags are the made-up ones from supabase/seed/50_ctf.sql: moss-gate "seedflag-moss-0001", fern-vault "seedflag-fern-0002" (case-insensitive),
 // oak-lock "seedflag-oak-0003" (needs fern-vault). Players are seeded members; the guild check is answered by scripts/e2e-discord-stub.mjs.
 // Each test uses a member/challenge pair no other test writes, so the file passes in any order from a freshly reset database.
-import type { BrowserContext, Page } from '@playwright/test'
+import type { BrowserContext } from '@playwright/test'
 import { test, expect } from './write-fixtures'
 import { hydrated } from './helpers'
 import { MEMBERS, signInAs } from './session'
@@ -23,7 +23,10 @@ test.describe('ctf submit (writes)', () => {
     const term = page.locator('main').last()
     await expect(input).toBeVisible()
     await hydrated(page)
-    const run = async (cmd: string) => { await input.fill(cmd); await input.press('Enter') }
+    const run = async (cmd: string) => {
+      await input.fill(cmd)
+      await input.press('Enter')
+    }
 
     await run('whoami')
     await expect(term).toContainText('pine_scout') // the minted cookie is a real session

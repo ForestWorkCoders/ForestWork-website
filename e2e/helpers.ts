@@ -63,7 +63,11 @@ type GetOpts = Parameters<APIRequestContext['get']>[1]
 /** GET that retries only on socket-level errors (connect timeouts, a request that hangs past 12 s); HTTP statuses are never retried. */
 export async function get(request: APIRequestContext, path: string, opts?: GetOpts) {
   for (let i = 0; ; i++) {
-    try { return await request.get(path, { timeout: 12_000, ...opts }) } catch (e) { if (i >= 2) throw e }
+    try {
+      return await request.get(path, { timeout: 12_000, ...opts })
+    } catch (e) {
+      if (i >= 2) throw e
+    }
   }
 }
 

@@ -4,7 +4,7 @@ import type { H3Event } from 'h3'
 import { getInteractionOption } from '../utils'
 import { recordRoomPlayer } from '../room-player'
 
-export async function handleRoll(interaction: any, event: H3Event) {
+export async function handleRoll(interaction: any, _event: H3Event) {
   const count = Math.min(100, Math.max(1, getInteractionOption<number>(interaction, 'count') || 1))
   const faces = Math.min(10000, Math.max(1, getInteractionOption<number>(interaction, 'faces') || 100))
   const desc = getInteractionOption<string>(interaction, 'desc') || '擲骰'

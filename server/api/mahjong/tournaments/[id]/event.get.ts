@@ -18,7 +18,11 @@ export default defineEventHandler(async (event) => {
 
   let eventData: any = {}
   if (typeof tourney?.phase_configs === 'string') {
-    try { eventData = JSON.parse(tourney.phase_configs) } catch { eventData = {} }
+    try {
+      eventData = JSON.parse(tourney.phase_configs)
+    } catch {
+      eventData = {}
+    }
   } else if (tourney?.phase_configs && typeof tourney.phase_configs === 'object') {
     eventData = tourney.phase_configs
   }

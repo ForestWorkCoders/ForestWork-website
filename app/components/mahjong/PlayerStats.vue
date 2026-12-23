@@ -23,7 +23,7 @@ const phase = computed(() =>
 // A phase's matches are tagged with its groups' ids (its tables, or the phase id itself): send them all.
 const statsQuery = computed(() => (isPhased.value ? { phase: phase.value.groups.map(g => g.id).join(',') } : {}))
 
-const { data: matchData, pending, error } = await useFetch(
+const { data: matchData, pending } = await useFetch(
   `/api/mahjong/tournaments/${props.tournamentId}/stats`,
   { query: statsQuery }
 )

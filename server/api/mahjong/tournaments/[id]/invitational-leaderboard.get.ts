@@ -20,8 +20,8 @@ export default defineEventHandler(async (event) => {
   // 年月以 UTC+8 計 (伺服器是 UTC)
   const [targetYear, targetMonth] = formatTaipeiDate(finaleTourney?.created_at ?? new Date().toISOString()).split('-').map(Number) as [number, number]
 
-  let validMonths: number[] = []
-  let displayMonthsMeta: { val: number, label: string }[] = []
+  let validMonths: number[]
+  let displayMonthsMeta: { val: number, label: string }[]
 
   if (targetYear < 2025) {
     // 【舊紀元 Legacy】2023, 2024 年制：全年 11 個月大亂鬥

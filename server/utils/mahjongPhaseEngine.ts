@@ -101,7 +101,10 @@ function processGroup(phaseMatches: any[], isMain: boolean, { ruleData, playerDi
     let before = 0
     const ordered: any[] = []
     orderByChain(eligible, tieChain).forEach((g) => {
-      g.forEach((t) => { sharedRank.set(t.id, before + 1); ordered.push(byId.get(t.id)) })
+      g.forEach((t) => {
+        sharedRank.set(t.id, before + 1)
+        ordered.push(byId.get(t.id))
+      })
       before += g.length
     })
     rows = [...ordered, ...rows.filter(isOut)]

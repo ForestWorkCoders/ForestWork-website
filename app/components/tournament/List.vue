@@ -31,7 +31,9 @@ const query = ref('')
 const page = ref(1)
 
 // A new search starts the past list from page 1 again
-watch(query, () => { page.value = 1 })
+watch(query, () => {
+  page.value = 1
+})
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()

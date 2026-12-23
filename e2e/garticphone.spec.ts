@@ -17,7 +17,9 @@ test.describe('gartic list', () => {
 
   test('GP-02 list page: heading, newest session first, no /data/index.json request', async ({ page }) => {
     const index: string[] = []
-    page.on('request', (r) => { if (r.url().endsWith('/data/index.json')) index.push(r.url()) })
+    page.on('request', (r) => {
+      if (r.url().endsWith('/data/index.json')) index.push(r.url())
+    })
     await page.goto(LIST)
     await expect(page).toHaveTitle('林間靈魂繪師 · ForestWork')
     await expect(page.getByRole('heading', { level: 1, name: '林間靈魂繪師 精彩重現' })).toBeVisible()

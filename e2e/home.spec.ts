@@ -29,7 +29,9 @@ test.describe('home', () => {
   test('HOME-03 no icon requests to api.iconify.design and no console errors', { tag: '@smoke' }, async ({ page }) => {
     const errors = watchErrors(page)
     const iconify: string[] = []
-    page.on('request', (r) => { if (r.url().includes('api.iconify.design')) iconify.push(r.url()) })
+    page.on('request', (r) => {
+      if (r.url().includes('api.iconify.design')) iconify.push(r.url())
+    })
     await page.goto('/', { waitUntil: 'load' })
     await expect(page.getByRole('heading', { name: '競賽清單 · Circuits' })).toBeVisible()
     expect(iconify).toEqual([])

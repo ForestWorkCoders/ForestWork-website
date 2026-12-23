@@ -26,7 +26,7 @@ const { data: markdownRaw, pending, error } = await useAsyncData(
       return textContent
     } catch (e) {
       console.error('Markdown 抓取失敗:', e)
-      throw new Error('無法讀取賽事規章。')
+      throw new Error('無法讀取賽事規章。', { cause: e })
     }
   },
   {

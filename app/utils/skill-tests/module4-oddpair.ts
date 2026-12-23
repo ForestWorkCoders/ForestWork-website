@@ -250,7 +250,7 @@ export class Module4OddPair implements SkillModuleInstance {
     this.context.addScore(-50, mx, my, '#ef4444')
   }
 
-  render(ctx: CanvasRenderingContext2D, now: number): void {
+  render(ctx: CanvasRenderingContext2D, _now: number): void {
     // 1. 绘制当前关卡水印
     ctx.textAlign = 'left'
     ctx.textBaseline = 'top'

@@ -23,7 +23,7 @@ async function postDiscordMessage(channelId: string, content: string) {
   }).catch(err => console.error('[Discord Sync Error]:', err))
 }
 
-export async function handleRollAdv(interaction: any, event: H3Event) {
+export async function handleRollAdv(interaction: any, _event: H3Event) {
   const exprInput = getInteractionOption<string>(interaction, 'expr')?.trim() || '1d100'
   const desc = getInteractionOption<string>(interaction, 'desc') || '擲骰'
   const isSecret = Boolean(getInteractionOption<boolean>(interaction, 'secret'))

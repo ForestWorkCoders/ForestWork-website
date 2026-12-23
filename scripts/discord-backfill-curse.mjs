@@ -94,7 +94,6 @@ async function runBackfill(year) {
     const messages = await res.json()
     if (!Array.isArray(messages) || messages.length === 0) {
       console.log('🏁 已無更多歷史訊息。')
-      isCompleted = true
       reachedLatest = true
       break
     }
@@ -147,7 +146,6 @@ async function runBackfill(year) {
     if (isCompleted) break
 
     if (messages.length < 100) {
-      isCompleted = true
       reachedLatest = true
       break
     }

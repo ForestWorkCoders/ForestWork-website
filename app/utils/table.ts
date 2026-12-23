@@ -26,21 +26,23 @@ function renderSortIcon(isSorted: boolean, isDesc: boolean) {
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
       'class': 'shrink-0 w-4 h-4 text-primary font-bold select-none'
-    }, isDesc ? [
-      // 降序：arrow-down-wide-narrow 原生路径
-      h('path', { d: 'm3 16 4 4 4-4' }),
-      h('path', { d: 'M7 20V4' }),
-      h('path', { d: 'M11 4h10' }),
-      h('path', { d: 'M11 8h7' }),
-      h('path', { d: 'M11 12h4' })
-    ] : [
-      // 升序：arrow-up-narrow-wide 原生路径
-      h('path', { d: 'm3 8 4-4 4 4' }),
-      h('path', { d: 'M7 4v16' }),
-      h('path', { d: 'M11 12h4' }),
-      h('path', { d: 'M11 16h7' }),
-      h('path', { d: 'M11 20h10' })
-    ])
+    }, isDesc
+      ? [
+        // 降序：arrow-down-wide-narrow 原生路径
+          h('path', { d: 'm3 16 4 4 4-4' }),
+          h('path', { d: 'M7 20V4' }),
+          h('path', { d: 'M11 4h10' }),
+          h('path', { d: 'M11 8h7' }),
+          h('path', { d: 'M11 12h4' })
+        ]
+      : [
+        // 升序：arrow-up-narrow-wide 原生路径
+          h('path', { d: 'm3 8 4-4 4 4' }),
+          h('path', { d: 'M7 4v16' }),
+          h('path', { d: 'M11 12h4' }),
+          h('path', { d: 'M11 16h7' }),
+          h('path', { d: 'M11 20h10' })
+        ])
   }
 
   // 2. 未排序状态：双向微箭头 (常态透明，hover 时浮现)

@@ -48,7 +48,7 @@ async function fetchAllGuildMembers(guildId: string, botToken: string): Promise<
   return members
 }
 
-export async function handleDumpIds(interaction: any, event: H3Event) {
+export async function handleDumpIds(interaction: any, _event: H3Event) {
   const guildId = interaction.guild_id
   if (!guildId) {
     return {

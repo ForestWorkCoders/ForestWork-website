@@ -7,10 +7,14 @@ export type FixtureMatch = {
   group_tag: string | null
   start_time: string
   end_time: string
-  east_id: number | null; east_score: number | null
-  south_id: number | null; south_score: number | null
-  west_id: number | null; west_score: number | null
-  north_id: number | null; north_score: number | null
+  east_id: number | null
+  east_score: number | null
+  south_id: number | null
+  south_score: number | null
+  west_id: number | null
+  west_score: number | null
+  north_id: number | null
+  north_score: number | null
 }
 
 let n = 0

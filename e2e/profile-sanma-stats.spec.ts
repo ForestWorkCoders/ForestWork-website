@@ -291,7 +291,11 @@ test.describe('layout', () => {
 const AXE_FILE = join(import.meta.dirname, 'a11y-violations.json')
 function record(label: string, violations: { id: string, impact?: string | null, nodes: { target: unknown[] }[] }[]) {
   let all: Record<string, unknown> = {}
-  try { all = JSON.parse(readFileSync(AXE_FILE, 'utf8')) } catch {}
+  try {
+    all = JSON.parse(readFileSync(AXE_FILE, 'utf8'))
+  } catch {
+    // intentionally empty: no previous results file yet
+  }
   all[label] = violations.map(v => ({ id: v.id, impact: v.impact, count: v.nodes.length, example: v.nodes[0]?.target.join(' ') }))
   writeFileSync(AXE_FILE, JSON.stringify(all, null, 2))
 }

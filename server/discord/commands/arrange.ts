@@ -24,7 +24,7 @@ function shuffleArray<T>(array: T[]): T[] {
   return result
 }
 
-export async function handleArrange(interaction: any, event: H3Event) {
+export async function handleArrange(interaction: any, _event: H3Event) {
   const rawInput = getInteractionOption<string>(interaction, 'items') || ''
   const groupsCount = getInteractionOption<number>(interaction, 'groups')
   const items = tokenizeChoices(rawInput)
@@ -53,7 +53,7 @@ export async function handleArrange(interaction: any, event: H3Event) {
   // 1. 统一执行洗牌
   const shuffled = shuffleArray(items)
 
-  let outputText = ''
+  let outputText: string
 
   // 2. 分支处理：有无分组
   if (groupsCount && groupsCount >= 2) {

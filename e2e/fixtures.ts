@@ -29,7 +29,9 @@ const logRequests = (line: { documents?: number, browser?: number, api?: number 
   try {
     mkdirSync('test-results', { recursive: true })
     appendFileSync(REQUEST_LOG, JSON.stringify(line) + '\n')
-  } catch {} // the meter must never fail a test
+  } catch {
+    // intentionally empty: the meter must never fail a test
+  }
 }
 
 export const test = base.extend<{ stubStorageImages: boolean }>({

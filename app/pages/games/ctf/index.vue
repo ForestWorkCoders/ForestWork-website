@@ -90,8 +90,8 @@ useDiscordEmbed(buildDiscordEmbed({
 }))
 </script>
 
+<!-- 用 100dvh 精准扣除 Header 与 Footer 高度，彻底封死外层滚动条 -->
 <template>
-  <!-- 用 100dvh 精准扣除 Header 与 Footer 高度，彻底封死外层滚动条 -->
   <CtfTerminal
     :host="host"
     class="h-[58dvh] md:h-[62dvh] lg:h-[calc(100dvh-10.5rem)] max-h-[620px] lg:max-h-none"

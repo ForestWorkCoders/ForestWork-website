@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
   const pathname = url.pathname.replace(/\/+$/, '')
 
   let targetYear = 0
-  let targetMonthKey = ''
+  let targetMonthKey: string
 
   // 1. 拦截 match_date
   if (pathname === '/pages/match_date') {
@@ -48,15 +48,13 @@ export default defineEventHandler(async (event) => {
       setResponseHeader(event, 'x-redirect-reason', 'invalid-search-format')
       return sendRedirect(event, '/games/mahjongsoul', 302)
     }
-  }
-  // 2. 拦截 league_result
-  else if (pathname === '/league_result') {
+  } else if (pathname === '/league_result') {
+    // 2. 拦截 league_result
     const query = getQuery(event)
     targetYear = parseInt(String(query.league_year || ''), 10)
     targetMonthKey = String(query.league_month || '').trim().toLowerCase()
-  }
-  // 其他路径直接放行
-  else {
+  } else {
+    // 其他路径直接放行
     return
   }
 

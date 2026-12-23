@@ -54,8 +54,8 @@ useDiscordPageEmbed({ title: pageTitle, description: pageDescription, label: '�
 </script>
 
 <template>
-  <!-- 背景采用深邃的午夜紫底，衬托上层高饱和度的彩色卡片 -->
   <div class="min-h-screen bg-[#0f0c29] px-4 py-12 text-white font-sans">
+    <!-- 背景采用深邃的午夜紫底，衬托上层高饱和度的彩色卡片 -->
     <!-- 标头：经典粗边框波普招牌 -->
     <header class="max-w-6xl mx-auto mb-14 text-center">
       <div class="inline-block bg-amber-400 border-4 border-black shadow-[6px_6px_0px_0px_#000] px-8 py-4 rounded-2xl -rotate-1 hover:rotate-0 transition-transform">

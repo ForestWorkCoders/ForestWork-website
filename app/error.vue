@@ -1,6 +1,6 @@
 <script setup>
 // Nuxt 會自動將錯誤資訊封裝成 error prop 傳給這個元件
-const props = defineProps({
+defineProps({
   error: Object
 })
 

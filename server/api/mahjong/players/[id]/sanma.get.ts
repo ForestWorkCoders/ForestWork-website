@@ -61,9 +61,8 @@ function parseWonYaku(rawYaku: any, yakuMap: Map<number, string>): YakuItem[] {
         items.push({ name, han, isYakuman, label })
       }
     })
-  }
-  // 情況 2：若是鍵值物件 { "34": 1, "2": 1 } 或 { "四暗刻": 1 }
-  else if (typeof parsed === 'object' && parsed !== null) {
+  } else if (typeof parsed === 'object' && parsed !== null) {
+    // 情況 2：若是鍵值物件 { "34": 1, "2": 1 } 或 { "四暗刻": 1 }
     Object.entries(parsed).forEach(([k, v]) => {
       const numericKey = Number(k)
       const name = !isNaN(numericKey) && yakuMap.has(numericKey)

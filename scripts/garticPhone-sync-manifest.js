@@ -138,7 +138,7 @@ async function generateAllManifests() {
                 author: parsed.author || sessionMeta.author
               }
               console.log(`[Meta] 成功加载 ${phase} 的元数据: ${sessionMeta.title}`)
-            } catch (e) {
+            } catch {
               console.warn(`[Warning] 解析 ${mainPath}/${targetMetaFile} 失败，使用默认值。`)
             }
           }

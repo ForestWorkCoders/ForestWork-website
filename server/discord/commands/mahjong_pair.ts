@@ -70,7 +70,7 @@ function getPermutations3<T>(triplet: [T, T, T]): [T, T, T][] {
   ]
 }
 
-export async function handleMahjongPair(interaction: any, event: H3Event) {
+export async function handleMahjongPair(interaction: any, _event: H3Event) {
   const rawInput = getInteractionOption<string>(interaction, 'players') || ''
   const idType = getInteractionOption<string>(interaction, 'id_type') || 'friend'
   const isAccountMode = idType === 'account'
@@ -210,13 +210,17 @@ export async function handleMahjongPair(interaction: any, event: H3Event) {
 
       const [p1, p2, p3] = item.triplet as [number, number, number]
       if (!usedPlayers.has(p1) && !usedPlayers.has(p2) && !usedPlayers.has(p3)) {
-        usedPlayers.add(p1); usedPlayers.add(p2); usedPlayers.add(p3)
+        usedPlayers.add(p1)
+        usedPlayers.add(p2)
+        usedPlayers.add(p3)
         currentTriplets.push([p1, p2, p3])
 
         backtrack(usedPlayers, currentTriplets, currentCost + item.cost, i + 1)
 
         currentTriplets.pop()
-        usedPlayers.delete(p1); usedPlayers.delete(p2); usedPlayers.delete(p3)
+        usedPlayers.delete(p1)
+        usedPlayers.delete(p2)
+        usedPlayers.delete(p3)
       }
     }
   }

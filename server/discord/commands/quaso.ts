@@ -5,7 +5,7 @@ import { getSupabase } from '../../utils/supabase'
 /**
  * 處理 Discord 右鍵上下文選單: [🥐 送 1 個 Quaso]
  */
-export async function handleGiveQuasoContextMenu(interaction: any, event: H3Event) {
+export async function handleGiveQuasoContextMenu(interaction: any, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const callerName = interaction.member?.nick || interaction.member?.user?.global_name || interaction.user?.username || '熱心群友'
   const targetId = String(interaction.data?.target_id || '')

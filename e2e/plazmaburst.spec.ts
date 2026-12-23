@@ -42,7 +42,9 @@ test.describe('plazma burst game page', () => {
 
 test.describe('plazma burst tournament', () => {
   let t: string
-  test.beforeEach(async ({ request }) => { t = await firstTournament(request, 'plazmaburst') })
+  test.beforeEach(async ({ request }) => {
+    t = await firstTournament(request, 'plazmaburst')
+  })
 
   test('PB-05 tournament page: title, h1, rules link and four tabs', async ({ page }) => {
     await page.goto(t)

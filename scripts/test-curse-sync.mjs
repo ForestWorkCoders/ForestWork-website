@@ -93,10 +93,15 @@ const channel = makeChannel(1234)
   const waits = []
   let first = true
   const fetchPage = async (after) => {
-    if (first) { first = false; return { kind: 'rate-limited', retryAfterMs: 60_000 } }
+    if (first) {
+      first = false
+      return { kind: 'rate-limited', retryAfterMs: 60_000 }
+    }
     return pageFrom(channel)(after)
   }
-  const r = await runCurseSync({ startCursor: '0', budgetMs: 600_000, apply: db.apply, fetchPage, sleep: async (ms) => { waits.push(ms) } })
+  const r = await runCurseSync({ startCursor: '0', budgetMs: 600_000, apply: db.apply, fetchPage, sleep: async (ms) => {
+    waits.push(ms)
+  } })
   assert.deepEqual(waits, [10_000]) // capped at 10 s
   assert.equal(r.caughtUp, true)
   const total = [...db.totals.values()].reduce((n, t) => n + t.messages, 0)
@@ -109,7 +114,9 @@ const channel = makeChannel(1234)
   let t = 0
   let n = 0
   const fetchPage = async after => (++n === 1 ? pageFrom(channel)(after) : { kind: 'rate-limited', retryAfterMs: 5_000 })
-  const r = await runCurseSync({ startCursor: '0', budgetMs: 1_000, now: () => t, apply: db.apply, fetchPage, sleep: async (ms) => { t += ms } })
+  const r = await runCurseSync({ startCursor: '0', budgetMs: 1_000, now: () => t, apply: db.apply, fetchPage, sleep: async (ms) => {
+    t += ms
+  } })
   assert.equal(r.caughtUp, false)
   assert.equal(db.applies, 1)
   assert.equal(db.cursor, channel[99].id)

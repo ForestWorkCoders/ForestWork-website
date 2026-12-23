@@ -3,7 +3,7 @@ import type { H3Event } from 'h3'
 
 const DISCORD_EPOCH = 1420070400000n
 
-export async function handlePing(interaction: any, event: H3Event) {
+export async function handlePing(interaction: any, _event: H3Event) {
   // 1. 从 Discord 64-bit Snowflake ID 中提取交互创建的物理毫秒时间戳
   const interactionId = BigInt(interaction.id)
   const createdTimestamp = Number((interactionId >> 22n) + DISCORD_EPOCH)

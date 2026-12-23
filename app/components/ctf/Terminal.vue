@@ -244,9 +244,8 @@ function handleTabComplete(e: KeyboardEvent) {
     const completedToken = `${dirPart}${match}${isDir ? '/' : ' '}`
 
     inputCmd.value = `${baseCmd}${completedToken}`
-  }
-  // 多匹配：计算公共前缀，若无更大前缀则打印候选列表
-  else {
+  } else {
+    // 多匹配：计算公共前缀，若无更大前缀则打印候选列表
     const lcp = getLongestCommonPrefix(matches)
     if (lcp.length > filePrefix.length) {
       inputCmd.value = `${baseCmd}${dirPart}${lcp}`

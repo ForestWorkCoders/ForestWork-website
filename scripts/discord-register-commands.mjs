@@ -1,8 +1,9 @@
 // scripts/discord-register-commands.mjs
+import { TAROT_SPREADS } from '../server/discord/assets/tarot-deck.ts'
+
 const APP_ID = process.env.DISCORD_APPLICATION_ID
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN
 // scripts/discord-register-commands.mjs 中 tarot 選項：
-import { TAROT_SPREADS } from '../server/discord/assets/tarot-deck.ts'
 
 // 每個牌陣一個下拉選單項 (由 TAROT_SPREADS 動態產生；Discord 上限 25 項)
 const spreadChoices = Object.values(TAROT_SPREADS).map(s => ({
