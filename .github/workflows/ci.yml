@@ -1,4 +1,4 @@
-# Typecheck and build every PR into main/staging. The job name "ci" is the
+# Lint, typecheck and build every PR into main/staging. The job name "ci" is the
 # required status check in the rulesets, so keep the two in sync.
 name: CI
 
@@ -66,6 +66,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build
         env:
