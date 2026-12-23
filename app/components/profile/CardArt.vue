@@ -151,8 +151,9 @@ const failed = ref(false)
   transition: filter 0.3s ease-out;
 }
 
-/* Gold: gold glitter and a warm sweep, no tint. Under hard-light every sweep colour has all channels >= 50%, so it only adds
-   light and the art keeps its colours; only the darker flecks print on white art. */
+/* Gold: gold glitter and a warm sweep, no tint. Overlay keys on the art underneath: black stays black (hard-light screened the
+   light foil into it and turned the 2026 black panels olive), mid tones pick up the gold, and on white art the foil barely
+   shows, the gold border carries it there. Strength stays 0.8: the gold is meant to be subtle. */
 .finish-gold {
   --edge: radial-gradient(circle at 30% 20%, #fff3c4, #f0bb1a 35%, #a87008 70%, #e8b010);
   --glow: rgb(240 187 26 / 0.9);
@@ -162,7 +163,7 @@ const failed = ref(false)
     linear-gradient(115deg, transparent 38%, hsl(45 100% 72% / 0.45) 45%, hsl(48 100% 85% / 0.7) 50%, hsl(45 100% 72% / 0.45) 55%, transparent 62%);
   --size: 160px 160px, 130px 130px, 250% 250%;
   --position: var(--glare-x, 50%) var(--glare-y, 30%), var(--foil-shift, 50%) var(--foil-shift, 50%), var(--foil-shift, 50%) var(--foil-shift, 50%);
-  --blend: hard-light;
+  --blend: overlay;
   --strength: 0.8;
   --glare: 0.42;
 }
