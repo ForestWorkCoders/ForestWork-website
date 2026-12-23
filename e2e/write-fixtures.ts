@@ -6,9 +6,12 @@ import { assertWriteAllowed } from './writeGuard'
 
 export { expect } from './fixtures'
 
+// Playwright needs a void fixture value and a destructuring first argument, so one rule each is off for these lines.
+// eslint-disable-next-line @typescript-eslint/no-invalid-void-type
 export const test = base.extend<{ writeGuard: void }>({
+  // eslint-disable-next-line no-empty-pattern
   writeGuard: [async ({}, use, testInfo) => {
     assertWriteAllowed(testInfo.project.use.baseURL)
     await use()
-  }, { auto: true }],
+  }, { auto: true }]
 })

@@ -145,7 +145,7 @@ export class Module3Trail implements SkillModuleInstance {
     this.context.addScore(-50, mx, my, '#ef4444')
   }
 
-  render(ctx: CanvasRenderingContext2D, now: number): void {
+  render(ctx: CanvasRenderingContext2D, _now: number): void {
     // 1. 绘制当前目标提示水印
     ctx.textAlign = 'left'
     ctx.textBaseline = 'top'
@@ -195,8 +195,8 @@ export class Module3Trail implements SkillModuleInstance {
     const rating = (this.maxSequence >= 30 && accNum >= 90)
       ? 'FLAWLESS ACE'
       : (this.maxSequence >= 20 && accNum >= 80)
-        ? 'COMBAT READY'
-        : 'TACTICAL APEX'
+          ? 'COMBAT READY'
+          : 'TACTICAL APEX'
 
     return {
       rating,

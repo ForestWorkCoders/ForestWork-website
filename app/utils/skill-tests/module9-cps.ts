@@ -67,12 +67,14 @@ export class Module9Cps implements SkillModuleInstance {
     y: STAGE_CENTER_Y,
     r: 120
   }
+
   private readonly nextBtn: Rect = {
     x: (STAGE_WIDTH - 360) / 2, // 220 (自动居中)
     y: 390,
     w: 360,
     h: 54
   }
+
   private readonly finishBtn: Rect = {
     x: (STAGE_WIDTH - 360) / 2,
     y: 460,
@@ -156,7 +158,7 @@ export class Module9Cps implements SkillModuleInstance {
     }
   }
 
-  update(dt: number, now: number, elapsed: number): void {
+  update(dt: number, now: number, _elapsed: number): void {
     if (this.status !== 'RUNNING') return
 
     const stageElapsed = now - this.startTime
@@ -165,7 +167,7 @@ export class Module9Cps implements SkillModuleInstance {
     }
   }
 
-  render(ctx: CanvasRenderingContext2D, now: number, elapsed: number = 0): void {
+  render(ctx: CanvasRenderingContext2D, now: number, _elapsed: number = 0): void {
     // ==========================================
     // 视图 A：Stage 1 过渡结算卡片
     // ==========================================

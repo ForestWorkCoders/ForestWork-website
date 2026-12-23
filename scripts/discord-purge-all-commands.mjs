@@ -30,7 +30,7 @@ async function inspectAndPurge(scopeName, url, deleteBaseUrl) {
   console.log(`[i] 发现 ${commands.length} 个指令:`)
   for (const cmd of commands) {
     console.log(`    - /${cmd.name} (ID: ${cmd.id}) -> "${cmd.description}"`)
-    
+
     // 命中目标：精准斩杀 sync_users
     if (cmd.name === 'sync_users' || cmd.name === 'sync_user') {
       console.log(`    ⚠️ 发现目标幽灵指令 [/${cmd.name}]，正在执行 DELETE...`)

@@ -21,15 +21,29 @@ import { hydrated } from './helpers'
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64')
 /** A 2x2 solid grey PNG (used as a bright or dark banner picture). */
 function solidPng(level: number): Buffer {
-  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0 })
-  const crc = (b: Buffer) => { let c = 0xFFFFFFFF; for (const x of b) c = crcTable[(c ^ x) & 0xFF]! ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0 }
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1
+    return c >>> 0
+  })
+  const crc = (b: Buffer) => {
+    let c = 0xFFFFFFFF
+    for (const x of b) c = crcTable[(c ^ x) & 0xFF]! ^ (c >>> 8)
+    return (c ^ 0xFFFFFFFF) >>> 0
+  }
   const chunk = (type: string, data: Buffer) => {
-    const len = Buffer.alloc(4); len.writeUInt32BE(data.length)
+    const len = Buffer.alloc(4)
+    len.writeUInt32BE(data.length)
     const td = Buffer.concat([Buffer.from(type), data])
-    const c = Buffer.alloc(4); c.writeUInt32BE(crc(td))
+    const c = Buffer.alloc(4)
+    c.writeUInt32BE(crc(td))
     return Buffer.concat([len, td, c])
   }
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(2, 0); ihdr.writeUInt32BE(2, 4); ihdr[8] = 8; ihdr[9] = 2
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(2, 0)
+  ihdr.writeUInt32BE(2, 4)
+  ihdr[8] = 8
+  ihdr[9] = 2
   const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(6, level)])
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.concat([row, row]))), chunk('IEND', Buffer.alloc(0))])
 }
@@ -77,7 +91,9 @@ const rect = (loc: ReturnType<Page['locator']>) => loc.evaluate((e) => {
 test.describe('profile layout polish (#426)', () => {
   test('LAY-01 the edit button appearing after auth resolves does not move the content below it', async ({ page }) => {
     let release!: () => void
-    const gate = new Promise<void>((res) => { release = res })
+    const gate = new Promise<void>((res) => {
+      release = res
+    })
     await stub(page, { bond: '與森林同行', intro: '大家好，我是樹人。', gate, mahjong: true }) // a Mahjong account, so the tab bar exists for visitors too
     await openProfile(page)
     const edit = page.getByTestId('profile-edit-open')
@@ -196,7 +212,10 @@ test.describe('profile layout polish (#426)', () => {
                 return { r: d[0]!, g: d[1]!, b: d[2]!, a: d[3]! / 255 }
               }
               const lum = (c: { r: number, g: number, b: number }) => {
-                const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }
+                const f = (v: number) => {
+                  const s = v / 255
+                  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+                }
                 return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
               }
               const cs = getComputedStyle(el)

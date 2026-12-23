@@ -16,8 +16,14 @@
         td: 'whitespace-nowrap px-4 py-3 text-gray-900 dark:text-gray-200 border-b border-gray-50 dark:border-default bg-white dark:bg-default'
       }"
     >
-      <template v-for="(_, slotName) in $slots" #[slotName]="slotProps">
-        <slot :name="slotName" v-bind="slotProps" />
+      <template
+        v-for="(_, slotName) in $slots"
+        #[slotName]="slotProps"
+      >
+        <slot
+          :name="slotName"
+          v-bind="slotProps"
+        />
       </template>
     </UTable>
   </div>
@@ -31,7 +37,7 @@ const props = withDefaults(
     columns: any[]
     data: any[]
     loading?: boolean
-    emptyState?: { icon: string; label: string }
+    emptyState?: { icon: string, label: string }
     minWidthClass?: string
     pinnedLeft?: string[]
     meta?: Record<string, any>

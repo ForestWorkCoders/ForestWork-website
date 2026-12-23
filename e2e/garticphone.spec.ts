@@ -4,7 +4,7 @@ import { get, html, noHScroll } from './helpers'
 
 const LIST = '/games/garticphone'
 const SESSION = `${LIST}/2025-07-phase_1`
-const links = (body: string) => [...body.matchAll(/href="\/games\/garticphone\/([0-9]{4}-[0-9]{2}-phase_[0-9]+)"/g)].map((m) => m[1])
+const links = (body: string) => [...body.matchAll(/href="\/games\/garticphone\/([0-9]{4}-[0-9]{2}-phase_[0-9]+)"/g)].map(m => m[1])
 
 test.describe('gartic list', () => {
   test('GP-01 server HTML lists the sessions (works without JS), no loading placeholder, Traditional mode name', { tag: '@smoke' }, async ({ request }) => {
@@ -17,11 +17,13 @@ test.describe('gartic list', () => {
 
   test('GP-02 list page: heading, newest session first, no /data/index.json request', async ({ page }) => {
     const index: string[] = []
-    page.on('request', (r) => { if (r.url().endsWith('/data/index.json')) index.push(r.url()) })
+    page.on('request', (r) => {
+      if (r.url().endsWith('/data/index.json')) index.push(r.url())
+    })
     await page.goto(LIST)
     await expect(page).toHaveTitle('林間靈魂繪師 · ForestWork')
     await expect(page.getByRole('heading', { level: 1, name: '林間靈魂繪師 精彩重現' })).toBeVisible()
-    const ids = await page.locator(`a[href^="${LIST}/"]`).evaluateAll((as) => as.map((a) => a.getAttribute('href')!.split('/').pop()!))
+    const ids = await page.locator(`a[href^="${LIST}/"]`).evaluateAll(as => as.map(a => a.getAttribute('href')!.split('/').pop()!))
     expect(ids.length).toBeGreaterThanOrEqual(60)
     expect(ids[0].slice(0, 7) >= ids[ids.length - 1].slice(0, 7)).toBe(true)
     expect(index).toEqual([])
@@ -31,8 +33,8 @@ test.describe('gartic list', () => {
     await page.goto(LIST)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await noHScroll(page)
-    const worst = await page.locator(`a[href^="${LIST}/"]`).evaluateAll((as) =>
-      Math.max(...as.slice(0, 20).map((a) => new Set([...a.querySelectorAll('*')].filter((e) => e.children.length === 0 && e.textContent?.trim()).map((e) => getComputedStyle(e).fontSize)).size)))
+    const worst = await page.locator(`a[href^="${LIST}/"]`).evaluateAll(as =>
+      Math.max(...as.slice(0, 20).map(a => new Set([...a.querySelectorAll('*')].filter(e => e.children.length === 0 && e.textContent?.trim()).map(e => getComputedStyle(e).fontSize)).size)))
     expect(worst).toBeLessThanOrEqual(3)
   })
 

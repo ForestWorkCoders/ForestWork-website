@@ -101,7 +101,9 @@ async function openResult(page: Page) {
 
 const tables = (page: Page) => page.getByRole('table')
 const headers = (t: ReturnType<Page['getByRole']>) => t.locator('thead th').evaluateAll(ths => ths.map(th => th.textContent?.trim()))
-const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}`, fullPage: true }) }
+const shot = async (page: Page, name: string) => {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}`, fullPage: true })
+}
 
 test.beforeEach(() => {
   test.skip(!isPreview(), 'feature not deployed to production yet')

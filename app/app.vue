@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { SpeedInsights } from '@vercel/speed-insights/vue';
-import { Analytics } from '@vercel/analytics/vue';
+import { SpeedInsights } from '@vercel/speed-insights/vue'
+import { Analytics } from '@vercel/analytics/vue'
 
 // The public address of the page being shown: the production host plus the path, without the query string
 // or a trailing slash (so /games/x and /games/x/ are one address).

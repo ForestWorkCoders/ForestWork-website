@@ -7,7 +7,7 @@ export const isPhaseList = (v: unknown): v is string => typeof v === 'string' &&
 
 // undefined when the query has no phase; 400 when it is not a tag list
 export function phaseQuery(event: Parameters<typeof getQuery>[0]): string | undefined {
-    const { phase } = getQuery(event)
-    if (phase !== undefined && !isPhaseList(phase)) throw createError({ statusCode: 400, statusMessage: 'Invalid phase' })
-    return phase
+  const { phase } = getQuery(event)
+  if (phase !== undefined && !isPhaseList(phase)) throw createError({ statusCode: 400, statusMessage: 'Invalid phase' })
+  return phase
 }

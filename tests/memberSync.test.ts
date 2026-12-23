@@ -386,8 +386,14 @@ test('runBannerPass: the time budget stops the pass and reports the rest as skip
 test('selectBannerBatch: in-guild, no server banner, never-checked first then oldest, capped', async () => {
   const log: unknown[][] = []
   const q: any = {}
-  for (const m of ['select', 'eq', 'is', 'order']) q[m] = (...a: unknown[]) => { log.push([m, ...a]); return q }
-  q.limit = async (n: number) => { log.push(['limit', n]); return { data: [], error: null } }
+  for (const m of ['select', 'eq', 'is', 'order']) q[m] = (...a: unknown[]) => {
+    log.push([m, ...a])
+    return q
+  }
+  q.limit = async (n: number) => {
+    log.push(['limit', n])
+    return { data: [], error: null }
+  }
   await selectBannerBatch(q)
   assert.deepEqual(log, [
     ['select', 'discord_id::text'],
@@ -443,7 +449,10 @@ test('selectBannerBatch + stamped failures: the next selection reaches other mem
     q.select = () => q
     q.eq = () => q
     q.is = () => q
-    q.order = (_c: string, o: { nullsFirst: boolean }) => { nullsFirst = o.nullsFirst; return q }
+    q.order = (_c: string, o: { nullsFirst: boolean }) => {
+      nullsFirst = o.nullsFirst
+      return q
+    }
     q.limit = (n: number) => {
       assert.equal(nullsFirst, true)
       const sorted = [...rows].sort((a, b) => (a.banner_checked_at ?? '') < (b.banner_checked_at ?? '') ? -1 : (a.banner_checked_at ?? '') > (b.banner_checked_at ?? '') ? 1 : 0)

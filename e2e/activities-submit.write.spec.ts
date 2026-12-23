@@ -10,7 +10,7 @@ test.describe('activities submit (writes)', () => {
   test('ASW-01 bad moduleId or score is a 400 before any ticket is looked at', async ({ request }) => {
     const bad = [
       { moduleId: 0, score: 10 }, { moduleId: 11, score: 10 }, { moduleId: 1.5, score: 10 }, { moduleId: 'x', score: 10 }, { score: 10 },
-      { moduleId: 1, score: -1 }, { moduleId: 1, score: 50001 }, { moduleId: 1, score: 2.5 }, { moduleId: 1, score: 'abc' }, { moduleId: 1 },
+      { moduleId: 1, score: -1 }, { moduleId: 1, score: 50001 }, { moduleId: 1, score: 2.5 }, { moduleId: 1, score: 'abc' }, { moduleId: 1 }
     ]
     for (const data of bad) {
       const res = await request.post(URL_, { data })
@@ -30,7 +30,7 @@ test.describe('activities submit (writes)', () => {
 
   test('ASW-03 a valid ticket stores the attempt for the ticket owner; a malformed body field is defaulted, not trusted', async ({ request, baseURL }) => {
     const res = await request.post(URL_, {
-      data: { authTicket: mintTicket(MEMBERS.pine, baseURL), moduleId: 2, score: 777, rating: '  ', metrics: 'not-an-array', discord_id: MEMBERS.ember.id },
+      data: { authTicket: mintTicket(MEMBERS.pine, baseURL), moduleId: 2, score: 777, rating: '  ', metrics: 'not-an-array', discord_id: MEMBERS.ember.id }
     })
     expect(res.status()).toBe(200)
     expect(await res.json()).toEqual(expect.objectContaining({ success: true, attemptId: expect.anything(), submittedAt: expect.any(String) }))

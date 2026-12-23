@@ -932,9 +932,9 @@ export type Database = {
       match_game_stats: {
         Row: {
           aces: number
+          clutches: number
           deaths: number
           double_kills: number
-          headshots: number
           id: string
           kills: number
           match_game_id: string
@@ -947,9 +947,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           aces?: number
+          clutches?: number
           deaths?: number
           double_kills?: number
-          headshots?: number
           id?: string
           kills?: number
           match_game_id: string
@@ -961,9 +961,9 @@ export type Database = {
         }
         Update: {
           aces?: number
+          clutches?: number
           deaths?: number
           double_kills?: number
-          headshots?: number
           id?: string
           kills?: number
           match_game_id?: string

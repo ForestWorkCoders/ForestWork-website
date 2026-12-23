@@ -26,7 +26,7 @@ if (!DISCORD_BOT_TOKEN || !CHANNEL_ID || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 // 毫秒時間戳轉 Discord Snowflake 演算法
 function dateToSnowflake(dateStr) {
@@ -94,7 +94,6 @@ async function runBackfill(year) {
     const messages = await res.json()
     if (!Array.isArray(messages) || messages.length === 0) {
       console.log('🏁 已無更多歷史訊息。')
-      isCompleted = true
       reachedLatest = true
       break
     }
@@ -147,7 +146,6 @@ async function runBackfill(year) {
     if (isCompleted) break
 
     if (messages.length < 100) {
-      isCompleted = true
       reachedLatest = true
       break
     }

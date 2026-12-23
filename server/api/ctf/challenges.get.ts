@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
   const solvedSet = new Set((userSolves || []).map(s => s.challenge_id))
 
   // 3. 过滤放行：无依赖 或 前置题目已在解题集合中
-  return challenges.filter(c => {
+  return challenges.filter((c) => {
     if (!c.prerequisite_id) return true
     return solvedSet.has(c.prerequisite_id)
   })

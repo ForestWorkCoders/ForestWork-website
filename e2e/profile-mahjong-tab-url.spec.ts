@@ -22,7 +22,7 @@ const historyLength = (page: Page) => page.evaluate(() => history.length)
 const selected = async (page: Page, tab: RegExp) => expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true')
 
 /** In-app navigation (no page load), as a link click would do it: pushes a history entry like a normal link. */
-const routerPush = (page: Page, to: string) => page.evaluate((t) => (window as any).useNuxtApp().$router.push(t), to)
+const routerPush = (page: Page, to: string) => page.evaluate(t => (window as any).useNuxtApp().$router.push(t), to)
 
 test.describe('profile tab and URL', () => {
   test('PTU-01 clicking Mahjong sets ?tab=mahjong without a new history entry; Overview removes it', async ({ page }) => {
@@ -118,7 +118,9 @@ test.describe('profile tab and URL', () => {
   /** Holds /api/auth/me until `release()` so the profile renders first; keys are stubbed. */
   async function stubAuth(page: Page, id: string) {
     let release!: () => void
-    const gate = new Promise<void>((r) => { release = r })
+    const gate = new Promise<void>((r) => {
+      release = r
+    })
     await page.route('**/api/auth/me', async (route) => {
       await gate
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(meAs(id)) })

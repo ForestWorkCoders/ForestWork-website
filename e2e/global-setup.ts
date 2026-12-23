@@ -11,7 +11,7 @@ export default async function globalSetup() {
   if (!secret || !baseURL) return
   const ctx = await request.newContext({
     baseURL,
-    extraHTTPHeaders: { 'x-vercel-protection-bypass': secret, 'x-vercel-set-bypass-cookie': 'samesitenone' },
+    extraHTTPHeaders: { 'x-vercel-protection-bypass': secret, 'x-vercel-set-bypass-cookie': 'samesitenone' }
   })
   await ctx.get('/')
   mkdirSync('node_modules/.cache', { recursive: true })

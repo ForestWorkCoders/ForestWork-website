@@ -24,7 +24,7 @@ export function buildTournamentDiscordEmbed(input: TournamentEmbedInput) {
 
   // 1. 过滤：只提取具有合法数字名次（排除 DNF / 未完赛）的前 4 位实体
   const validLeaders = (input.leaderboard || [])
-    .filter((entry) => typeof entry.rank === 'number')
+    .filter(entry => typeof entry.rank === 'number')
     .slice(0, 4)
 
   // 2. 根据数据状态决定正文文本（数据驱动，零特殊条件分支）
@@ -32,9 +32,9 @@ export function buildTournamentDiscordEmbed(input: TournamentEmbedInput) {
 
   if (validLeaders.length > 0) {
     const leaderLines = validLeaders.map((entry, idx) => {
-      const medal = medals[idx] || `#${entry.rank}`       
-      const name = entry.player || entry.name || entry.team_name || '未知選手'       
-      const rawScore = entry.total_pts ?? entry.total ?? 0       
+      const medal = medals[idx] || `#${entry.rank}`
+      const name = entry.player || entry.name || entry.team_name || '未知選手'
+      const rawScore = entry.total_pts ?? entry.total ?? 0
       const scoreStr = rawScore > 0 ? `+${rawScore.toFixed(1)}` : rawScore.toFixed(1)
       return `${medal} **${name}** ⎯ \`${scoreStr} pt\``
     }).join('\n')

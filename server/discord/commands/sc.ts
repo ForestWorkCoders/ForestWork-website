@@ -8,7 +8,7 @@ import { getSupabase } from '../../utils/supabase'
 
 const d100 = () => crypto.randomInt(1, 101)
 
-export async function handleSc(interaction: any, event: H3Event) {
+export async function handleSc(interaction: any, _event: H3Event) {
   const callerId = interaction.member?.user?.id || interaction.user?.id
   const expParam = getInteractionOption<string>(interaction, 'exp')?.trim()
   const manualSan = getInteractionOption<number>(interaction, 'current')
@@ -30,11 +30,10 @@ export async function handleSc(interaction: any, event: H3Event) {
   // 1. 若未手動傳入 SAN，自動從當前出戰卡獲取
   if (manualSan !== undefined) {
     currentSan = manualSan
-  } 
-  // -------------------------------------------------------------
-  // 分支 2：未指定數值，自動從當前出戰卡獲取 (角色連動模式)
-  // -------------------------------------------------------------
-  else {
+  } else {
+    // -------------------------------------------------------------
+    // 分支 2：未指定數值，自動從當前出戰卡獲取 (角色連動模式)
+    // -------------------------------------------------------------
     const { data: char, error } = await supabase
       .schema('trpg')
       .from('characters')

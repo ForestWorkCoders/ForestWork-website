@@ -4,8 +4,8 @@ import { getQuery, sendRedirect } from 'h3'
 // 历史 2024 与 2025 年度邀请赛/积分榜对应的新站真实落地页
 // 替换为你数据库中 2024 和 2025 真实的 Tournament UUID
 const FWMP_LEAGUE_MAP: Record<string, string> = {
-  '2024': '/games/mahjongsoul/tournaments/3f085a0b-5d47-416d-a2c2-a34f80cf844d',
-  '2025': '/games/mahjongsoul/tournaments/6de17681-ede7-48bf-a6f2-df3abf0b0d0f'
+  2024: '/games/mahjongsoul/tournaments/3f085a0b-5d47-416d-a2c2-a34f80cf844d',
+  2025: '/games/mahjongsoul/tournaments/6de17681-ede7-48bf-a6f2-df3abf0b0d0f'
 }
 
 export default defineEventHandler((event) => {

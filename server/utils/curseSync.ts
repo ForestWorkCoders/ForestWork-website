@@ -12,10 +12,10 @@ export interface UserDelta {
 }
 
 // One page of messages, or a request to wait (Discord 429), or a reason to stop.
-export type PageResult =
-  | { kind: 'messages', messages: any[] }
-  | { kind: 'rate-limited', retryAfterMs: number }
-  | { kind: 'error' }
+export type PageResult
+  = | { kind: 'messages', messages: any[] }
+    | { kind: 'rate-limited', retryAfterMs: number }
+    | { kind: 'error' }
 
 export interface CurseSyncOptions {
   startCursor: string

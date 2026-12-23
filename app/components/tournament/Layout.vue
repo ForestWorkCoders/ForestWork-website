@@ -4,17 +4,17 @@
 // slot of the same name. With no other tabs (e.g. a mahjong event) there is no tab bar.
 
 export interface TournamentGame {
-  name: string        // breadcrumb label
-  icon: string        // breadcrumb icon
-  to: string          // game page
-  background: string  // image URL behind the page
-  rules: string       // rules page
+  name: string // breadcrumb label
+  icon: string // breadcrumb icon
+  to: string // game page
+  background: string // image URL behind the page
+  rules: string // rules page
 }
 
 export interface TournamentTab {
   label: string
-  slot: string      // also the tab's value (and its ?tab= name)
-  hidden?: boolean  // leave the tab out (e.g. no data to show)
+  slot: string // also the tab's value (and its ?tab= name)
+  hidden?: boolean // leave the tab out (e.g. no data to show)
 }
 
 const props = defineProps<{
@@ -112,103 +112,189 @@ const retry = () => refreshNuxtData()
 const breadcrumb = computed(() => [
   { label: '首頁 · Home', icon: 'i-lucide-home', to: '/' },
   { label: props.game.name, icon: props.game.icon, to: props.game.to },
-  { label: props.tournament?.title || '載入中...', icon: 'i-lucide-swords' },
+  { label: props.tournament?.title || '載入中...', icon: 'i-lucide-swords' }
 ])
 </script>
 
 <template>
-  <div v-if="error" role="alert" class="min-h-screen flex flex-col items-center justify-center gap-3 text-center px-6">
-    <UIcon name="i-lucide-triangle-alert" class="w-8 h-8 text-red-700 dark:text-red-400" aria-hidden="true" />
-    <p class="text-lg font-bold text-gray-900 dark:text-white">無法載入賽事資料 · Couldn't load this tournament</p>
-    <p class="text-sm text-muted">{{ error.message }}</p>
-    <UButton color="primary" variant="outline" icon="i-lucide-refresh-cw" @click="retry">
+  <div
+    v-if="error"
+    role="alert"
+    class="min-h-screen flex flex-col items-center justify-center gap-3 text-center px-6"
+  >
+    <UIcon
+      name="i-lucide-triangle-alert"
+      class="w-8 h-8 text-red-700 dark:text-red-400"
+      aria-hidden="true"
+    />
+    <p class="text-lg font-bold text-gray-900 dark:text-white">
+      無法載入賽事資料 · Couldn't load this tournament
+    </p>
+    <p class="text-sm text-muted">
+      {{ error.message }}
+    </p>
+    <UButton
+      color="primary"
+      variant="outline"
+      icon="i-lucide-refresh-cw"
+      @click="retry"
+    >
       重新載入 · Retry
     </UButton>
   </div>
 
-  <div v-else-if="pending || !tournament" class="min-h-screen flex items-center justify-center">
-    <UIcon name="i-lucide-refresh-cw" class="animate-spin w-8 h-8 text-dimmed" />
+  <div
+    v-else-if="pending || !tournament"
+    class="min-h-screen flex items-center justify-center"
+  >
+    <UIcon
+      name="i-lucide-refresh-cw"
+      class="animate-spin w-8 h-8 text-dimmed"
+    />
   </div>
 
-  <div v-else class="min-h-screen bg-gray-50 dark:bg-default bg-cover bg-fixed bg-center"
-    :style="{ backgroundImage: `url('${game.background}')` }">
+  <div
+    v-else
+    class="min-h-screen bg-gray-50 dark:bg-default bg-cover bg-fixed bg-center"
+    :style="{ backgroundImage: `url('${game.background}')` }"
+  >
     <div class="min-h-screen bg-black/50 backdrop-blur-sm pt-20 pb-12">
       <UContainer class="max-w-6xl">
         <div class="mb-8 px-2 animate-fade-in">
-          <UBreadcrumb :items="breadcrumb" separator="i-lucide-chevron-right" />
+          <UBreadcrumb
+            :items="breadcrumb"
+            separator="i-lucide-chevron-right"
+          />
         </div>
 
         <div
-          class="bg-white/90 dark:bg-elevated text-gray-900 dark:text-white rounded-t-xl overflow-hidden shadow-2xl grid grid-cols-[auto_1fr] md:flex md:flex-row p-5 md:p-16 gap-4 md:gap-12 items-center md:items-start border border-gray-200 dark:border-default transition-colors duration-300">
-
+          class="bg-white/90 dark:bg-elevated text-gray-900 dark:text-white rounded-t-xl overflow-hidden shadow-2xl grid grid-cols-[auto_1fr] md:flex md:flex-row p-5 md:p-16 gap-4 md:gap-12 items-center md:items-start border border-gray-200 dark:border-default transition-colors duration-300"
+        >
           <!-- Phones: avatar and title share a row, then the rules button, then the meta grid.
                The two wrappers only exist from md up (display: contents before that). -->
           <div class="contents md:flex md:flex-col md:items-center md:gap-6 md:shrink-0">
-            <UAvatar :src="tournament.imageUrl" :alt="tournament.title" size="3xl"
-              class="row-start-1 col-start-1 w-16 h-16 text-xl md:w-48 md:h-48 md:text-5xl shrink-0 drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]" />
+            <UAvatar
+              :src="tournament.imageUrl"
+              :alt="tournament.title"
+              size="3xl"
+              class="row-start-1 col-start-1 w-16 h-16 text-xl md:w-48 md:h-48 md:text-5xl shrink-0 drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]"
+            />
 
-            <UButton :to="game.rules" target="_blank" color="primary" variant="outline" icon="i-lucide-book-open"
-              class="row-start-2 col-span-2 justify-self-start w-fit md:w-full justify-center font-bold tracking-widest text-sm transition-colors">
+            <UButton
+              :to="game.rules"
+              target="_blank"
+              color="primary"
+              variant="outline"
+              icon="i-lucide-book-open"
+              class="row-start-2 col-span-2 justify-self-start w-fit md:w-full justify-center font-bold tracking-widest text-sm transition-colors"
+            >
               Rules · 賽規
             </UButton>
           </div>
 
           <div class="contents md:block md:flex-1 md:w-full md:space-y-8">
-            <h1 class="row-start-1 col-start-2 min-w-0 text-2xl md:text-5xl font-bold tracking-tight md:mb-12">{{ tournament.title }}</h1>
+            <h1 class="row-start-1 col-start-2 min-w-0 text-2xl md:text-5xl font-bold tracking-tight md:mb-12">
+              {{ tournament.title }}
+            </h1>
 
             <div class="row-start-3 col-span-2 grid grid-cols-2 lg:grid-cols-3 gap-y-3 gap-x-4 md:gap-y-8 md:gap-x-6">
               <div class="space-y-1">
-                <p class="text-xs font-bold text-toned tracking-wider">時程 · Duration</p>
-                <p class="text-sm font-semibold">{{ tournament.duration }}</p>
+                <p class="text-xs font-bold text-toned tracking-wider">
+                  時程 · Duration
+                </p>
+                <p class="text-sm font-semibold">
+                  {{ tournament.duration }}
+                </p>
               </div>
               <div class="space-y-1">
-                <p class="text-xs font-bold text-toned tracking-wider">狀態 · Status</p>
-                <p class="text-sm font-semibold"
-                  :class="tournament.status?.includes('進行中') ? 'text-green-700 dark:text-green-400' : ''">
+                <p class="text-xs font-bold text-toned tracking-wider">
+                  狀態 · Status
+                </p>
+                <p
+                  class="text-sm font-semibold"
+                  :class="tournament.status?.includes('進行中') ? 'text-green-700 dark:text-green-400' : ''"
+                >
                   {{ tournament.status }}
                 </p>
               </div>
               <div class="space-y-1">
-                <p class="text-xs font-bold text-toned tracking-wider">主辦方 · Organizer</p>
-                <p class="text-sm font-semibold">{{ tournament.organizer }}</p>
+                <p class="text-xs font-bold text-toned tracking-wider">
+                  主辦方 · Organizer
+                </p>
+                <p class="text-sm font-semibold">
+                  {{ tournament.organizer }}
+                </p>
               </div>
               <div class="space-y-1">
-                <p class="text-xs font-bold text-toned tracking-wider">參賽賽區 · Venue</p>
-                <p class="text-sm font-semibold">{{ tournament.region }}</p>
+                <p class="text-xs font-bold text-toned tracking-wider">
+                  參賽賽區 · Venue
+                </p>
+                <p class="text-sm font-semibold">
+                  {{ tournament.region }}
+                </p>
               </div>
               <div class="space-y-1">
-                <p class="text-xs font-bold text-toned tracking-wider">賽事級別 · Tier</p>
-                <p class="text-sm font-semibold">Tier {{ tournament.tier }}</p>
+                <p class="text-xs font-bold text-toned tracking-wider">
+                  賽事級別 · Tier
+                </p>
+                <p class="text-sm font-semibold">
+                  Tier {{ tournament.tier }}
+                </p>
               </div>
             </div>
           </div>
         </div>
 
         <div
-          class="bg-white dark:bg-elevated w-full border-x border-b border-gray-200 dark:border-default rounded-b-xl shadow-sm">
+          class="bg-white dark:bg-elevated w-full border-x border-b border-gray-200 dark:border-default rounded-b-xl shadow-sm"
+        >
           <!-- The bar scrolls sideways when the labels don't fit (phones), instead of cutting them to "…" -->
-          <div v-if="visibleTabs.length > 1" ref="tabsRoot">
-            <UTabs v-model="activeTab" :items="visibleTabs" class="w-full" :ui="{
-              list: ['overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-                fadeRight && '[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]'],
-              trigger: 'shrink-0'
-            }">
-              <template v-for="tab in visibleTabs" :key="tab.slot" #[tab.slot]>
+          <div
+            v-if="visibleTabs.length > 1"
+            ref="tabsRoot"
+          >
+            <UTabs
+              v-model="activeTab"
+              :items="visibleTabs"
+              class="w-full"
+              :ui="{
+                list: ['overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+                       fadeRight && '[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]'],
+                trigger: 'shrink-0'
+              }"
+            >
+              <template
+                v-for="tab in visibleTabs"
+                :key="tab.slot"
+                #[tab.slot]
+              >
                 <div class="px-6 py-8 animate-fade-in">
                   <slot :name="tab.slot">
-                    <TournamentInfo v-if="tab.slot === 'info'" :content-url="tournament.content_url || null" />
+                    <TournamentInfo
+                      v-if="tab.slot === 'info'"
+                      :content-url="tournament.content_url || null"
+                    />
                   </slot>
                 </div>
               </template>
             </UTabs>
           </div>
           <!-- One tab left: show it without a bar. None left: Info's empty state. -->
-          <div v-else-if="visibleTabs.length === 1" :class="{ 'px-6 py-8': visibleTabs[0]!.slot !== 'info' }">
+          <div
+            v-else-if="visibleTabs.length === 1"
+            :class="{ 'px-6 py-8': visibleTabs[0]!.slot !== 'info' }"
+          >
             <slot :name="visibleTabs[0]!.slot">
-              <TournamentInfo v-if="visibleTabs[0]!.slot === 'info'" :content-url="tournament.content_url || null" />
+              <TournamentInfo
+                v-if="visibleTabs[0]!.slot === 'info'"
+                :content-url="tournament.content_url || null"
+              />
             </slot>
           </div>
-          <TournamentInfo v-else :content-url="tournament.content_url || null" />
+          <TournamentInfo
+            v-else
+            :content-url="tournament.content_url || null"
+          />
         </div>
       </UContainer>
     </div>

@@ -68,7 +68,8 @@ export const fetchDiscordIds = (accountIds: Iterable<number>, admin: SupabaseCli
 export async function fetchDiscordIdsOrEmpty(accountIds: Iterable<number>, admin?: SupabaseClient<any, any>): Promise<Map<number, string>> {
   try {
     return await fetchDiscordIds(accountIds, admin)
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string }
     console.error('[discord ids]', err?.message)
     return new Map()
   }

@@ -3,7 +3,7 @@ import type { H3Event } from 'h3'
 import { FORESTWORK_ICON_URL, getInteractionOption } from '../utils'
 import birthdayData from '../assets/birthday-book.json'
 
-export async function handleBirthday(interaction: any, event: H3Event) {
+export async function handleBirthday(interaction: any, _event: H3Event) {
   const month = getInteractionOption<number>(interaction, 'month')
   const day = getInteractionOption<number>(interaction, 'day')
 

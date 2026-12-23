@@ -3,7 +3,7 @@ import { sendRedirect, getRequestURL, getQuery, setResponseHeader } from 'h3'
 import { serverSupabaseClient } from '#supabase/server'
 import type { Database } from '~/types/database.types'
 
-const MONTH_MAP: Record<string, { num: number; pad: string; aliases: string[] }> = {
+const MONTH_MAP: Record<string, { num: number, pad: string, aliases: string[] }> = {
   jan: { num: 1, pad: '01', aliases: ['1月', '01月', 'jan', 'january'] },
   feb: { num: 2, pad: '02', aliases: ['2月', '02月', 'feb', 'february'] },
   mar: { num: 3, pad: '03', aliases: ['3月', '03月', 'mar', 'march'] },
@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
   const pathname = url.pathname.replace(/\/+$/, '')
 
   let targetYear = 0
-  let targetMonthKey = ''
+  let targetMonthKey: string
 
   // 1. 拦截 match_date
   if (pathname === '/pages/match_date') {
@@ -48,15 +48,13 @@ export default defineEventHandler(async (event) => {
       setResponseHeader(event, 'x-redirect-reason', 'invalid-search-format')
       return sendRedirect(event, '/games/mahjongsoul', 302)
     }
-  }
-  // 2. 拦截 league_result
-  else if (pathname === '/league_result') {
+  } else if (pathname === '/league_result') {
+    // 2. 拦截 league_result
     const query = getQuery(event)
     targetYear = parseInt(String(query.league_year || ''), 10)
     targetMonthKey = String(query.league_month || '').trim().toLowerCase()
-  }
-  // 其他路径直接放行
-  else {
+  } else {
+    // 其他路径直接放行
     return
   }
 
@@ -85,7 +83,7 @@ export default defineEventHandler(async (event) => {
 
         const titleLower = (t.title || '').toLowerCase()
         const titleYearHit = titleLower.includes(String(targetYear))
-        const titleMonthHit = spec.aliases.some((alias) => titleLower.includes(alias))
+        const titleMonthHit = spec.aliases.some(alias => titleLower.includes(alias))
         return titleYearHit && titleMonthHit
       })
 
@@ -94,7 +92,8 @@ export default defineEventHandler(async (event) => {
         return sendRedirect(event, `/games/mahjongsoul/tournaments/${hit.id}`, 301)
       }
     }
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string }
     console.error('[Middleware Crash]:', err?.message)
   }
 

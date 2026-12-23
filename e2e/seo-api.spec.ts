@@ -5,8 +5,8 @@ import { test, expect } from './fixtures'
 import { PUBLIC_PAGES, firstTournament, get, html, isLocal, isPreview, sitemapPaths } from './helpers'
 
 const meta = (body: string, attr: 'property' | 'name', key: string) =>
-  [...body.matchAll(new RegExp(`<meta[^>]+${attr}="${key}"[^>]+content="([^"]*)"`, 'g'))].map((m) => m[1])
-const canonicals = (body: string) => [...body.matchAll(/<link[^>]+rel="canonical"[^>]+href="([^"]*)"/g)].map((m) => m[1])
+  [...body.matchAll(new RegExp(`<meta[^>]+${attr}="${key}"[^>]+content="([^"]*)"`, 'g'))].map(m => m[1])
+const canonicals = (body: string) => [...body.matchAll(/<link[^>]+rel="canonical"[^>]+href="([^"]*)"/g)].map(m => m[1])
 const noFollow = (request: APIRequestContext, path: string) => get(request, path, { maxRedirects: 0 })
 const pathOf = (loc: string) => new URL(loc, 'http://x').pathname
 
@@ -24,16 +24,16 @@ test.describe('seo', () => {
     const paths = await sitemapPaths(request)
     expect(paths.length).toBeGreaterThanOrEqual(60)
     for (const p of ['/', '/brand', '/games/ctf', '/games/garticphone', '/games/mahjongsoul', '/games/plazmaburst', '/games/minecraftsmp']) expect(paths).toContain(p)
-    expect(paths.filter((p) => p.startsWith('/games/mahjongsoul/tournaments/')).length).toBeGreaterThanOrEqual(1)
-    expect(paths.filter((p) => p.startsWith('/games/plazmaburst/tournaments/')).length).toBeGreaterThanOrEqual(1)
-    expect(paths.filter((p) => /^\/games\/garticphone\/\d{4}-\d{2}-phase_\d+$/.test(p)).length).toBeGreaterThanOrEqual(30)
-    expect(paths.filter((p) => p.includes('gartic-phone') || p.includes('gartic_phone'))).toEqual([])
+    expect(paths.filter(p => p.startsWith('/games/mahjongsoul/tournaments/')).length).toBeGreaterThanOrEqual(1)
+    expect(paths.filter(p => p.startsWith('/games/plazmaburst/tournaments/')).length).toBeGreaterThanOrEqual(1)
+    expect(paths.filter(p => /^\/games\/garticphone\/\d{4}-\d{2}-phase_\d+$/.test(p)).length).toBeGreaterThanOrEqual(30)
+    expect(paths.filter(p => p.includes('gartic-phone') || p.includes('gartic_phone'))).toEqual([])
   })
 
   test('SEO-03 a sample of sitemap URLs answers 200', async ({ request }) => {
     test.skip(isPreview(), 'preview deployments are noindex, so their sitemap is empty; production is checked')
     const paths = await sitemapPaths(request)
-    const pick = (re: RegExp, n: number) => paths.filter((p) => re.test(p)).slice(0, n)
+    const pick = (re: RegExp, n: number) => paths.filter(p => re.test(p)).slice(0, n)
     const sample = [...pick(/^\/($|brand|games\/[a-z]+$)/, 8), ...pick(/\/tournaments\//, 3), ...pick(/garticphone\/\d/, 3), ...pick(/\/(rules|how-to|players)/, 3)]
     expect(sample.length).toBeGreaterThanOrEqual(10)
     for (const p of sample) expect((await get(request, p)).status(), p).toBe(200)
@@ -116,7 +116,7 @@ test.describe('seo', () => {
 
   test('SEO-11 each page has its own title', async ({ request }) => {
     const titles = new Map<string, string>()
-    for (const p of PUBLIC_PAGES.filter((x) => x !== '/games/garticphone')) {
+    for (const p of PUBLIC_PAGES.filter(x => x !== '/games/garticphone')) {
       titles.set(p, (await html(request, p)).match(/<title>([^<]*)<\/title>/)![1])
     }
     expect(new Set(titles.values()).size, JSON.stringify([...titles])).toBeGreaterThanOrEqual(PUBLIC_PAGES.length - 3)
@@ -138,7 +138,7 @@ test.describe('redirects', () => {
     ['/brand/svg/text-en-light.svg', 301, /^\/brand\/svg\/text-en-white\.svg$/],
     ['/brand/svg/text-en-dark.svg', 301, /^\/brand\/svg\/text-en-black\.svg$/],
     ['/brand/svg/text-zh-light.svg', 301, /^\/brand\/svg\/text-zh-white\.svg$/],
-    ['/brand/svg/text-zh-dark.svg', 301, /^\/brand\/svg\/text-zh-black\.svg$/],
+    ['/brand/svg/text-zh-dark.svg', 301, /^\/brand\/svg\/text-zh-black\.svg$/]
   ]
   for (const [from, status, to] of cases) {
     test(`RED-01 ${from} answers ${status} to its new page`, async ({ request }) => {

@@ -5,20 +5,20 @@ const { data: tourney, pending, error } = await useFetch(`/api/plazmaburst/tourn
 const { data: phases } = await useFetch(`/api/plazmaburst/tournaments/${route.params.id}/phases`, { default: () => null })
 
 const GAME = {
-    name: 'Plazma Burst 2',
-    icon: 'i-lucide-gamepad-2',
-    to: '/games/plazmaburst',
-    background: '/images/plazmaBurst/bg.webp',
-    rules: '/games/plazmaburst/rules'
+  name: 'Plazma Burst 2',
+  icon: 'i-lucide-gamepad-2',
+  to: '/games/plazmaburst',
+  background: '/images/plazmaBurst/bg.webp',
+  rules: '/games/plazmaburst/rules'
 }
 
 // Tabs after Information
 const TABS = [
-    { label: '參賽隊伍 · Teams', slot: 'teams' },
-    { label: '賽事結果 · Result', slot: 'result' },
-    { label: '玩家數據 · Player Stats', slot: 'stats' },
-    // Hidden until there is VOD data to pass to TournamentVods (WL21)
-    { label: '直播記錄 · VODs', slot: 'vods', hidden: true }
+  { label: '參賽隊伍 · Teams', slot: 'teams' },
+  { label: '賽事結果 · Result', slot: 'result' },
+  { label: '玩家數據 · Player Stats', slot: 'stats' },
+  // Hidden until there is VOD data to pass to TournamentVods (WL21)
+  { label: '直播記錄 · VODs', slot: 'vods', hidden: true }
 ]
 
 const pageTitle = computed(() => tourney.value?.title
@@ -41,18 +41,24 @@ useDiscordPageEmbed(() => tourney.value
 </script>
 
 <template>
-    <TournamentLayout :tournament="tourney" :pending="pending" :error="error" :game="GAME" :tabs="TABS">
-        <template #teams>
-            <Pb2Teams :tournament-id="route.params.id" />
-        </template>
-        <template #result>
-            <TournamentPhases :phases="phases" />
-        </template>
-        <template #stats>
-            <Pb2PlayerStats :tournament-id="route.params.id" />
-        </template>
-        <template #vods>
-            <TournamentVods />
-        </template>
-    </TournamentLayout>
+  <TournamentLayout
+    :tournament="tourney"
+    :pending="pending"
+    :error="error"
+    :game="GAME"
+    :tabs="TABS"
+  >
+    <template #teams>
+      <Pb2Teams :tournament-id="route.params.id" />
+    </template>
+    <template #result>
+      <TournamentPhases :phases="phases" />
+    </template>
+    <template #stats>
+      <Pb2PlayerStats :tournament-id="route.params.id" />
+    </template>
+    <template #vods>
+      <TournamentVods />
+    </template>
+  </TournamentLayout>
 </template>

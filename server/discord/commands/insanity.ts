@@ -33,7 +33,7 @@ const MODES: Record<InsanityMode, ModeMeta> = {
   }
 }
 
-export async function handleInsanity(interaction: any, event: H3Event) {
+export async function handleInsanity(interaction: any, _event: H3Event) {
   const modeKey = (getInteractionOption<string>(interaction, 'type') || 'full') as InsanityMode
   const mode = MODES[modeKey] || MODES.full
 

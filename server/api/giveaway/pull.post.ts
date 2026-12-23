@@ -49,7 +49,7 @@ export default defineEventHandler(async (event) => {
   // ========================================================================
   // 以下分页拉取逻辑保持原样，无需修改任何一行！
   // ========================================================================
-  const votersMap = new Map<string, { id: string; name: string; avatarUrl?: string }>()
+  const votersMap = new Map<string, { id: string, name: string, avatarUrl?: string }>()
   let lastId: string | null = null
   let hasMore = true
 
@@ -75,8 +75,8 @@ export default defineEventHandler(async (event) => {
     for (const u of users) {
       if (u.bot) continue
       const displayName = u.global_name || u.username
-      const avatarUrl = u.avatar 
-        ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64` 
+      const avatarUrl = u.avatar
+        ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64`
         : undefined
       votersMap.set(u.id, { id: u.id, name: displayName, avatarUrl })
     }

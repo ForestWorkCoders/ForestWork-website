@@ -24,8 +24,8 @@ export class Module8Tiles implements SkillModuleInstance {
   // 2. 舞台几何常量 (由全局视口常量推导，彻底消灭魔数)
   private readonly STAGE_W = 400
   private readonly STAGE_X = (STAGE_WIDTH - 400) / 2 // 200
-  private readonly LANE_W = 100                      // 400 / 4
-  private readonly ROW_H = STAGE_HEIGHT / 4          // 150
+  private readonly LANE_W = 100 // 400 / 4
+  private readonly ROW_H = STAGE_HEIGHT / 4 // 150
 
   // 3. 键位映射
   private readonly CODE_TO_LANE: Record<string, number> = {
@@ -34,6 +34,7 @@ export class Module8Tiles implements SkillModuleInstance {
     KeyJ: 2,
     KeyK: 3
   }
+
   private readonly LANE_KEYS = ['D', 'F', 'J', 'K']
 
   // 4. 静态散景光斑
@@ -80,7 +81,7 @@ export class Module8Tiles implements SkillModuleInstance {
     }
   }
 
-  render(ctx: CanvasRenderingContext2D, now: number, elapsed: number = 0): void {
+  render(ctx: CanvasRenderingContext2D, now: number, _elapsed: number = 0): void {
     // 1. 绘制舞台浅青蓝天际渐变
     const bgGrad = ctx.createLinearGradient(this.STAGE_X, 0, this.STAGE_X, STAGE_HEIGHT)
     bgGrad.addColorStop(0, '#c7eafb')
@@ -231,8 +232,8 @@ export class Module8Tiles implements SkillModuleInstance {
     const rating = (scoreVal >= 12000 && accNum >= 95)
       ? 'FLAWLESS ACE'
       : (scoreVal >= 8000 && accNum >= 85)
-        ? 'COMBAT READY'
-        : 'STANDARD CADENCE'
+          ? 'COMBAT READY'
+          : 'STANDARD CADENCE'
 
     return {
       rating,

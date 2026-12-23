@@ -39,13 +39,13 @@ export default defineConfig({
     // bypass header in global-setup.ts it is fine to send everywhere. Production ignores it.
     extraHTTPHeaders: { 'x-vercel-skip-toolbar': '1' },
     // Cookie from e2e/global-setup.ts, only when the Vercel protection-bypass secret is set.
-    storageState: process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? BYPASS_STATE : undefined,
+    storageState: process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? BYPASS_STATE : undefined
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     // Chromium with a phone viewport + touch; avoids needing WebKit.
     // HTTP-only and axe sweeps do not depend on the viewport, so they run once (desktop).
     // Write specs run once (desktop): a second run would meet the first one's data. Exception: profile-cards.write.spec.ts runs on both.
-    { name: 'phone', use: { ...devices['Pixel 7'] }, testIgnore: ['**/seo-api.spec.ts', '**/a11y-axe.spec.ts', '**/discord-embeds.spec.ts', WRITE_SPECS_EXCEPT_CARDS_TAB] },
-  ],
+    { name: 'phone', use: { ...devices['Pixel 7'] }, testIgnore: ['**/seo-api.spec.ts', '**/a11y-axe.spec.ts', '**/discord-embeds.spec.ts', WRITE_SPECS_EXCEPT_CARDS_TAB] }
+  ]
 })

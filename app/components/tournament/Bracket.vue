@@ -6,16 +6,16 @@ import type { Match, Section, Side } from '~/types/phases'
 const props = defineProps<{ sections: Section[] }>()
 
 // --- 幾何常數設定 (Geometry Constants) ---
-const CARD_W = 220    // 卡片寬度
-const SIDE_H = 45     // 每個 side 的高度 (2 sides = 90)
-const LABEL_H = 40    // 標籤條高度，兩行 (只有 3 sides 以上的卡片才顯示)
-const GAP_X = 64      // 水平間距 (連線的長度)
-const GAP_Y = 32      // 垂直間距
-const PADDING_X = 64  // 整個樹狀圖的左右留白
-const PADDING_Y = 64  // 整個樹狀圖的上下留白
+const CARD_W = 220 // 卡片寬度
+const SIDE_H = 45 // 每個 side 的高度 (2 sides = 90)
+const LABEL_H = 40 // 標籤條高度，兩行 (只有 3 sides 以上的卡片才顯示)
+const GAP_X = 64 // 水平間距 (連線的長度)
+const GAP_Y = 32 // 垂直間距
+const PADDING_X = 64 // 整個樹狀圖的左右留白
+const PADDING_Y = 64 // 整個樹狀圖的上下留白
 const SECTION_GAP = 240 // 兩個 section 之間的距離，防止重疊
 
-interface Node { id: string; x: number; y: number; h: number; match: Match }
+interface Node { id: string, x: number, y: number, h: number, match: Match }
 
 // The label strip is for FFA cards only: a 2-side card's label (W/O) is never drawn
 const showLabel = (m: Match) => !!m.label && m.sides.length > 2
@@ -24,14 +24,15 @@ const cardH = (m: Match) => SIDE_H * m.sides.length + (showLabel(m) ? LABEL_H : 
 // A side is dimmed once the match has a winner and it isn't this side, or when it is knocked out
 const decided = (m: Match) => m.sides.some(s => s.winner)
 const sideClass = (m: Match, s: Side) =>
-  s.winner ? 'font-extrabold text-gray-900 dark:text-white'
+  s.winner
+    ? 'font-extrabold text-gray-900 dark:text-white'
     : s.out || decided(m) ? 'font-semibold text-muted' : 'font-bold text-gray-700 dark:text-gray-300'
 
 // --- 核心佈局引擎 (Layout Engine) ---
 const graphData = computed(() => {
   const nodes: Node[] = []
-  const edges: { id: string; x1: number; y1: number; x2: number; y2: number; color: string }[] = []
-  const headers: { id: string; x: number; y: number; text: string }[] = []
+  const edges: { id: string, x1: number, y1: number, x2: number, y2: number, color: string }[] = []
+  const headers: { id: string, x: number, y: number, text: string }[] = []
   const nodeMap = new Map<string, Node>()
 
   let startY = PADDING_Y
@@ -88,46 +89,77 @@ const orthogonal = (x1: number, y1: number, x2: number, y2: number) => {
 
 <template>
   <div
-    tabindex="0" role="region" aria-label="賽程圖 · Bracket"
-    class="w-full overflow-auto [&::-webkit-scrollbar]:hidden relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 bg-gray-50 dark:bg-default rounded-xl border border-gray-200 dark:border-default shadow-inner">
-
-    <div class="relative" :style="{ minWidth: graphData.totalWidth + 'px', minHeight: graphData.totalHeight + 'px' }">
-
+    tabindex="0"
+    role="region"
+    aria-label="賽程圖 · Bracket"
+    class="w-full overflow-auto [&::-webkit-scrollbar]:hidden relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 bg-gray-50 dark:bg-default rounded-xl border border-gray-200 dark:border-default shadow-inner"
+  >
+    <div
+      class="relative"
+      :style="{ minWidth: graphData.totalWidth + 'px', minHeight: graphData.totalHeight + 'px' }"
+    >
       <svg class="absolute inset-0 w-full h-full pointer-events-none z-0">
-        <path v-for="edge in graphData.edges" :key="edge.id" :d="orthogonal(edge.x1, edge.y1, edge.x2, edge.y2)"
-          fill="none" :stroke="edge.color" stroke-width="2" stroke-linejoin="round" class="transition-colors duration-500" />
+        <path
+          v-for="edge in graphData.edges"
+          :key="edge.id"
+          :d="orthogonal(edge.x1, edge.y1, edge.x2, edge.y2)"
+          fill="none"
+          :stroke="edge.color"
+          stroke-width="2"
+          stroke-linejoin="round"
+          class="transition-colors duration-500"
+        />
       </svg>
 
-      <div v-for="header in graphData.headers" :key="header.id"
+      <div
+        v-for="header in graphData.headers"
+        :key="header.id"
         class="absolute text-xs font-extrabold text-muted uppercase tracking-widest text-center select-none pointer-events-none"
-        :style="{ left: header.x + 'px', top: header.y + 'px', width: CARD_W + 'px' }">
+        :style="{ left: header.x + 'px', top: header.y + 'px', width: CARD_W + 'px' }"
+      >
         {{ header.text }}
       </div>
 
-      <NuxtLink v-for="node in graphData.nodes" :key="node.id" :to="node.match.url ?? undefined"
+      <NuxtLink
+        v-for="node in graphData.nodes"
+        :key="node.id"
+        :to="node.match.url ?? undefined"
         class="absolute block bg-white dark:bg-elevated border border-gray-200 dark:border-default rounded-lg shadow-sm z-10 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer group"
-        :style="{ left: node.x + 'px', top: node.y + 'px', width: CARD_W + 'px', height: node.h + 'px' }">
-        <div v-if="showLabel(node.match)"
-          class="h-10 flex items-center justify-center text-center text-xs leading-tight text-muted border-b border-gray-100 dark:border-default px-2">
+        :style="{ left: node.x + 'px', top: node.y + 'px', width: CARD_W + 'px', height: node.h + 'px' }"
+      >
+        <div
+          v-if="showLabel(node.match)"
+          class="h-10 flex items-center justify-center text-center text-xs leading-tight text-muted border-b border-gray-100 dark:border-default px-2"
+        >
           {{ node.match.label }}
         </div>
-        <div v-for="(side, i) in node.match.sides" :key="i"
+        <div
+          v-for="(side, i) in node.match.sides"
+          :key="i"
           class="flex items-center justify-between p-2.5 transition-all duration-300"
-          :class="[{ 'border-b border-gray-100 dark:border-default': i < node.match.sides.length - 1 }]">
+          :class="[{ 'border-b border-gray-100 dark:border-default': i < node.match.sides.length - 1 }]"
+        >
           <div class="flex items-center gap-2">
-            <div class="w-1.5 h-6 rounded-sm transition-colors"
+            <div
+              class="w-1.5 h-6 rounded-sm transition-colors"
               :style="side.winner && side.entrant?.colour ? { backgroundColor: side.entrant.colour } : {}"
-              :class="side.winner ? (side.entrant?.colour ? '' : 'bg-blue-500') : 'bg-gray-200 dark:bg-accented'" />
-            <span class="text-xs truncate w-28 transition-all" :class="sideClass(node.match, side)">
+              :class="side.winner ? (side.entrant?.colour ? '' : 'bg-blue-500') : 'bg-gray-200 dark:bg-accented'"
+            />
+            <span
+              class="text-xs truncate w-28 transition-all"
+              :class="sideClass(node.match, side)"
+            >
               {{ side.entrant?.name || 'TBD' }}
             </span>
           </div>
-          <span class="font-mono text-xs transition-all" :class="sideClass(node.match, side)">
+          <span
+            class="font-mono text-xs transition-all"
+            :class="sideClass(node.match, side)"
+          >
             {{ side.score ?? '-' }}
           </span>
         </div>
       </NuxtLink>
-
     </div>
   </div>
 </template>

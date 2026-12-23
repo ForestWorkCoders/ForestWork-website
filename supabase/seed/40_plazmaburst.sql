@@ -46,7 +46,7 @@ values ('66666666-0000-4000-8000-000000000001', '55555555-0000-4000-8000-0000000
 -- Players 1-4 (red teams' side: team 1 = players 1,2) ... stats for all eight so the table has rows.
 -- Red = Red Pines (players 1,2), blue = Blue Ferns (players 3,4); players 5-8 get a line too
 -- so the stats tab has enough rows for its podium.
-insert into plazmaburst.match_game_stats (match_game_id, player_id, team_id, kills, deaths, headshots, double_kills, triple_kills, quad_kills, penta_kills, aces)
+insert into plazmaburst.match_game_stats (match_game_id, player_id, team_id, kills, deaths, clutches, double_kills, triple_kills, quad_kills, penta_kills, aces)
 select '66666666-0000-4000-8000-000000000001',
        ('33333333-0000-4000-8000-00000000000' || n)::uuid,
        ('22222222-0000-4000-8000-00000000000' || ((n + 1) / 2))::text::uuid,

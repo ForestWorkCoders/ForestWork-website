@@ -42,11 +42,11 @@ export interface RoundResolution {
 
 const ANSI = {
   RESET: '\u001b[0m',
-  RED: '\u001b[31m',          // 劣勢失誤 / 扣血 (紅色)
-  GREEN: '\u001b[32m',        // 優勢領先 / 贏下該位 (綠色)
-  GOLD: '\u001b[1;33m',       // ★ 核心升級：精準命中系統數字！耀眼亮金色 (Bold Gold/Yellow)
-  WHITE: '\u001b[37m',        // 平局 / 系統數列基準 (中性白)
-  GRAY: '\u001b[30m'          // 邊框次要文字
+  RED: '\u001b[31m', // 劣勢失誤 / 扣血 (紅色)
+  GREEN: '\u001b[32m', // 優勢領先 / 贏下該位 (綠色)
+  GOLD: '\u001b[1;33m', // ★ 核心升級：精準命中系統數字！耀眼亮金色 (Bold Gold/Yellow)
+  WHITE: '\u001b[37m', // 平局 / 系統數列基準 (中性白)
+  GRAY: '\u001b[30m' // 邊框次要文字
 }
 
 export function calculateGeoguessrDamage(
@@ -79,8 +79,14 @@ export function calculateGeoguessrDamage(
 
     const isP1Hit = err1 === 0
     const isP2Hit = err2 === 0
-    if (isP1Hit) { p1Heal += sysDigit; p1ExactHits++; }
-    if (isP2Hit) { p2Heal += sysDigit; p2ExactHits++; }
+    if (isP1Hit) {
+      p1Heal += sysDigit
+      p1ExactHits++
+    }
+    if (isP2Hit) {
+      p2Heal += sysDigit
+      p2ExactHits++
+    }
 
     // ★ 系統數字採用中性純白，確保不與命中者的金色搶視覺焦點
     sysDigitsColored.push(`${ANSI.WHITE}${sysDigit}${ANSI.RESET}`)
@@ -106,10 +112,10 @@ export function calculateGeoguessrDamage(
 
   // 後續組裝矩陣代碼保持不變...
   const headerRow = `${ANSI.WHITE}位數 0 1 2 3 4 5 6 7 8 9${ANSI.RESET}`
-  const sysRow    = `系統 ${sysDigitsColored.join(' ')}`
-  const p1Row     = `P1  ${p1DigitsColored.join(' ')}`
-  const p2Row     = `P2  ${p2DigitsColored.join(' ')}`
-  const judgeRow  = `判定 ${judgeSymbols.join(' ')}`
+  const sysRow = `系統 ${sysDigitsColored.join(' ')}`
+  const p1Row = `P1  ${p1DigitsColored.join(' ')}`
+  const p2Row = `P2  ${p2DigitsColored.join(' ')}`
+  const judgeRow = `判定 ${judgeSymbols.join(' ')}`
 
   const matrixText = [headerRow, sysRow, p1Row, p2Row, judgeRow].join('\n')
   const p1Damage = Math.round(p1RawDamage * damageMultiplier)
@@ -151,8 +157,8 @@ export function buildLinerBattleEmbed(battle: any) {
   }
 
   const currentMult = battle.round <= 2 ? 1.0 : 1.0 + (battle.round - 2) * 0.5
-  const multBadge = currentMult > 1.0 
-    ? `🔥 **[狂暴倍率生效中 · 傷害 ${currentMult}x！]**\n` 
+  const multBadge = currentMult > 1.0
+    ? `🔥 **[狂暴倍率生效中 · 傷害 ${currentMult}x！]**\n`
     : '🛡️ **[基礎對決階段 · 傷害 1.0x]**\n'
 
   const description = [
@@ -177,7 +183,7 @@ export function buildLinerBattleEmbed(battle: any) {
     description,
     color: isFinished ? 0xE74C3C : (isWaitingInput ? 0x3498DB : 0xF1C40F),
     footer: {
-      text: '位差差額承受傷害 · 精準命中獲取等額回血 · 上限 100 HP',
+      text: '位差差額承受傷害 · 精準命中獲取等額回血 · 上限 100 HP'
     //   icon_url: FORESTWORK_ICON_URL
     },
     timestamp: new Date().toISOString()
@@ -216,7 +222,7 @@ export function buildLinerBattleComponents(battle: any) {
 // 4. 指令入口: /lb challenge & /lb help
 // -------------------------------------------------------------
 
-export async function handleLinerBattleCommand(interaction: any, event: H3Event) {
+export async function handleLinerBattleCommand(interaction: any, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const callerName = interaction.member?.nick || interaction.member?.user?.global_name || interaction.user?.username || '調查員'
   const subCommand = interaction.data?.options?.[0]?.name
@@ -313,7 +319,7 @@ export async function handleLinerBattleCommand(interaction: any, event: H3Event)
 // 5. 按鈕交互入口
 // -------------------------------------------------------------
 
-export async function handleLinerBattleButton(interaction: any, event: H3Event) {
+export async function handleLinerBattleButton(interaction: any, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const callerName = interaction.member?.nick || interaction.member?.user?.global_name || interaction.user?.username || '調查員'
   const customId = interaction.data?.custom_id || ''
@@ -451,7 +457,7 @@ export async function handleLinerBattleButton(interaction: any, event: H3Event) 
 // 6. Modal 提交與 Geoguessr 差額傷害結算
 // -------------------------------------------------------------
 
-export async function handleLinerBattleModal(interaction: any, event: H3Event) {
+export async function handleLinerBattleModal(interaction: any, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const customId = interaction.data?.custom_id || ''
   const battleId = parseInt(customId.replace('lb_modal:', ''), 10)
@@ -501,7 +507,7 @@ export async function handleLinerBattleModal(interaction: any, event: H3Event) {
   const newP1Hp = Math.min(MAX_HP, battle.p1_hp - res.p1Damage + res.p1Heal)
   const newP2Hp = Math.min(MAX_HP, battle.p2_hp - res.p2Damage + res.p2Heal)
   const isGameOver = newP1Hp <= 0 || newP2Hp <= 0
- 
+
   const updatePayload: any = {
     p1_seq: p1Seq,
     p2_seq: p2Seq,
@@ -529,8 +535,8 @@ export async function handleLinerBattleModal(interaction: any, event: H3Event) {
     return { type: 4, data: { content: `❌ 結算失敗：${updateErr?.message}`, flags: 64 } }
   }
 
-  const multBadge = res.damageMultiplier > 1.0 
-    ? `⚡ **[第 ${battle.round} 回合 · 狂暴倍率 ${res.damageMultiplier}x 生效！]**\n` 
+  const multBadge = res.damageMultiplier > 1.0
+    ? `⚡ **[第 ${battle.round} 回合 · 狂暴倍率 ${res.damageMultiplier}x 生效！]**\n`
     : `🛡️ **[第 ${battle.round} 回合 · 基礎 1.0x 傷害]**\n`
 
   const p1Details = [
@@ -562,8 +568,8 @@ export async function handleLinerBattleModal(interaction: any, event: H3Event) {
     isGameOver
       ? (newP1Hp <= 0 && newP2Hp <= 0
           ? '⚖️ **雙方同歸於盡！這是一場壯烈的平局！**'
-          : (newP1Hp <= 0 
-              ? `🏆 **${battle.p2_name} 獲勝！**\n💀 ${battle.p1_name} 生命耗盡陣亡。` 
+          : (newP1Hp <= 0
+              ? `🏆 **${battle.p2_name} 獲勝！**\n💀 ${battle.p1_name} 生命耗盡陣亡。`
               : `🏆 **${battle.p1_name} 獲勝！**\n💀 ${battle.p2_name} 生命耗盡陣亡。`))
       : `🔄 **雙方存活！已進入第 ${finalBattle.round} 回合，請繼續點擊按鈕輸入數列！**`
   ].join('\n')
