@@ -49,7 +49,7 @@ const match = (over: object) => ({
 const PLAYERS = ['Ann', 'Ben', 'Cat'].map((nickname, i) => ({
   nickname, avatar: null,
   scores: { overall: 90 - i * 10, arena: 80, rails: 70, snipers: 60, rockets: 50, rays: 40 },
-  details: { overall: { kills: 100 - i * 10, deaths: 50, aces: 3, headshots: 2 } }
+  details: { overall: { kills: 100 - i * 10, deaths: 50, aces: 3, clutches: 2 } }
 }))
 const gameRow = (id: string, n: number) => ({ id, match_game_stats: [{ count: n }] })
 
