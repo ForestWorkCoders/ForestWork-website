@@ -102,8 +102,8 @@ const rawColumns = [
     class: 'text-center w-[65px] min-w-[65px] px-2'
   },
   {
-    id: 'headshots',
-    accessorKey: 'headshots',
+    id: 'clutches',
+    accessorKey: 'clutches',
     header: 'Clutch',
     class: 'text-center w-[70px] min-w-[70px] px-2'
   }
@@ -134,7 +134,7 @@ const currentTableData = computed(() => {
       deaths: detail.deaths || 0,
       kdr: kdrValue.toFixed(2),
       aces: detail.aces || 0,
-      headshots: detail.headshots || 0
+      clutches: detail.clutches || 0
     }
   })
 
@@ -297,12 +297,12 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
                 {{ row.original.aces }}
               </span>
             </template>
-            <template #headshots-cell="{ row }">
+            <template #clutches-cell="{ row }">
               <span
                 class="font-mono text-sm"
-                :class="row.original.headshots > 0 ? 'text-purple-700 dark:text-purple-400 font-bold' : 'text-muted'"
+                :class="row.original.clutches > 0 ? 'text-purple-700 dark:text-purple-400 font-bold' : 'text-muted'"
               >
-                {{ row.original.headshots }}
+                {{ row.original.clutches }}
               </span>
             </template>
           </BaseEsportsTable>
