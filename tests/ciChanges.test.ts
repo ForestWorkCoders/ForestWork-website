@@ -49,7 +49,9 @@ test('diff failure or missing input: run', () => {
   assert.equal(diffRange('abc', '', 'push'), null)
   assert.equal(diffRange('0000000000000000000000000000000000000000', 'abc', 'push'), null)
   assert.equal(changedFiles(undefined, undefined, 'push'), null)
-  assert.equal(changedFiles('a', 'b', 'push', () => { throw new Error('bad revision') }), null)
+  assert.equal(changedFiles('a', 'b', 'push', () => {
+    throw new Error('bad revision')
+  }), null)
 })
 
 test('range: three dots for pull_request, two for push', () => {
@@ -64,7 +66,10 @@ test('changedFiles splits git -z output', () => {
 
 test('git is asked without rename detection, so a foo.ts -> foo.md rename lists both paths', () => {
   let args: string[] = []
-  changedFiles('a', 'b', 'push', (_cmd: string, a: string[]) => { args = a; return '' })
+  changedFiles('a', 'b', 'push', (_cmd: string, a: string[]) => {
+    args = a
+    return ''
+  })
   assert.ok(args.includes('--no-renames'))
 })
 
@@ -74,9 +79,11 @@ test('real git: renaming code to .md is classified as code', () => {
   try {
     git('init', '-q')
     writeFileSync(join(dir, 'foo.ts'), 'export const x = 1\n'.repeat(20))
-    git('add', '.'); git('commit', '-qm', 'a')
+    git('add', '.')
+    git('commit', '-qm', 'a')
     const base = git('rev-parse', 'HEAD')
-    git('mv', 'foo.ts', 'foo.md'); git('commit', '-qm', 'b')
+    git('mv', 'foo.ts', 'foo.md')
+    git('commit', '-qm', 'b')
     const head = git('rev-parse', 'HEAD')
     const files = changedFiles(base, head, 'push', (c: string, a: string[], o: object) => execFileSync(c, ['-C', dir, ...a], o))
     assert.deepEqual(files?.sort(), ['foo.md', 'foo.ts'])

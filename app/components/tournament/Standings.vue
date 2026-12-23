@@ -4,7 +4,7 @@
 import type { Phase, Row } from '~/types/phases'
 import { createSortableColumns } from '~/utils/table'
 
-const props = defineProps<{ phase: Phase; rows: Row[] }>()
+const props = defineProps<{ phase: Phase, rows: Row[] }>()
 
 // DNF and 取消 (score cancelled by a penalty ruling) share the muted look; neither has a number
 const isDnf = (rank: Row['rank']) => typeof rank !== 'number'
@@ -52,37 +52,74 @@ const signedClass = (v: number | null | undefined) =>
 </script>
 
 <template>
-  <BaseEsportsTable :columns="columns" :data="data" :pinned-left="['rank', 'name']" min-width-class="min-w-[700px]">
+  <BaseEsportsTable
+    :columns="columns"
+    :data="data"
+    :pinned-left="['rank', 'name']"
+    min-width-class="min-w-[700px]"
+  >
     <template #rank-cell="{ row }">
       <div class="flex items-center justify-center w-full px-1">
-        <div v-if="isDnf(row.original.rank)" :title="row.original.rank === '取消' ? '依懲處公告取消當月成績' : undefined"
-          class="inline-block text-center font-bold text-xs font-mono tracking-wider px-2 py-0.5 rounded text-muted bg-gray-100 dark:bg-elevated select-none">
+        <div
+          v-if="isDnf(row.original.rank)"
+          :title="row.original.rank === '取消' ? '依懲處公告取消當月成績' : undefined"
+          class="inline-block text-center font-bold text-xs font-mono tracking-wider px-2 py-0.5 rounded text-muted bg-gray-100 dark:bg-elevated select-none"
+        >
           {{ row.original.rank }}
         </div>
-        <div v-else class="inline-block text-center font-extrabold text-base sm:text-lg italic px-2 py-0.5 rounded transition-colors"
-          :class="rankClass(row.original.rank)">
+        <div
+          v-else
+          class="inline-block text-center font-extrabold text-base sm:text-lg italic px-2 py-0.5 rounded transition-colors"
+          :class="rankClass(row.original.rank)"
+        >
           #{{ row.original.rank }}
         </div>
       </div>
     </template>
 
     <template #name-cell="{ row }">
-      <div class="flex items-center gap-2 sm:gap-3 w-full transition-opacity"
-        :class="{ 'grayscale-[30%]': isDnf(row.original.rank) }">
-        <UAvatar :src="row.original.avatar" :alt="row.original.name" size="xs" class="sm:hidden" />
-        <UAvatar :src="row.original.avatar" :alt="row.original.name" size="sm" class="hidden sm:inline-flex" />
-        <MahjongPlayerName :name="row.original.name" :discord-id="row.original.discordId" class="font-bold text-xs sm:text-sm truncate"
-          :class="isDnf(row.original.rank) ? 'text-muted' : 'text-gray-900 dark:text-gray-100'" />
+      <div
+        class="flex items-center gap-2 sm:gap-3 w-full transition-opacity"
+        :class="{ 'grayscale-[30%]': isDnf(row.original.rank) }"
+      >
+        <UAvatar
+          :src="row.original.avatar"
+          :alt="row.original.name"
+          size="xs"
+          class="sm:hidden"
+        />
+        <UAvatar
+          :src="row.original.avatar"
+          :alt="row.original.name"
+          size="sm"
+          class="hidden sm:inline-flex"
+        />
+        <MahjongPlayerName
+          :name="row.original.name"
+          :discord-id="row.original.discordId"
+          class="font-bold text-xs sm:text-sm truncate"
+          :class="isDnf(row.original.rank) ? 'text-muted' : 'text-gray-900 dark:text-gray-100'"
+        />
       </div>
     </template>
 
-    <template v-for="col in phase.columns" :key="col.key" #[`${col.key}-cell`]="{ row }">
-      <div v-if="col.main" class="text-center font-bold text-sm sm:text-base font-mono"
-        :class="isDnf(row.original.rank) ? 'text-muted line-through' : 'text-primary font-extrabold'">
+    <template
+      v-for="col in phase.columns"
+      :key="col.key"
+      #[`${col.key}-cell`]="{ row }"
+    >
+      <div
+        v-if="col.main"
+        class="text-center font-bold text-sm sm:text-base font-mono"
+        :class="isDnf(row.original.rank) ? 'text-muted line-through' : 'text-primary font-extrabold'"
+      >
         {{ row.original[col.key] }}
       </div>
-      <div v-else class="text-center font-mono text-sm font-semibold"
-        :class="isDnf(row.original.rank) ? 'text-muted' : col.signed ? signedClass(row.original[col.key]) : ''">
+      <div
+        v-else
+        class="text-center font-mono text-sm font-semibold"
+        :class="isDnf(row.original.rank) ? 'text-muted' : col.signed ? signedClass(row.original[col.key]) : ''"
+      >
         {{ col.signed && row.original[col.key] > 0 ? '+' : '' }}{{ row.original[col.key] ?? '-' }}
       </div>
     </template>

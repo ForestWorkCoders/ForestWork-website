@@ -18,10 +18,10 @@ test.describe('test session cookie', () => {
     const [payload, sig] = sealed.split('.')
     const forgedPayload = Buffer.from(JSON.stringify({ ...MEMBERS.moss, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')
     const cases: Record<string, string> = {
-      expired: mintToken(MEMBERS.ember, -60, baseURL),
+      'expired': mintToken(MEMBERS.ember, -60, baseURL),
       'payload swapped, signature kept': `${forgedPayload}.${sig}`,
       'signature cut': `${payload}.`,
-      garbage: 'garbage',
+      'garbage': 'garbage'
     }
     for (const [name, value] of Object.entries(cases)) {
       const ctx = await playwright.request.newContext({ baseURL: baseURL!, extraHTTPHeaders: { cookie: `${SESSION_COOKIE_NAME}=${value}` } })

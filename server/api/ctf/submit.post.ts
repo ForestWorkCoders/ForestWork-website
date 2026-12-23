@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   const guildId = process.env.DISCORD_GUILD_ID
   const botToken = process.env.DISCORD_BOT_TOKEN
 
-  if(!guildId) {
+  if (!guildId) {
     throw createError({
       statusCode: 500,
       statusMessage: 'Server Owner forgot to add guild id, bruh...'
@@ -45,13 +45,14 @@ export default defineEventHandler(async (event) => {
       `https://discord.com/api/v10/guilds/${guildId}/members/${session.id}`,
       {
         headers: {
-          Authorization: `Bot ${botToken}`,
+          'Authorization': `Bot ${botToken}`,
           'User-Agent': 'ForestWork-CTF-Mainframe/1.0'
         },
         signal: AbortSignal.timeout(5000)
       }
     )
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string }
     console.error('[CTF-AUTH] Discord guild member check failed:', err.message)
     return unverified
   }

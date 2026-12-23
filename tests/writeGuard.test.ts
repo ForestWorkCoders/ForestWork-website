@@ -15,7 +15,7 @@ test('localhost and 127.0.0.1 with the local secret are allowed, any port', () =
 test('every deployed or look-alike URL is refused, even with the secret', () => {
   for (const url of [
     'https://forestwork.vercel.app', 'https://forestwork-git-staging-x.vercel.app', 'http://localhost.evil.com', 'http://127.0.0.1.evil.com',
-    'http://127.0.0.1@evil.com', 'http://evil.com/localhost', 'http://[::1]:3000', 'http://0.0.0.0:3000', 'https://example.invalid',
+    'http://127.0.0.1@evil.com', 'http://evil.com/localhost', 'http://[::1]:3000', 'http://0.0.0.0:3000', 'https://example.invalid'
   ]) assert.match(writeRefusal(url, secret)!, /not localhost or 127\.0\.0\.1/, url)
 })
 

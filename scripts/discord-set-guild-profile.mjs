@@ -48,9 +48,9 @@ if (dryRun) {
 
 const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/@me`, {
   method: 'PATCH',
-  headers: { Authorization: `Bot ${botToken}`, 'Content-Type': 'application/json' },
+  headers: { 'Authorization': `Bot ${botToken}`, 'Content-Type': 'application/json' },
   body: JSON.stringify(payload),
-  signal: AbortSignal.timeout(15000),
+  signal: AbortSignal.timeout(15000)
 })
 
 if (!res.ok) fail(`Discord returned ${res.status}: ${await res.text()}`)

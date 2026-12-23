@@ -117,7 +117,7 @@ const tableColumns = computed(() => createSortableColumns(rawColumns))
 const currentTableData = computed(() => {
   if (!players.value) return []
 
-  let unsortedData = players.value.map(p => {
+  let unsortedData = players.value.map((p) => {
     const detail = p.details?.[currentCategory.value] || {}
     const rawScore = p.scores?.[currentCategory.value] || 0
 
@@ -173,13 +173,22 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
 <template>
   <div class="px-4 md:px-6 mt-8 space-y-8 animate-fade-in pb-12">
     <!-- 加载骨架 -->
-    <div v-if="pending" class="flex justify-center py-12">
-      <UIcon name="i-lucide-refresh-cw" class="w-8 h-8 animate-spin text-dimmed" />
+    <div
+      v-if="pending"
+      class="flex justify-center py-12"
+    >
+      <UIcon
+        name="i-lucide-refresh-cw"
+        class="w-8 h-8 animate-spin text-dimmed"
+      />
     </div>
 
     <template v-else-if="players && players.length > 0">
-      <TournamentPodium :entries="podiumEntries" value-label="SCORE"
-        sub-icon="i-lucide-crosshair" />
+      <TournamentPodium
+        :entries="podiumEntries"
+        value-label="SCORE"
+        sub-icon="i-lucide-crosshair"
+      />
 
       <!-- 2. 綜合數據表格區域 (100% 鏡像對齊雀魂的 DOM 結構) -->
       <section>
@@ -191,10 +200,14 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
 
         <!-- 核心修復：使用與雀魂完全相同的外層卡片容器，移除多餘的 bg-gray-900 與雙重邊框 -->
         <div
-          class="bg-white dark:bg-elevated rounded-xl border border-gray-200 dark:border-default shadow-sm w-full overflow-hidden detailed-stats-section">
-
+          class="bg-white dark:bg-elevated rounded-xl border border-gray-200 dark:border-default shadow-sm w-full overflow-hidden detailed-stats-section"
+        >
           <!-- 模式切換 Tabs：不要在外層加 p-4 border-b，直接讓 Tabs 作為卡片頂部通欄 -->
-          <UTabs :items="tabs" v-model="currentCategory" class="w-full">
+          <UTabs
+            v-model="currentCategory"
+            :items="tabs"
+            class="w-full"
+          >
             <!-- 核心修复：Nuxt UI 会自动依据 tabs 里的 icon 渲染且仅渲染一个图标！ -->
             <!-- 我们在插槽里只需要控制文字：移动端 hidden，大于 640px (sm:) 时 inline 展开 -->
             <template #default="{ item }">
@@ -205,20 +218,26 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
           </UTabs>
 
           <!-- 緊跟表格，直接吃滿底色，不再有雙層邊框嵌套 -->
-          <BaseEsportsTable :columns="tableColumns" :data="currentTableData" :pinned-left="['rank', 'player']"
-            min-width-class="min-w-[850px]">
-
+          <BaseEsportsTable
+            :columns="tableColumns"
+            :data="currentTableData"
+            :pinned-left="['rank', 'player']"
+            min-width-class="min-w-[850px]"
+          >
             <!-- 排名插槽：保证在 60px 宽度内绝对居中不溢出 -->
             <template #rank-cell="{ row }">
               <div class="flex items-center justify-center w-full">
-                <span class="font-extrabold text-xs sm:text-base italic px-1.5 py-0.5 rounded transition-colors" :class="row.original.rank === 1
-                  ? 'text-yellow-700 dark:text-yellow-400 bg-yellow-400/10'
-                  : row.original.rank === 2
-                    ? 'text-slate-500 dark:text-slate-300 bg-slate-300/10'
-                    : row.original.rank === 3
-                      ? 'text-amber-800 dark:text-amber-600 bg-amber-600/10'
-                      : 'text-muted'
-                  ">
+                <span
+                  class="font-extrabold text-xs sm:text-base italic px-1.5 py-0.5 rounded transition-colors"
+                  :class="row.original.rank === 1
+                    ? 'text-yellow-700 dark:text-yellow-400 bg-yellow-400/10'
+                    : row.original.rank === 2
+                      ? 'text-slate-500 dark:text-slate-300 bg-slate-300/10'
+                      : row.original.rank === 3
+                        ? 'text-amber-800 dark:text-amber-600 bg-amber-600/10'
+                        : 'text-muted'
+                  "
+                >
                   #{{ row.original.rank }}
                 </span>
               </div>
@@ -227,9 +246,13 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
             <!-- 选手插槽：彻底锁定 min-w-0 确保单行优雅截断 -->
             <template #player-cell="{ row }">
               <div class="flex items-center gap-1.5 w-full min-w-0">
-                <UAvatar :src="row.original.avatar" :alt="row.original.player" size="xs"
+                <UAvatar
+                  :src="row.original.avatar"
+                  :alt="row.original.player"
+                  size="xs"
                   class="shrink-0 ring-1 ring-gray-200 dark:ring-default bg-gray-100 dark:bg-accented text-gray-700 dark:text-gray-300 font-bold"
-                  :ui="{ fallback: 'font-bold uppercase' }" />
+                  :ui="{ fallback: 'font-bold uppercase' }"
+                />
                 <span class="font-bold text-xs text-gray-900 dark:text-gray-100 truncate block min-w-0">
                   {{ row.original.player }}
                 </span>
@@ -245,8 +268,10 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
 
             <!-- KDR 正負語義變色 -->
             <template #kdr-cell="{ row }">
-              <span class="font-mono font-semibold text-sm"
-                :class="parseFloat(row.original.kdr) >= 1.0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'">
+              <span
+                class="font-mono font-semibold text-sm"
+                :class="parseFloat(row.original.kdr) >= 1.0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'"
+              >
                 {{ row.original.kdr }}
               </span>
             </template>
@@ -265,26 +290,38 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
 
             <!-- Aces & Clutch 表現 -->
             <template #aces-cell="{ row }">
-              <span class="font-mono text-sm"
-                :class="row.original.aces > 0 ? 'text-amber-700 dark:text-amber-500 font-bold' : 'text-muted'">
+              <span
+                class="font-mono text-sm"
+                :class="row.original.aces > 0 ? 'text-amber-700 dark:text-amber-500 font-bold' : 'text-muted'"
+              >
                 {{ row.original.aces }}
               </span>
             </template>
             <template #headshots-cell="{ row }">
-              <span class="font-mono text-sm"
-                :class="row.original.headshots > 0 ? 'text-purple-700 dark:text-purple-400 font-bold' : 'text-muted'">
+              <span
+                class="font-mono text-sm"
+                :class="row.original.headshots > 0 ? 'text-purple-700 dark:text-purple-400 font-bold' : 'text-muted'"
+              >
                 {{ row.original.headshots }}
               </span>
             </template>
           </BaseEsportsTable>
         </div>
-        <p v-if="gamesWithoutStats > 0" data-testid="pb2-stats-partial-note" class="mt-3 text-sm text-muted">
+        <p
+          v-if="gamesWithoutStats > 0"
+          data-testid="pb2-stats-partial-note"
+          class="mt-3 text-sm text-muted"
+        >
           {{ gamesWithoutStats }} 場對局沒有選手數據 · {{ gamesWithoutStats }} {{ gamesWithoutStats === 1 ? 'game has' : 'games have' }} no player stats
         </p>
       </section>
     </template>
 
-    <div v-else data-testid="pb2-stats-empty" class="text-center py-12 text-muted">
+    <div
+      v-else
+      data-testid="pb2-stats-empty"
+      class="text-center py-12 text-muted"
+    >
       本季沒有選手數據 · No player stats for this season
     </div>
   </div>

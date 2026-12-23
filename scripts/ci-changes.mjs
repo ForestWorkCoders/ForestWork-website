@@ -13,7 +13,7 @@ export const DOCS_ONLY = /^(?!public\/)(?:.*\.md|\.github\/ISSUE_TEMPLATE\/.*|\.
 const ZEROS = /^0+$/
 
 export function isDocsOnly(files) {
-  return files.length > 0 && files.every((f) => DOCS_ONLY.test(f))
+  return files.length > 0 && files.every(f => DOCS_ONLY.test(f))
 }
 
 export function diffRange(base, head, event) {

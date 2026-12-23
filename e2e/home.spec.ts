@@ -6,8 +6,8 @@ import { DISCORD_SERVER, html, noHScroll, watchErrors } from './helpers'
 const header = (page: Page) => page.locator('header').first()
 // Image files shown in the header (light and dark variants are both in the DOM; CSS hides one).
 const visibleLogos = (page: Page) =>
-  header(page).locator('img').evaluateAll((imgs) =>
-    imgs.filter((i) => (i as HTMLElement).offsetParent !== null).map((i) => (i as HTMLImageElement).src.split('/').pop() as string))
+  header(page).locator('img').evaluateAll(imgs =>
+    imgs.filter(i => (i as HTMLElement).offsetParent !== null).map(i => (i as HTMLImageElement).src.split('/').pop() as string))
 
 test.describe('home', () => {
   test('HOME-01 title and Chinese-first section headings', async ({ page }) => {
@@ -29,7 +29,9 @@ test.describe('home', () => {
   test('HOME-03 no icon requests to api.iconify.design and no console errors', { tag: '@smoke' }, async ({ page }) => {
     const errors = watchErrors(page)
     const iconify: string[] = []
-    page.on('request', (r) => { if (r.url().includes('api.iconify.design')) iconify.push(r.url()) })
+    page.on('request', (r) => {
+      if (r.url().includes('api.iconify.design')) iconify.push(r.url())
+    })
     await page.goto('/', { waitUntil: 'load' })
     await expect(page.getByRole('heading', { name: '競賽清單 · Circuits' })).toBeVisible()
     expect(iconify).toEqual([])
@@ -55,8 +57,8 @@ test.describe('header + footer', () => {
     test.skip(isMobile, 'desktop project only')
     await page.goto('/')
     expect((await header(page).boundingBox())!.height).toBe(64)
-    const items = await page.locator('header nav li').evaluateAll((lis) =>
-      lis.map((l) => l.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x: r.x, w: r.width, y: r.y })))
+    const items = await page.locator('header nav li').evaluateAll(lis =>
+      lis.map(l => l.getBoundingClientRect()).filter(r => r.width > 0).map(r => ({ x: r.x, w: r.width, y: r.y })))
     expect(items.length).toBeGreaterThanOrEqual(5)
     items.forEach((it, i) => {
       expect(it.y).toBeLessThan(64)
@@ -100,22 +102,22 @@ test.describe('header + footer', () => {
   test('HDR-05 light mode shows only the black logo and wordmark', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' })
     await page.goto('/')
-    const shown = (await visibleLogos(page)).filter((f) => /^(logo|text-en)/.test(f))
+    const shown = (await visibleLogos(page)).filter(f => /^(logo|text-en)/.test(f))
     expect(shown.length).toBeGreaterThanOrEqual(1)
-    expect(shown.every((f) => f.endsWith('-black.svg'))).toBe(true)
+    expect(shown.every(f => f.endsWith('-black.svg'))).toBe(true)
   })
 
   test('HDR-06 dark mode shows only the white logo and wordmark', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/')
-    const shown = (await visibleLogos(page)).filter((f) => /^(logo|text-en)/.test(f))
+    const shown = (await visibleLogos(page)).filter(f => /^(logo|text-en)/.test(f))
     expect(shown.length).toBeGreaterThanOrEqual(1)
-    expect(shown.every((f) => f.endsWith('-white.svg'))).toBe(true)
+    expect(shown.every(f => f.endsWith('-white.svg'))).toBe(true)
   })
 
   test('HDR-07 body and headings use Open Sans', async ({ page }) => {
     await page.goto('/')
-    const fonts = await page.evaluate(() => [document.body, document.querySelector('h2')!].map((e) => getComputedStyle(e).fontFamily))
+    const fonts = await page.evaluate(() => [document.body, document.querySelector('h2')!].map(e => getComputedStyle(e).fontFamily))
     for (const f of fonts) expect(f).toMatch(/^"?Open Sans/)
   })
 
@@ -165,8 +167,8 @@ test.describe('header + footer', () => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/')
     const shown = await visibleLogos(page)
-    expect(shown.some((f) => f.startsWith('logo-'))).toBe(true)
-    expect(shown.some((f) => f.startsWith('text-en'))).toBe(false)
+    expect(shown.some(f => f.startsWith('logo-'))).toBe(true)
+    expect(shown.some(f => f.startsWith('text-en'))).toBe(false)
     await expect(header(page).getByRole('button', { name: 'Discord 登入' })).toBeHidden()
     await noHScroll(page)
   })

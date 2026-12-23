@@ -87,7 +87,8 @@ export default defineEventHandler(async (event) => {
         type: 4,
         data: { content: `⚠️ 系統未註冊指令：\`/${commandName}\``, flags: 64 }
       }
-    } catch (err: any) {
+    } catch (e) {
+      const err = e as { stack?: string, interaction?: string }
       // ★ 黑色飛行記錄儀：把致命錯誤當場抓住並打進 Vercel 日誌！
       console.error(`[Discord Fatal Error in /${commandName}]:`, err?.stack || err?.interaction || err)
       return {
@@ -165,7 +166,8 @@ export default defineEventHandler(async (event) => {
     if (interaction.data?.name === 'card') {
       try {
         return await handleCardAutocomplete(interaction)
-      } catch (err: any) {
+      } catch (e) {
+        const err = e as { stack?: string }
         console.error('[Discord Autocomplete Error]:', err?.stack || err)
       }
     }

@@ -4,7 +4,7 @@ import type { H3Event } from 'h3'
 import { getInteractionOption } from '../utils'
 import { recordRoomPlayer } from '../room-player'
 
-export async function handleRoll(interaction: any, event: H3Event) {
+export async function handleRoll(interaction: any, _event: H3Event) {
   const count = Math.min(100, Math.max(1, getInteractionOption<number>(interaction, 'count') || 1))
   const faces = Math.min(10000, Math.max(1, getInteractionOption<number>(interaction, 'faces') || 100))
   const desc = getInteractionOption<string>(interaction, 'desc') || '擲骰'
@@ -41,15 +41,15 @@ export async function handleRoll(interaction: any, event: H3Event) {
   const total = selected.reduce((sum, val) => sum + val, 0)
   const rollListStr = rolls.length <= 30 ? `[${rolls.join(', ')}]` : `[${rolls.slice(0, 30).join(', ')}... 共 ${rolls.length} 顆]`
 
-  const content = `🎲 **${desc}**：\`${count}D${faces}\`${keepText}\n` +
-    `* **投擲明細**: \`${rollListStr}\`\n` +
-    `* **最終結果**: **\`${total}\`**`
+  const content = `🎲 **${desc}**：\`${count}D${faces}\`${keepText}\n`
+    + `* **投擲明細**: \`${rollListStr}\`\n`
+    + `* **最終結果**: **\`${total}\`**`
 
-    return {
-      type: 4, // CHANNEL_MESSAGE_WITH_SOURCE
-      data: { 
-        content: content,
-        flags: isSecret ? 64 : 0 // 64 = EPHEMERAL (僅自己可見)
-      },
+  return {
+    type: 4, // CHANNEL_MESSAGE_WITH_SOURCE
+    data: {
+      content: content,
+      flags: isSecret ? 64 : 0 // 64 = EPHEMERAL (僅自己可見)
     }
+  }
 }

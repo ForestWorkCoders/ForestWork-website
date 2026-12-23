@@ -1,13 +1,13 @@
 <script setup>
 defineProps({
-    tourney: {
-        type: Object,
-        required: true
-    },
-    gameSlug: {
-        type: String,
-        required: true
-    }
+  tourney: {
+    type: Object,
+    required: true
+  },
+  gameSlug: {
+    type: String,
+    required: true
+  }
 })
 </script>
 
@@ -39,19 +39,28 @@ defineProps({
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted mt-3.5 sm:mt-4">
           <!-- Tier 标签 -->
           <span class="inline-flex items-center gap-1 font-semibold whitespace-nowrap">
-            <UIcon name="i-lucide-chart-column-increasing" class="w-3.5 h-3.5 shrink-0" />
+            <UIcon
+              name="i-lucide-chart-column-increasing"
+              class="w-3.5 h-3.5 shrink-0"
+            />
             {{ tourney.tier }}
           </span>
 
           <!-- Region 标签 -->
           <span class="inline-flex items-center gap-1 whitespace-nowrap">
-            <UIcon name="i-lucide-globe" class="w-3.5 h-3.5 shrink-0" />
+            <UIcon
+              name="i-lucide-globe"
+              class="w-3.5 h-3.5 shrink-0"
+            />
             {{ tourney.region }}
           </span>
 
           <!-- 日期范围：锁定单项不折断 (whitespace-nowrap) -->
           <span class="inline-flex items-center gap-1 font-mono text-xs text-muted whitespace-nowrap">
-            <UIcon name="i-lucide-calendar" class="w-3.5 h-3.5 shrink-0" />
+            <UIcon
+              name="i-lucide-calendar"
+              class="w-3.5 h-3.5 shrink-0"
+            />
             {{ tourney.start_date }} - {{ tourney.end_date }}
           </span>
         </div>
@@ -64,7 +73,8 @@ defineProps({
       variant="ghost"
       trailing-icon="i-lucide-chevron-right"
       class="shrink-0 font-bold text-xs tracking-wider sm:tracking-widest text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors px-2 sm:px-3"
-      :to="`/games/${gameSlug}/tournaments/${tourney.id}`" :aria-label="`${tourney.title} DETAILS`"
+      :to="`/games/${gameSlug}/tournaments/${tourney.id}`"
+      :aria-label="`${tourney.title} DETAILS`"
     >
       <span class="hidden sm:inline">DETAILS</span>
     </UButton>

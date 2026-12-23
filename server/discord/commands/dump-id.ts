@@ -48,7 +48,7 @@ async function fetchAllGuildMembers(guildId: string, botToken: string): Promise<
   return members
 }
 
-export async function handleDumpIds(interaction: any, event: H3Event) {
+export async function handleDumpIds(interaction: any, _event: H3Event) {
   const guildId = interaction.guild_id
   if (!guildId) {
     return {
@@ -91,7 +91,7 @@ export async function handleDumpIds(interaction: any, event: H3Event) {
       const allMembers = await fetchAllGuildMembers(guildId, botToken)
 
       // 過濾身分組成員
-      const targetMembers = allMembers.filter((m: any) => 
+      const targetMembers = allMembers.filter((m: any) =>
         Array.isArray(m.roles) && m.roles.includes(roleId)
       )
 
@@ -137,7 +137,8 @@ export async function handleDumpIds(interaction: any, event: H3Event) {
         const patchErr = await patchRes.text()
         console.error('[DumpIDs PATCH Error]:', patchRes.status, patchErr)
       }
-    } catch (err: any) {
+    } catch (e) {
+      const err = e as { message?: string }
       console.error('[DumpIDs Fatal Error]:', err)
       await fetch(webhookUrl, {
         method: 'PATCH',

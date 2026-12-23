@@ -1,5 +1,5 @@
 // server/api/activities/submit.post.ts
-import { serverSupabaseServiceRole} from '#supabase/server'
+import { serverSupabaseServiceRole } from '#supabase/server'
 import { unsealSessionData } from '../../utils/session'
 
 interface SubmitBody {

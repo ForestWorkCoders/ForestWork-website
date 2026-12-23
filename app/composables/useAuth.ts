@@ -14,7 +14,7 @@ export function useAuth() {
   const fetchUser = async () => {
     try {
       isPending.value = true
-      const res = await $fetch<{ authenticated: boolean; user: UserProfile | null }>('/api/auth/me')
+      const res = await $fetch<{ authenticated: boolean, user: UserProfile | null }>('/api/auth/me')
       user.value = res.authenticated ? res.user : null
     } catch {
       user.value = null

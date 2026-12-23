@@ -54,24 +54,28 @@ const host = computed<CtfHost>(() => {
     <CtfTerminal
       v-if="activity.status.value === 'ready'"
       :host="host"
-      class="h-dvh max-w-none!" />
+      class="h-dvh max-w-none!"
+    />
 
     <div
       v-else-if="activity.status.value === 'error'"
-      class="h-dvh flex items-center justify-center px-6 text-center font-mono text-sm text-rose-400">
+      class="h-dvh flex items-center justify-center px-6 text-center font-mono text-sm text-rose-400"
+    >
       Couldn't sign in through Discord. Close and relaunch the Activity.
     </div>
 
     <div
       v-else
-      class="h-dvh flex items-center justify-center font-mono text-sm text-emerald-400">
+      class="h-dvh flex items-center justify-center font-mono text-sm text-emerald-400"
+    >
       Signing in through Discord…
     </div>
 
     <!-- Picture-in-picture is far too small for the terminal: cover it (kept mounted underneath). Shown by CSS only. -->
     <div
       role="status"
-      class="ctf-small-window absolute inset-0 z-50 hidden flex-col items-center justify-center gap-1.5 overflow-hidden bg-[#0f141c] px-4 text-center font-mono select-none">
+      class="ctf-small-window absolute inset-0 z-50 hidden flex-col items-center justify-center gap-1.5 overflow-hidden bg-[#0f141c] px-4 text-center font-mono select-none"
+    >
       <div class="text-xs font-bold tracking-widest text-emerald-400 uppercase">
         &gt; SYSTEM_HALT: VIEWPORT_GEOMETRY_RESTRICTED
       </div>

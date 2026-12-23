@@ -32,8 +32,8 @@ const details = (page: Page) => page.locator('main a[href*="/tournaments/"]')
 const smallText = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('main *')]
-      .filter((e) => e.children.length === 0 && e.textContent?.trim() && (e as HTMLElement).offsetParent && parseFloat(getComputedStyle(e).fontSize) < 12)
-      .map((e) => `${e.tagName}:${e.textContent!.trim().slice(0, 20)}`))
+      .filter(e => e.children.length === 0 && e.textContent?.trim() && (e as HTMLElement).offsetParent && parseFloat(getComputedStyle(e).fontSize) < 12)
+      .map(e => `${e.tagName}:${e.textContent!.trim().slice(0, 20)}`))
 
 test.describe('mahjong list', () => {
   test('MJ-01 list page: title, heading, three status tabs and tournament cards', { tag: '@smoke' }, async ({ page }) => {
@@ -87,7 +87,9 @@ test.describe('mahjong list', () => {
 
 test.describe('mahjong tournament', () => {
   let t: string
-  test.beforeEach(async ({ request }) => { t = await firstTournament(request, 'mahjongsoul') })
+  test.beforeEach(async ({ request }) => {
+    t = await firstTournament(request, 'mahjongsoul')
+  })
 
   test('MJ-06 tournament page: title suffix, h1, breadcrumb, rules link and three tabs', async ({ page }) => {
     await page.goto(t)
@@ -105,7 +107,7 @@ test.describe('mahjong tournament', () => {
     await page.goto(`${t}?tab=info`)
     const ul = page.locator('main ul').first()
     await expect(ul).toBeVisible()
-    const css = await ul.evaluate((e) => ({ type: getComputedStyle(e).listStyleType, pad: getComputedStyle(e).paddingLeft }))
+    const css = await ul.evaluate(e => ({ type: getComputedStyle(e).listStyleType, pad: getComputedStyle(e).paddingLeft }))
     expect(css).toEqual({ type: 'disc', pad: '24px' })
   })
 
@@ -122,7 +124,7 @@ test.describe('mahjong tournament', () => {
     await expect(page.getByRole('heading', { name: /頂尖選手/ })).toBeVisible()
     const canvases = page.locator('main canvas')
     await expect(canvases).toHaveCount(3)
-    for (const w of await canvases.evaluateAll((cs) => cs.map((c) => (c as HTMLCanvasElement).width))) expect(w).toBeGreaterThan(0)
+    for (const w of await canvases.evaluateAll(cs => cs.map(c => (c as HTMLCanvasElement).width))) expect(w).toBeGreaterThan(0)
     for (const h of ['選手', '場數', '平均順位', '一位率', '被飛率']) await expect(page.getByRole('columnheader', { name: h, exact: true })).toBeVisible()
   })
 
@@ -132,7 +134,7 @@ test.describe('mahjong tournament', () => {
     await expect(page.getByRole('columnheader', { name: '和牌率' })).toBeVisible()
     const cells = await page.getByRole('cell').allInnerTexts()
     expect(cells.length).toBeGreaterThan(0)
-    expect(cells.filter((c) => c.trim() === '-')).toEqual([])
+    expect(cells.filter(c => c.trim() === '-')).toEqual([])
   })
 
   test('MJ-11 dark mode page background is #0D1117', async ({ page }) => {
@@ -155,7 +157,7 @@ test.describe('mahjong tournament', () => {
       const tab = page.getByRole('tab', { name: l })
       await tab.scrollIntoViewIfNeeded()
       await expect(tab).toBeVisible()
-      expect(await tab.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
+      expect(await tab.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true)
     }
     await noHScroll(page)
   })

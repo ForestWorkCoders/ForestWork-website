@@ -233,11 +233,15 @@ async function storeAvatar(attachment: any, callerId: string): Promise<string> {
 }
 
 function isHttpsUrl(text: string): boolean {
-  try { return new URL(text).protocol === 'https:' } catch { return false }
+  try {
+    return new URL(text).protocol === 'https:'
+  } catch {
+    return false
+  }
 }
 
 // 4. 处理 /card 所有子命令分发
-export async function handleCardCommand(interaction: any, event: H3Event) {
+export async function handleCardCommand(interaction: any, _event: H3Event) {
   const subCommand = interaction.data?.options?.[0]?.name
   const subOptions = interaction.data?.options?.[0]?.options || []
 
@@ -545,7 +549,7 @@ export async function handleCardCommand(interaction: any, event: H3Event) {
       const isClearing = ['none', 'clear', '正常', '無', '0', '无'].includes(inputInsanity.toLowerCase())
       const finalInsanity = isClearing ? null : inputInsanity
       updatePayload.insanity = finalInsanity
-      
+
       if (finalInsanity) {
         changes.push(`🐙 **精神異常**: \`【${finalInsanity}】\``)
       } else {
@@ -565,15 +569,24 @@ export async function handleCardCommand(interaction: any, event: H3Event) {
     // 4. 處理八圍屬性修改
     if (inputAttr && inputValue !== undefined) {
       // 自動轉換別名 (例如 "力量" -> "STR")
-      const canonical = inputAttr.toUpperCase() === 'STR' || inputAttr === '力量' ? 'STR'
-        : inputAttr.toUpperCase() === 'CON' || inputAttr === '體質' ? 'CON'
-          : inputAttr.toUpperCase() === 'DEX' || inputAttr === '敏捷' ? 'DEX'
-            : inputAttr.toUpperCase() === 'APP' || inputAttr === '外貌' ? 'APP'
-              : inputAttr.toUpperCase() === 'POW' || inputAttr === '意志' ? 'POW'
-                : inputAttr.toUpperCase() === 'INT' || inputAttr === '智力' ? 'INT'
-                  : inputAttr.toUpperCase() === 'SIZ' || inputAttr === '體型' ? 'SIZ'
-                    : inputAttr.toUpperCase() === 'EDU' || inputAttr === '教育' ? 'EDU'
-                      : inputAttr.toUpperCase() === 'LUK' || inputAttr === '幸運' ? 'LUK'
+      const canonical = inputAttr.toUpperCase() === 'STR' || inputAttr === '力量'
+        ? 'STR'
+        : inputAttr.toUpperCase() === 'CON' || inputAttr === '體質'
+          ? 'CON'
+          : inputAttr.toUpperCase() === 'DEX' || inputAttr === '敏捷'
+            ? 'DEX'
+            : inputAttr.toUpperCase() === 'APP' || inputAttr === '外貌'
+              ? 'APP'
+              : inputAttr.toUpperCase() === 'POW' || inputAttr === '意志'
+                ? 'POW'
+                : inputAttr.toUpperCase() === 'INT' || inputAttr === '智力'
+                  ? 'INT'
+                  : inputAttr.toUpperCase() === 'SIZ' || inputAttr === '體型'
+                    ? 'SIZ'
+                    : inputAttr.toUpperCase() === 'EDU' || inputAttr === '教育'
+                      ? 'EDU'
+                      : inputAttr.toUpperCase() === 'LUK' || inputAttr === '幸運'
+                        ? 'LUK'
                         : inputAttr.toUpperCase()
 
       const attrs = { ...(char.attributes || {}) }
@@ -623,7 +636,7 @@ export async function handleCardCommand(interaction: any, event: H3Event) {
 }
 
 // 4. 处理 Modal 提交 (MODAL_SUBMIT)
-export async function handleCardCreateModal(interaction: any, event: H3Event) {
+export async function handleCardCreateModal(interaction: any, _event: H3Event) {
   const callerId = interaction.member?.user?.id || interaction.user?.id
   const userDiscordAvatar = interaction.member?.user?.avatar
     ? `https://cdn.discordapp.com/avatars/${callerId}/${interaction.member.user.avatar}.png`
@@ -688,7 +701,6 @@ export async function handleCardCreateModal(interaction: any, event: H3Event) {
   }
 }
 
-
 // 收集彈窗欄位：同時支援 Label (component) 與舊的 Action Row (components)
 function collectModalValues(nodes: any[], out: Record<string, any> = {}): Record<string, any> {
   for (const node of nodes || []) {
@@ -702,7 +714,7 @@ function collectModalValues(nodes: any[], out: Record<string, any> = {}): Record
 /**
  * 處理檔案彈窗提交 (WL17)：生平與立繪
  */
-export async function handleCardProfileModal(interaction: any, event: H3Event) {
+export async function handleCardProfileModal(interaction: any, _event: H3Event) {
   const callerId = interaction.member?.user?.id || interaction.user?.id
   const charId = (interaction.data?.custom_id || '').slice(PROFILE_MODAL_PREFIX.length)
   const fields = collectModalValues(interaction.data?.components)
@@ -729,7 +741,8 @@ export async function handleCardProfileModal(interaction: any, event: H3Event) {
       update.avatar_url = avatarUrl
       changes.push('🎨 立繪已更新 (圖片網址)')
     }
-  } catch (err: any) {
+  } catch (e) {
+    const err = e as { message?: string }
     console.error('[Profile Avatar Failed]:', err)
     return { type: 4, data: { content: `❌ 立繪更新失敗：${err?.message || '內部錯誤'}`, flags: 64 } }
   }

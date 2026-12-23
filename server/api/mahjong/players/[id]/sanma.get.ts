@@ -47,7 +47,7 @@ function parseWonYaku(rawYaku: any, yakuMap: Map<number, string>): YakuItem[] {
 
   // 情況 1：若是陣列結構 [{ id, val }, ...] 或 [{ name, val }, ...]
   if (Array.isArray(parsed)) {
-    parsed.forEach(y => {
+    parsed.forEach((y) => {
       if (typeof y === 'object' && y !== null) {
         const id = Number(y.id || y.yaku_id)
         const name = yakuMap.get(id) || y.name || `役種_${id}`
@@ -61,9 +61,8 @@ function parseWonYaku(rawYaku: any, yakuMap: Map<number, string>): YakuItem[] {
         items.push({ name, han, isYakuman, label })
       }
     })
-  }
-  // 情況 2：若是鍵值物件 { "34": 1, "2": 1 } 或 { "四暗刻": 1 }
-  else if (typeof parsed === 'object' && parsed !== null) {
+  } else if (typeof parsed === 'object' && parsed !== null) {
+    // 情況 2：若是鍵值物件 { "34": 1, "2": 1 } 或 { "四暗刻": 1 }
     Object.entries(parsed).forEach(([k, v]) => {
       const numericKey = Number(k)
       const name = !isNaN(numericKey) && yakuMap.has(numericKey)
@@ -161,7 +160,7 @@ export default defineEventHandler(async (event) => {
   )
 
   // 1.2 特殊賽制前置排除
-  const eligibleMatches = matches.filter(m => {
+  const eligibleMatches = matches.filter((m) => {
     const rawTourneyId = String(m.tournament_bind_id || '').toLowerCase()
     const tourney = rawTourneyId ? tourneyMap.get(rawTourneyId) : null
 
@@ -189,7 +188,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // 3. 時間區間過濾對局
-  const filteredMatches = eligibleMatches.filter(m => {
+  const filteredMatches = eligibleMatches.filter((m) => {
     if (!m.start_time) return false
     const matchMonth = m.start_time.slice(0, 7)
     if (startMonth && matchMonth < startMonth) return false
@@ -218,14 +217,14 @@ export default defineEventHandler(async (event) => {
   }
 
   // 建立時間戳字典 (移到全域，一次性填充)
-  matches.forEach(m => {
+  matches.forEach((m) => {
     if (m.uuid && m.start_time) {
       const formatted = formatTaipeiDateTime(m.start_time).replaceAll('-', '/')
       matchDateMap.set(m.uuid, formatted)
     }
   })
 
-  filteredMatches.forEach(m => {
+  filteredMatches.forEach((m) => {
     const { rank, myScore } = calculateMatchRankAndScore(m)
     totalRankSum += rank
     if (rank === 1) rank1++
@@ -245,7 +244,7 @@ export default defineEventHandler(async (event) => {
   // 6. 單局資料 (paipu_rounds) 分流提純
   // ==========================================
   const uuidSeatMap = new Map<string, number>()
-  eligibleMatches.forEach(m => {
+  eligibleMatches.forEach((m) => {
     if (!m.uuid) return
     if (m.east_id === accountId) uuidSeatMap.set(m.uuid, 0)
     else if (m.south_id === accountId) uuidSeatMap.set(m.uuid, 1)
@@ -256,7 +255,7 @@ export default defineEventHandler(async (event) => {
   const recentUuids = eligibleMatches.slice(0, 25).map(m => m.uuid).filter(Boolean) as string[]
   const allTargetUuids = Array.from(new Set([...scopedUuidSet, ...recentUuids]))
 
-  let allRounds: any[] = []
+  const allRounds: any[] = []
   if (allTargetUuids.length > 0) {
     const batches = chunkArray(allTargetUuids, 40)
     const results = await Promise.all(
@@ -269,7 +268,7 @@ export default defineEventHandler(async (event) => {
           .order('id', { ascending: false })
       )
     )
-    results.forEach(res => {
+    results.forEach((res) => {
       if (res.data) allRounds.push(...res.data)
     })
   }
@@ -314,12 +313,12 @@ export default defineEventHandler(async (event) => {
   let maxDealInRound: any = null
   let maxDealInScore = -1
 
-  scopedPlayerRounds.forEach(r => {
+  scopedPlayerRounds.forEach((r) => {
     const mySeat = uuidSeatMap.get(r.paipu_id)
     if (mySeat === undefined) return
 
-    const deltaScores = Array.isArray(r.delta_scores) 
-      ? r.delta_scores 
+    const deltaScores = Array.isArray(r.delta_scores)
+      ? r.delta_scores
       : (typeof r.delta_scores === 'string' ? JSON.parse(r.delta_scores || '[]') : [])
     const riichiStatus = Array.isArray(r.riichi_status) ? r.riichi_status : []
     const fuloStatus = Array.isArray(r.fulo_status) ? r.fulo_status : []
@@ -375,8 +374,8 @@ export default defineEventHandler(async (event) => {
 
       // 3. 提取贏家座與殺傷力
       const winnerSeat = r.won_seat
-      const winnerGain = winnerSeat !== null && winnerSeat !== undefined 
-        ? Math.max(0, Number(deltaScores[winnerSeat]) || 0) 
+      const winnerGain = winnerSeat !== null && winnerSeat !== undefined
+        ? Math.max(0, Number(deltaScores[winnerSeat]) || 0)
         : Math.abs(Number(deltaScores[mySeat]) || 0)
 
       // 4. 核心恢復：累計失分 (以單張手牌實際得點累加，避免一炮雙響失分重複翻倍)
@@ -405,11 +404,11 @@ export default defineEventHandler(async (event) => {
   `)
 
   // 格式化大牌資料包
- const formatMajorHand = (targetRound: any, isDealIn: boolean) => {
+  const formatMajorHand = (targetRound: any, isDealIn: boolean) => {
     if (!targetRound) return null
     const mySeat = uuidSeatMap.get(targetRound.paipu_id)!
-    const deltaScores = Array.isArray(targetRound.delta_scores) 
-      ? targetRound.delta_scores 
+    const deltaScores = Array.isArray(targetRound.delta_scores)
+      ? targetRound.delta_scores
       : (typeof targetRound.delta_scores === 'string' ? JSON.parse(targetRound.delta_scores || '[]') : [])
 
     // 和牌看自己得點，痛銃看擊中自己的贏家得點 (若有總失點可取 Math.abs(deltaScores[mySeat]))
@@ -445,7 +444,7 @@ export default defineEventHandler(async (event) => {
   // ==========================================
   // 7. MR 天梯等級提取 (自適應當前與歷史歸檔)
   // ==========================================
-  let targetYear = Number(formatTaipeiDate(new Date().toISOString()).slice(0, 4));
+  let targetYear = Number(formatTaipeiDate(new Date().toISOString()).slice(0, 4))
   let mrLabel = '2026 賽季'
 
   // 1. 如果使用者選中了單一年份 (如 2024 或 2025)
@@ -497,7 +496,7 @@ export default defineEventHandler(async (event) => {
   let rollingWinCount = 0
   let rollingDealInCount = 0
 
-  recentPlayerRounds.forEach(r => {
+  recentPlayerRounds.forEach((r) => {
     const mySeat = uuidSeatMap.get(r.paipu_id)!
     const deltaScores = Array.isArray(r.delta_scores) ? r.delta_scores : []
 
@@ -519,7 +518,7 @@ export default defineEventHandler(async (event) => {
 
   const recent20Rounds = recentPlayerRounds.slice(0, 20)
   let lukCount = 0
-  recent20Rounds.forEach(r => {
+  recent20Rounds.forEach((r) => {
     const mySeat = uuidSeatMap.get(r.paipu_id)!
     if (r.won_seat === mySeat && r.won_yaku) {
       if (Array.isArray(r.won_yaku)) lukCount += r.won_yaku.length
@@ -532,9 +531,9 @@ export default defineEventHandler(async (event) => {
   // ====================================================================
   const opponentCountMap = new Map<number, number>()
 
-  filteredMatches.forEach(m => {
+  filteredMatches.forEach((m) => {
     const seatIds = [m.east_id, m.south_id, m.west_id]
-    seatIds.forEach(id => {
+    seatIds.forEach((id) => {
       const oppId = Number(id)
       if (oppId && oppId !== accountId) {
         opponentCountMap.set(oppId, (opponentCountMap.get(oppId) || 0) + 1)
@@ -548,7 +547,7 @@ export default defineEventHandler(async (event) => {
 
   const topOpponentIds = sortedOpponentEntries.map(([id]) => id)
 
-  let frequentOpponents: Array<{ accountId: number; nickname: string; discordId: string | null; count: number; rate: number }> = []
+  let frequentOpponents: Array<{ accountId: number, nickname: string, discordId: string | null, count: number, rate: number }> = []
 
   if (topOpponentIds.length > 0) {
     const { data: opponentProfiles } = await supabase

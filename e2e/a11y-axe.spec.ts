@@ -21,18 +21,18 @@ const KNOWN_LIGHT: Record<string, string[]> = {
   '/games/mahjongsoul/how-to': ['color-contrast'], // F2
   '/games/plazmaburst': ['color-contrast'], // F2
   '/games/plazmaburst/rules': ['color-contrast'], // F2
-  '/activities/skill-test': ['color-contrast'], // F2
+  '/activities/skill-test': ['color-contrast'] // F2
 }
 const KNOWN_DARK: Record<string, string[]> = {
-  '/brand': ['color-contrast'], // F2
+  '/brand': ['color-contrast'] // F2
 }
 
 async function violations(page: Page, known: string[] = [], only?: string[]) {
   const builder = new AxeBuilder({ page })
   const res = await (only ? builder.withRules(only) : builder).analyze()
   return res.violations
-    .filter((v) => (v.impact === 'serious' || v.impact === 'critical') && ![LANG, ...known].includes(v.id))
-    .map((v) => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0].target.join(' ')}`)
+    .filter(v => (v.impact === 'serious' || v.impact === 'critical') && ![LANG, ...known].includes(v.id))
+    .map(v => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0].target.join(' ')}`)
 }
 
 test.describe('axe (desktop, light)', () => {
@@ -53,7 +53,7 @@ test.describe('axe (desktop, light)', () => {
     for (const p of [`${mj}?tab=info`, `${mj}?tab=result`, `${mj}?tab=stats`, `${pb}?tab=result`, `${pb}?tab=stats`]) {
       await page.goto(p)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      found.push(...(await violations(page)).map((v) => `${p}: ${v}`))
+      found.push(...(await violations(page)).map(v => `${p}: ${v}`))
     }
     expect(found).toEqual([])
   })
@@ -90,7 +90,7 @@ test.describe('known accessibility findings', () => {
       await page.goto(p)
       await expect(page.locator('h1, h2').first()).toBeVisible()
       if (p === MAHJONG_TAB) await expect(page.getByRole('heading', { name: '極限戰局記錄 · Major Hands' })).toBeVisible() // the stats load after the profile
-      found.push(...(await violations(page, [], [rule])).map((v) => `${p}: ${v}`))
+      found.push(...(await violations(page, [], [rule])).map(v => `${p}: ${v}`))
     }
     expect(found).toEqual([])
   }

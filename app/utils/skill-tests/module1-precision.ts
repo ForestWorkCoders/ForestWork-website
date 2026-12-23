@@ -159,8 +159,8 @@ export class Module1Precision implements SkillModuleInstance {
     const rating = (accNum >= 92 && this.hits >= 40)
       ? 'FLAWLESS ACE'
       : (accNum >= 80 && this.hits >= 25)
-        ? 'COMBAT READY'
-        : 'TACTICAL APEX'
+          ? 'COMBAT READY'
+          : 'TACTICAL APEX'
 
     return {
       rating,

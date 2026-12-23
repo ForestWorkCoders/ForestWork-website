@@ -197,7 +197,7 @@ export class Module5Reaction implements SkillModuleInstance {
     }
   }
 
-  update(dt: number, now: number, elapsed: number): void {
+  update(dt: number, now: number, _elapsed: number): void {
     if (this.status === 'PENALTY_FREEZE') {
       if (now >= this.penaltyUntil) {
         this.initCurrentStage(now)
@@ -259,7 +259,7 @@ export class Module5Reaction implements SkillModuleInstance {
     }
   }
 
-  render(ctx: CanvasRenderingContext2D, now: number): void {
+  render(ctx: CanvasRenderingContext2D, _now: number): void {
     if (this.status === 'PENALTY_FREEZE') {
       ctx.fillStyle = '#ef4444'
       ctx.font = `bold ${px(ctx, 36, 40)}px ui-monospace, monospace`
@@ -443,8 +443,8 @@ export class Module5Reaction implements SkillModuleInstance {
     const rating = (avgMs > 0 && avgMs <= 180 && this.falseStarts === 0)
       ? 'FLAWLESS ACE'
       : (avgMs > 0 && avgMs <= 240)
-        ? 'COMBAT READY'
-        : 'REFLEX COMPLIANT'
+          ? 'COMBAT READY'
+          : 'REFLEX COMPLIANT'
 
     return {
       rating,

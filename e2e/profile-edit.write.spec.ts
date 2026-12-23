@@ -22,7 +22,7 @@ test.describe('profile edit (writes)', () => {
     await page.getByTestId('profile-edit-open').click()
     await page.getByTestId('profile-edit-bond').fill('E2E 羈絆 bond')
     await page.getByTestId('profile-edit-intro').fill('Written by the write-path e2e spec.')
-    const patch = page.waitForResponse((r) => r.request().method() === 'PATCH' && new URL(r.url()).pathname === PATCH)
+    const patch = page.waitForResponse(r => r.request().method() === 'PATCH' && new URL(r.url()).pathname === PATCH)
     await page.getByTestId('profile-edit-save').click()
     expect((await patch).status()).toBe(200)
 

@@ -56,7 +56,8 @@ export default defineEventHandler(async (event) => {
           headers: { Authorization: `Bot ${botToken}` },
           signal: AbortSignal.timeout(5000)
         })
-      } catch (err: any) {
+      } catch (e) {
+        const err = e as { message?: string }
         console.error('[Discord API Error]:', err.message)
         return { kind: 'error' }
       }
@@ -84,7 +85,7 @@ export default defineEventHandler(async (event) => {
         p_channel_id: channelId,
         p_expected_cursor: expectedCursor,
         p_new_cursor: newCursor,
-        p_deltas: deltas.map((d) => ({
+        p_deltas: deltas.map(d => ({
           user_id: d.userId,
           username: d.username,
           year: d.year,

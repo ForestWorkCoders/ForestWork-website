@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
   const now = new Date()
   const startTime = tourney.created_at ? new Date(tourney.created_at) : null
   const endTime = tourney.updates_at ? new Date(tourney.updates_at) : null
-  
+
   let status = '未知狀態'
   if (startTime && endTime) {
     if (now > endTime) status = '已結束 · Ended'

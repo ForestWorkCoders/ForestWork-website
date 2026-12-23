@@ -4,8 +4,7 @@ import { FORESTWORK_ICON_URL, getInteractionOption } from '../utils'
 import { recordRoomPlayer } from '../room-player'
 import { rollCoC } from '../utils/cocDice'
 
-
-export async function handleCc(interaction: any, event: H3Event) {
+export async function handleCc(interaction: any, _event: H3Event) {
   const target = getInteractionOption<number>(interaction, 'value')
   const skill = getInteractionOption<string>(interaction, 'skill')?.trim() || '常規檢定'
   const bonus = getInteractionOption<number>(interaction, 'bonus') || 0
@@ -42,9 +41,9 @@ export async function handleCc(interaction: any, event: H3Event) {
 
   const embed = {
     title: `${titlePrefix}${skill}`,
-    description: `<@${callerId}> 進行了 **${skill}** 判定：\n` +
-      `🎲 1D100 = **${result.dice}**${processText} ⎯ **[${result.level}]**\n` +
-      `🎯 目標值：\`${target}\` (困難: \`${Math.floor(target / 2)}\` / 極限: \`${Math.floor(target / 5)}\`)`,
+    description: `<@${callerId}> 進行了 **${skill}** 判定：\n`
+      + `🎲 1D100 = **${result.dice}**${processText} ⎯ **[${result.level}]**\n`
+      + `🎯 目標值：\`${target}\` (困難: \`${Math.floor(target / 2)}\` / 極限: \`${Math.floor(target / 5)}\`)`,
     color,
     footer: {
       text: isSecret ? '林間小鎮 TRPG · 秘密檢定 (僅自己可見)' : '林間小鎮 TRPG · CoC 7th 檢定系統',

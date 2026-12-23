@@ -15,15 +15,15 @@ async function postDiscordMessage(channelId: string, content: string) {
   await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: 'POST',
     headers: {
-      Authorization: `Bot ${token}`,
+      'Authorization': `Bot ${token}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({ content }),
     signal: AbortSignal.timeout(10000)
-  }).catch((err) => console.error('[Discord Sync Error]:', err))
+  }).catch(err => console.error('[Discord Sync Error]:', err))
 }
 
-export async function handleRollAdv(interaction: any, event: H3Event) {
+export async function handleRollAdv(interaction: any, _event: H3Event) {
   const exprInput = getInteractionOption<string>(interaction, 'expr')?.trim() || '1d100'
   const desc = getInteractionOption<string>(interaction, 'desc') || '擲骰'
   const isSecret = Boolean(getInteractionOption<boolean>(interaction, 'secret'))
@@ -107,9 +107,9 @@ export async function handleRollAdv(interaction: any, event: H3Event) {
   // ========================================================================
   const { total, breakdown } = evaluateDiceExpression(exprInput)
 
-  const content = `🎲 **${desc}**：\`${exprInput}\`\n` +
-    `* **明細**: ${breakdown}\n` +
-    `* **最終結果**: **\`${total}\`**`
+  const content = `🎲 **${desc}**：\`${exprInput}\`\n`
+    + `* **明細**: ${breakdown}\n`
+    + `* **最終結果**: **\`${total}\`**`
 
   // ★★★ 核心同步：若是暗骰且存在 GM 私密子區，推播完整戰報！★★★
   if (isSecret && gmThreadId) {

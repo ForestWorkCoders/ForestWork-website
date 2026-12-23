@@ -165,12 +165,11 @@ export const TAROT_DECK: readonly TarotCard[] = [
   }
 ] as const
 
-
 export interface TarotSpread {
   id: string
-  name: string          // 用於 Discord 下拉選單的單行緊湊名稱 (嚴格小於 100 字符)
-  description: string   // 牌陣釋義 (渲染於 Embed 頂部)
-  count: number         // 抽牌張數 (1 ~ 10)
+  name: string // 用於 Discord 下拉選單的單行緊湊名稱 (嚴格小於 100 字符)
+  description: string // 牌陣釋義 (渲染於 Embed 頂部)
+  count: number // 抽牌張數 (1 ~ 10)
   positions: readonly string[] // 具體牌位象徵
 }
 

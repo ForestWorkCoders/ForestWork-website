@@ -21,7 +21,7 @@ interface Leaderboard {
 // 名字放在欄位標題裡，跳脫 Markdown 符號免得變成粗體或刪除線
 const escapeName = (name: string) => name.replace(/([\\*_~`|>])/g, '\\$1')
 
-const displayName =(username: string | null | undefined, userId: unknown) =>
+const displayName = (username: string | null | undefined, userId: unknown) =>
   username || `用戶_${String(userId).slice(-4)}`
 
 export function buildLeaderboardEmbed(board: Leaderboard) {
@@ -301,7 +301,7 @@ export async function renderCtfLeaderboardPayload(viewerId: string) {
 // -------------------------------------------------------------
 // 3. 斜槓指令入口 (/leaderboard)
 // -------------------------------------------------------------
-export async function handleLeaderboardCommand(interaction: any, event: H3Event) {
+export async function handleLeaderboardCommand(interaction: any, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const subCommand = interaction.data?.options?.[0]?.name
   const subOptions = interaction.data?.options?.[0]?.options || []
@@ -346,7 +346,6 @@ export async function handleLeaderboardCommand(interaction: any, event: H3Event)
     data: { content: `⚠️ 未知的排行榜類型：\`${subCommand}\``, flags: 64 }
   }
 }
-
 
 // -------------------------------------------------------------
 // 3. 技能評定 10 槽位元數據契約

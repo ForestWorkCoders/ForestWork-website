@@ -31,67 +31,107 @@ const roleColor = {
 
 <template>
   <section class="animate-fade-in">
-    <div v-if="pending" class="flex justify-center py-12">
-      <UIcon name="i-lucide-refresh-cw" class="w-8 h-8 animate-spin text-dimmed" />
+    <div
+      v-if="pending"
+      class="flex justify-center py-12"
+    >
+      <UIcon
+        name="i-lucide-refresh-cw"
+        class="w-8 h-8 animate-spin text-dimmed"
+      />
     </div>
 
-    <div v-else-if="!teams || teams.length === 0" class="text-center py-16 bg-gray-50 dark:bg-elevated rounded-xl border border-dashed border-gray-200 dark:border-default">
-      <UIcon name="i-lucide-users" class="w-12 h-12 mx-auto text-dimmed mb-3" />
-      <h3 class="text-lg font-bold text-gray-900 dark:text-white">參賽隊伍尚未公佈</h3>
-      <p class="text-muted text-sm mt-1">Teams are yet to be announced.</p>
+    <div
+      v-else-if="!teams || teams.length === 0"
+      class="text-center py-16 bg-gray-50 dark:bg-elevated rounded-xl border border-dashed border-gray-200 dark:border-default"
+    >
+      <UIcon
+        name="i-lucide-users"
+        class="w-12 h-12 mx-auto text-dimmed mb-3"
+      />
+      <h3 class="text-lg font-bold text-gray-900 dark:text-white">
+        參賽隊伍尚未公佈
+      </h3>
+      <p class="text-muted text-sm mt-1">
+        Teams are yet to be announced.
+      </p>
     </div>
 
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      
-      <div 
-        v-for="team in teams" 
+    <div
+      v-else
+      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+    >
+      <div
+        v-for="team in teams"
         :key="team.id"
         class="bg-white dark:bg-elevated rounded-2xl border border-gray-200 dark:border-default shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
       >
         <div class="p-6 flex items-center gap-4 border-b border-gray-100 dark:border-default bg-gray-50/50 dark:bg-accented">
-          <UAvatar 
-            :src="team.logo || 'https://avatars.githubusercontent.com/u/739984?v=4'" 
+          <UAvatar
+            :src="team.logo || 'https://avatars.githubusercontent.com/u/739984?v=4'"
             :alt="team.name"
-            size="xl" 
+            size="xl"
             class="ring-2 ring-white dark:ring-default shadow-sm bg-white"
             :ui="{ rounded: 'rounded-full' }"
           />
           <div class="flex flex-col">
-            <h3 class="text-xl font-bold text-gray-900 dark:text-white tracking-tight">{{ team.name }}</h3>
-            <div v-if="team.notes" class="flex items-center gap-1.5 mt-1 opacity-75">
-              <UIcon name="i-lucide-trophy" class="w-4 h-4 text-dimmed" />
-              <span class="text-sm font-semibold text-muted truncate max-w-[200px]" :title="team.notes">
+            <h3 class="text-xl font-bold text-gray-900 dark:text-white tracking-tight">
+              {{ team.name }}
+            </h3>
+            <div
+              v-if="team.notes"
+              class="flex items-center gap-1.5 mt-1 opacity-75"
+            >
+              <UIcon
+                name="i-lucide-trophy"
+                class="w-4 h-4 text-dimmed"
+              />
+              <span
+                class="text-sm font-semibold text-muted truncate max-w-[200px]"
+                :title="team.notes"
+              >
                 {{ team.notes }}
               </span>
             </div>
           </div>
         </div>
 
-        <div class="p-6 flex-1 flex flex-col gap-4"> <div 
-            v-for="player in team.players" 
+        <div class="p-6 flex-1 flex flex-col gap-4">
+          <div
+            v-for="player in team.players"
             :key="player.name"
-            class="flex items-center gap-4 group" >
-            <span 
+            class="flex items-center gap-4 group"
+          >
+            <span
               class="w-14 text-center text-xs font-extrabold tracking-widest uppercase py-1.5 rounded-md shadow-sm"
               :class="roleColor[player.role] || roleColor.Substitute"
             >
               {{ roleDisplay[player.role] || player.role }}
             </span>
-            
+
             <div class="flex items-center gap-3 flex-1 min-w-0">
-              <UAvatar :src="player.avatar" :alt="player.name" size="sm" />
+              <UAvatar
+                :src="player.avatar"
+                :alt="player.name"
+                size="sm"
+              />
               <span class="text-base font-semibold text-gray-700 dark:text-gray-200 truncate group-hover:text-primary transition-colors">
-                <MahjongPlayerName :name="player.name" :discord-id="player.discordId" />
+                <MahjongPlayerName
+                  :name="player.name"
+                  :discord-id="player.discordId"
+                />
               </span>
             </div>
           </div>
 
-          <div v-if="team.players.length === 0" class="text-sm text-center text-muted py-4 italic">
+          <div
+            v-if="team.players.length === 0"
+            class="text-sm text-center text-muted py-4 italic"
+          >
             尚未登錄選手
           </div>
         </div>
       </div>
-
     </div>
   </section>
 </template>
