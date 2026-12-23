@@ -35,10 +35,10 @@ const label = computed(() => [props.card.title, tier.value, props.card.count > 1
     <span class="mt-1 flex h-5 items-center justify-between font-mono text-xs text-muted">
       <!-- The aria-label already names the tier; plain has no badge -->
       <span
-        v-if="card.finish !== 'plain'"
+        v-if="tier"
         aria-hidden="true"
         data-testid="card-tier"
-      >{{ CARD_FINISH_LABELS[card.finish].split(' · ')[0] }}</span>
+      >{{ tier }}</span>
       <span
         v-if="card.count > 1"
         class="ml-auto"
