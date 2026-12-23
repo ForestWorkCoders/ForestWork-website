@@ -14,7 +14,7 @@ function formatPlayerStat(s: any) {
     kills: s.kills ?? 0,
     deaths: s.deaths ?? 0,
     kdr: calcKDR(s.kills ?? 0, s.deaths ?? 0),
-    headshots: s.headshots ?? 0,
+    clutches: s.clutches ?? 0,
     aces: s.aces ?? 0
   }
 }
@@ -41,7 +41,7 @@ export default defineEventHandler(async (event) => {
         id, game_number, status, red_team_score, blue_team_score, round_history,
         map:maps(id, name, pb2_map_id, thumbnail_url),
         stats:match_game_stats(
-          player_id, team_id, kills, deaths, headshots, aces,
+          player_id, team_id, kills, deaths, clutches, aces,
           player:players(nickname)
         )
       )

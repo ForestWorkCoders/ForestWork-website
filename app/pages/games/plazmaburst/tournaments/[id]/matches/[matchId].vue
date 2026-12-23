@@ -29,12 +29,12 @@ const displayData = computed(() => {
         stats.forEach((s) => {
           if (!totals[s.id]) {
             // 如果是第一次遇到這個選手，建立一個乾淨的拷貝，並把數值歸零
-            totals[s.id] = { ...s, kills: 0, deaths: 0, headshots: 0, aces: 0 }
+            totals[s.id] = { ...s, kills: 0, deaths: 0, clutches: 0, aces: 0 }
           }
           // 累加所有地圖的數據 (防禦性編程：轉為 Number 確保不會變成字串拼接)
           totals[s.id].kills += Number(s.kills || 0)
           totals[s.id].deaths += Number(s.deaths || 0)
-          totals[s.id].headshots += Number(s.headshots || 0)
+          totals[s.id].clutches += Number(s.clutches || 0)
           totals[s.id].aces += Number(s.aces || 0)
         })
       })
@@ -484,9 +484,9 @@ const abnormalMatchMessage = computed(() => {
                     </th>
                     <th
                       class="py-2 px-3 font-semibold w-16"
-                      title="Headshots"
+                      title="Clutches (1vN rounds won)"
                     >
-                      HS
+                      CL
                     </th>
                     <th
                       class="py-2 pl-3 font-semibold w-12"
@@ -519,7 +519,7 @@ const abnormalMatchMessage = computed(() => {
                       {{ player.kdr }}
                     </td>
                     <td class="py-2.5 px-3 font-mono text-muted">
-                      {{ player.headshots }}
+                      {{ player.clutches }}
                     </td>
                     <td
                       class="py-2.5 pl-3 font-mono font-bold"
@@ -572,9 +572,9 @@ const abnormalMatchMessage = computed(() => {
                     </th>
                     <th
                       class="py-2 px-3 font-semibold w-16"
-                      title="Headshots"
+                      title="Clutches (1vN rounds won)"
                     >
-                      HS
+                      CL
                     </th>
                     <th
                       class="py-2 pl-3 font-semibold w-12"
@@ -607,7 +607,7 @@ const abnormalMatchMessage = computed(() => {
                       {{ player.kdr }}
                     </td>
                     <td class="py-2.5 px-3 font-mono text-muted">
-                      {{ player.headshots }}
+                      {{ player.clutches }}
                     </td>
                     <!-- 有 ACE 時用醒目的琥珀色 -->
                     <td
