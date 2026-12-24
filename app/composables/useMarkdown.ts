@@ -8,7 +8,8 @@ let md: InstanceType<typeof MarkdownIt> | undefined
 export function useMarkdown() {
   if (md) return md
   md = new MarkdownIt({
-    html: true,
+    // Raw HTML stays off: the markdown comes from a remote URL and is rendered with v-html.
+    html: false,
     breaks: true,
     linkify: true,
     typographer: true
