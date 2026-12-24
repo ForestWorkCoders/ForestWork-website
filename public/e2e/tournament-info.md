@@ -18,7 +18,7 @@ Ask the organizer in the tournament channel if a table is missing a player.
 
 ## Raw HTML
 
-<center><h1>Seed Banner</h1></center>
+<center><b>Seed Banner</b></center>
 
 <iframe class="w-full aspect-video rounded-lg shadow-lg mb-8" src="https://www.youtube.com/embed/seedvideo" title="seed video" allowfullscreen></iframe>
 

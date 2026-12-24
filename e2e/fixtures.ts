@@ -8,6 +8,7 @@ import { test as base, type APIRequestContext } from '@playwright/test'
 export { expect } from '@playwright/test'
 
 const STORAGE = 'https://*.supabase.co/storage/v1/object/public/**'
+const YOUTUBE = /^https:\/\/www\.youtube(-nocookie)?\.com\//
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|avif|ico)$/i
 const b64 = (s: string) => Buffer.from(s, 'base64')
 
@@ -68,6 +69,8 @@ export const test = base.extend<{ stubStorageImages: boolean }>({
         return route.fulfill({ status: 200, contentType: type, body, headers: { 'access-control-allow-origin': '*' } })
       })
     }
+    // A YouTube embed on a page (tournament info posts) must not load the real player: answer it with an empty page.
+    await context.route(YOUTUBE, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title>' }))
     await use(context)
     logRequests(seen)
   }
