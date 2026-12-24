@@ -1579,10 +1579,8 @@ export type Database = {
           intro: string | null
           is_currently_boosting: boolean
           metadata: Json
+          nitro_crystals: number
           premium_since: string | null
-          reputation: number
-          server_coins: number
-          twitch_coins: number
           updated_at: string
           xp: number
         }
@@ -1596,10 +1594,8 @@ export type Database = {
           intro?: string | null
           is_currently_boosting?: boolean
           metadata?: Json
+          nitro_crystals?: number
           premium_since?: string | null
-          reputation?: number
-          server_coins?: number
-          twitch_coins?: number
           updated_at?: string
           xp?: number
         }
@@ -1612,10 +1608,8 @@ export type Database = {
           intro?: string | null
           is_currently_boosting?: boolean
           metadata?: Json
+          nitro_crystals?: number
           premium_since?: string | null
-          reputation?: number
-          server_coins?: number
-          twitch_coins?: number
           updated_at?: string
           xp?: number
         }
