@@ -45,7 +45,7 @@ test('no write spec is tagged @smoke, and each one takes its `test` from write-f
   }
 })
 
-test('the Discord stub answers only the guild-member check and throws on any other Discord request', async () => {
+test('the Discord stub answers only the guild-member check and the login callback calls, and throws on any other Discord request', async () => {
   assert.equal(discordAnswer('https://example.com/x'), null)
   assert.equal(discordAnswer('http://127.0.0.1:54421/rest/v1/x'), null)
   const member = (id: string) => discordAnswer(`https://discord.com/api/v10/guilds/100000000000000001/members/${id}`)!.status
@@ -54,4 +54,17 @@ test('the Discord stub answers only the guild-member check and throws on any oth
   assert.equal(member('311484597248720907'), 404) // a real-looking id is never "in the guild"
   for (const url of ['https://discord.com/api/v10/users/@me', 'https://discord.com/api/oauth2/token', 'https://cdn.discordapp.com/x.png', 'https://discord.com./api/v10/users/@me', 'https://media.discordapp.net/x.png', 'https://discord.com/api/v10/guilds/1/members/9000000000000000x'])
     assert.throws(() => discordAnswer(url), /refusing/, url)
+})
+
+test('the Discord stub answers the link-mode callback by scenario and refuses a code or token it does not know', async () => {
+  const id = '900000000000000051'
+  const get = (path: string, token: string) => discordAnswer(`https://discord.com/api/v10${path}`, { headers: { Authorization: `Bearer ${token}` } })!
+  const token = await discordAnswer('https://discord.com/api/oauth2/token', { method: 'POST', body: new URLSearchParams({ code: `${id}-ok` }) })!.json()
+  assert.equal(token.access_token, `e2e.${id}-ok`)
+  assert.equal((await get('/users/@me', token.access_token).json()).id, id)
+  const types = ((await get('/users/@me/connections', token.access_token).json()) as { type: string }[]).map(c => c.type)
+  assert.deepEqual(types, ['twitch', 'youtube', 'steam'])
+  assert.equal(get('/users/@me/connections', `e2e.${id}-fail`).status, 500)
+  assert.throws(() => discordAnswer('https://discord.com/api/oauth2/token', { method: 'POST', body: new URLSearchParams({ code: 'real-code' }) }), /refusing/)
+  assert.throws(() => get('/users/@me', 'a-real-token'), /refusing/)
 })

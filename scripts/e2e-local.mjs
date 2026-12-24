@@ -93,11 +93,12 @@ const server = spawn(process.execPath, ['--import', './scripts/e2e-discord-stub.
     SESSION_SECRET: sessionSecret,
     CRON_SECRET: cronSecret,
     // Dummies so the login and CTF routes answer instead of 500. They never reach Discord: the stub answers the guild-member
-    // check itself and throws on any other Discord request.
+    // check and the login callback's three calls itself and throws on any other Discord request.
     E2E_DISCORD_STUB: '1',
     DISCORD_GUILD_ID: '100000000000000001',
     DISCORD_BOT_TOKEN: 'e2e-dummy-token',
     DISCORD_APPLICATION_ID: '100000000000000000',
+    DISCORD_CLIENT_SECRET: 'e2e-dummy-secret',
     DISCORD_REDIRECT_URI: `${baseUrl}/api/auth/discord/callback`
   }
 })

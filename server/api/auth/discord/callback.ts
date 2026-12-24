@@ -1,6 +1,7 @@
 // server/api/auth/discord/callback.get.ts
 import { createClient } from '@supabase/supabase-js'
 import { discordAvatarUrl, toAvatarHash } from '../../../utils/discordAvatar'
+import { parseOAuthState, pickLinkable, upsertLinks, withFlag } from '../../../utils/linkedAccounts'
 import { sealSessionData, WEB_SESSION_TTL, sanitizeRedirect, SESSION_COOKIE_NAME, OAUTH_STATE_COOKIE } from '../../../utils/session'
 
 export default defineEventHandler(async (event) => {
@@ -11,13 +12,15 @@ export default defineEventHandler(async (event) => {
   // (stops login CSRF). On a mismatch or an expired cookie, start the login again.
   const saved = getCookie(event, OAUTH_STATE_COOKIE) || ''
   deleteCookie(event, OAUTH_STATE_COOKIE, { path: '/api/auth/discord' })
-  const [savedState, savedReturn] = saved.split('.')
-  const returnTo = sanitizeRedirect(Buffer.from(savedReturn || '', 'base64url').toString('utf-8'))
+  const { state: savedState, returnTo: savedReturn, link } = parseOAuthState(saved)
+  const returnTo = sanitizeRedirect(savedReturn)
   if (!savedState || savedState !== String(query.state || '')) {
-    // Start again, keeping the page the user came from
-    return sendRedirect(event, `/api/auth/discord/login?redirect=${encodeURIComponent(returnTo)}`)
+    // Start again, keeping the page the user came from (and the link mode)
+    return sendRedirect(event, `/api/auth/discord/login?redirect=${encodeURIComponent(returnTo)}${link ? '&link=1' : ''}`)
   }
 
+  // A silent refresh (prompt=none) comes back with an error and no code when Discord needs the member to consent again
+  if (!code && link) return sendRedirect(event, withFlag(returnTo, 'link', 'error'))
   if (!code) {
     throw createError({ statusCode: 400, statusMessage: 'Missing authorization code from Discord callback.' })
   }
@@ -118,5 +121,20 @@ export default defineEventHandler(async (event) => {
     path: '/'
   })
 
-  return sendRedirect(event, returnTo)
+  // 5. Link mode: read the member's Twitch / YouTube connections with the same token. The token is dropped afterwards.
+  //    A failure here never blocks the sign-in.
+  if (!link) return sendRedirect(event, returnTo)
+  try {
+    const connRes = await fetch('https://discord.com/api/v10/users/@me/connections', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      signal: AbortSignal.timeout(8000)
+    })
+    if (!connRes.ok) throw new Error(`HTTP ${connRes.status}`)
+    const { linked, taken } = await upsertLinks(supabase, String(user.id), pickLinkable(await connRes.json()))
+    const done = withFlag(returnTo, 'linked', linked.join(',') || 'none')
+    return sendRedirect(event, taken.length ? withFlag(done, 'link', 'taken') : done)
+  } catch (err) {
+    console.error('[AUTH] Linking accounts failed:', err instanceof Error ? err.message : 'error')
+    return sendRedirect(event, withFlag(returnTo, 'link', 'error'))
+  }
 })
