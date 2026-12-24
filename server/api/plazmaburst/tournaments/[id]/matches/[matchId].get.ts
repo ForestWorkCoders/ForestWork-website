@@ -7,7 +7,9 @@ function calcKDR(k: number, d: number): string {
   return (k / d).toFixed(2)
 }
 
-function formatPlayerStat(s: any) {
+type GameStat = { player_id: string, kills: number | null, deaths: number | null, clutches: number | null, aces: number | null, player: { nickname: string } | null }
+
+function formatPlayerStat(s: GameStat) {
   return {
     id: s.player_id,
     name: s.player?.nickname || 'Unknown',
@@ -61,12 +63,12 @@ export default defineEventHandler(async (event) => {
   const rawGames = Array.isArray(match.match_games) ? match.match_games : []
   rawGames.sort((a, b) => a.game_number - b.game_number)
 
-  const redTeamId = (match.red_team as any)?.id
-  const blueTeamId = (match.blue_team as any)?.id
+  const redTeamId = match.red_team?.id
+  const blueTeamId = match.blue_team?.id
 
   return {
     id: match.id,
-    tournamentTitle: (match.tournament as any)?.title,
+    tournamentTitle: match.tournament?.title,
     phase: match.phase_tag,
     format: match.format,
     status: match.status,
@@ -80,11 +82,11 @@ export default defineEventHandler(async (event) => {
     games: rawGames.map((g) => {
       const allStats = Array.isArray(g.stats) ? g.stats : []
       const redStats = allStats
-        .filter((s: any) => s.team_id === redTeamId)
+        .filter(s => s.team_id === redTeamId)
         .map(formatPlayerStat)
         .sort((a, b) => b.kills - a.kills)
       const blueStats = allStats
-        .filter((s: any) => s.team_id === blueTeamId)
+        .filter(s => s.team_id === blueTeamId)
         .map(formatPlayerStat)
         .sort((a, b) => b.kills - a.kills)
 

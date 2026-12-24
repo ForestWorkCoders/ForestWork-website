@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
       }
 
       if (res.status === 429) {
-        const body: any = await res.json().catch(() => ({}))
+        const body = await res.json().catch(() => ({})) as { retry_after?: number }
         const raw = body?.retry_after ?? res.headers.get('retry-after')
         const seconds = raw == null ? NaN : Number(raw)
         return { kind: 'rate-limited', retryAfterMs: (Number.isFinite(seconds) ? seconds : 1) * 1000 }

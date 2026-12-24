@@ -17,10 +17,10 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, statusMessage: `Leaderboard query failed: ${error.message}` })
   }
 
-  return (data || []).map((row: any) => ({
+  return (data || []).map(row => ({
     rank: row.rank,
-    username: row.username || row.user || 'anonymous',
-    user: row.username || row.user || 'anonymous',
+    username: row.username || 'anonymous',
+    user: row.username || 'anonymous',
     solved: row.solved ?? row.solves_count ?? 0,
     score: row.score ?? row.total_points ?? 0,
     lastSolve: row.last_solve || row.last_solve_at || null

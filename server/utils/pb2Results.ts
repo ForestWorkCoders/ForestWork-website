@@ -1,8 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '~/types/database.types'
+import type { Database, Tables } from '~/types/database.types'
 
 // PB2 tournament results: the league weeks and the playoff bracket.
 // Mapped to the shared phase shape by /api/plazmaburst/tournaments/[id]/phases.
+
+type Team = Pick<Tables<{ schema: 'plazmaburst' }, 'teams'>, 'id' | 'name' | 'logo' | 'short_sign' | 'colour'>
+type Standing = Team & { pld: number, w: number, d: number, l: number, pts: number, diff: number, rank: number }
+type ScheduleMatch = { id: string, teamA?: string, teamB?: string, colorA?: string, colorB?: string, scoreA: number | null, scoreB: number | null, status: string }
+type BracketMatch = { id: string, phaseTag: string | null, teamA: string | null, teamB: string | null, colourA: string | null, colourB: string | null, scoreA: number | null, scoreB: number | null, winner: 'A' | 'B' | null, _matchNum: number, nextMatchId: string | null, nextLoserMatchId: string | null }
+type BracketDict = Record<string, BracketMatch[]>
 
 export async function pb2GroupStage(supabase: SupabaseClient<Database>, tournamentId: string) {
   // 1. 獲取所有小組賽 (假設 phase_tag 以 'Week' 或 'Group' 開頭)
@@ -26,19 +32,19 @@ export async function pb2GroupStage(supabase: SupabaseClient<Database>, tourname
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 
   // 2. 初始化積分榜字典 (確保所有參賽隊伍都在榜單上，即使還沒打過比賽)
-  const standingsMap: Record<string, any> = {}
+  const standingsMap: Record<string, Standing> = {}
 
   // 初始化輔助函數
-  const initTeam = (team: any) => {
+  const initTeam = (team: Team | null) => {
     if (!team || standingsMap[team.id]) return
     standingsMap[team.id] = {
       id: team.id, name: team.name, short_sign: team.short_sign, colour: team.colour, logo: team.logo,
-      pld: 0, w: 0, d: 0, l: 0, pts: 0, diff: 0
+      pld: 0, w: 0, d: 0, l: 0, pts: 0, diff: 0, rank: 0
     }
   }
 
   // 3. 處理賽程分組與積分計算 (The Engine)
-  const roundsMap: Record<string, any[]> = {}
+  const roundsMap: Record<string, ScheduleMatch[]> = {}
 
   for (const match of matches || []) {
     // --- 處理賽程列表 (Rounds) ---
@@ -64,8 +70,9 @@ export async function pb2GroupStage(supabase: SupabaseClient<Database>, tourname
     initTeam(match.red_team)
     initTeam(match.blue_team)
 
-    const tRed = standingsMap[match.red_team?.id]
-    const tBlue = standingsMap[match.blue_team?.id]
+    // A match without a team throws here, as it always has
+    const tRed = standingsMap[match.red_team!.id]!
+    const tBlue = standingsMap[match.blue_team!.id]!
 
     // 只有已完賽或棄權的比賽才計入積分榜
     if (match.status === 'Completed' || match.status === 'Draw') {
@@ -118,10 +125,7 @@ export async function pb2GroupStage(supabase: SupabaseClient<Database>, tourname
   })
 
   // 格式化賽程為陣列
-  const rounds = Object.keys(roundsMap).map(phase => ({
-    roundName: phase,
-    matches: roundsMap[phase]
-  }))
+  const rounds = Object.entries(roundsMap).map(([roundName, matches]) => ({ roundName, matches }))
 
   return { standings, rounds }
 }
@@ -161,9 +165,6 @@ export async function pb2Bracket(supabase: SupabaseClient<Database>, tournamentI
     }
   }
 
-  // 定義一個嚴格的型別字典：Key 是字串 (回合數)，Value 是陣列 (該回合的比賽列表)
-  type BracketDict = Record<string, any[]>
-
   // 明確告訴 TS 這是兩個合法字典，而不是空物件 {}
   const brackets: { upper: BracketDict, lower: BracketDict } = {
     upper: {},
@@ -188,7 +189,7 @@ export async function pb2Bracket(supabase: SupabaseClient<Database>, tournamentI
 
     // 🛡️ 防禦 3：安全的分數比較 (防禦 null 或 undefined)
     // 確保兩邊都有分數才判定勝負，如果還沒打完 (null)，winner 保持為 null
-    let winner = null
+    let winner: BracketMatch['winner'] = null
     if (m.red_team_score !== null && m.blue_team_score !== null) {
       if (m.red_team_score > m.blue_team_score) winner = 'A'
       else if (m.blue_team_score > m.red_team_score) winner = 'B'
@@ -216,12 +217,12 @@ export async function pb2Bracket(supabase: SupabaseClient<Database>, tournamentI
     targetBracket[roundNum].push(formattedMatch)
   })
 
-  const formatBracket = (bracketDict: any) => {
+  const formatBracket = (bracketDict: BracketDict) => {
     return Object.keys(bracketDict)
       .sort((a, b) => parseInt(a) - parseInt(b))
       .map((roundKey) => {
-        const matchesInRound = bracketDict[roundKey]
-        matchesInRound.sort((a: any, b: any) => a._matchNum - b._matchNum)
+        const matchesInRound = bracketDict[roundKey]!
+        matchesInRound.sort((a, b) => a._matchNum - b._matchNum)
 
         const dynamicTitle = matchesInRound[0]?.phaseTag || `Round ${roundKey}`
 
