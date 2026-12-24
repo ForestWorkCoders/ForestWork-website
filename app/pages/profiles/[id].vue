@@ -68,7 +68,7 @@ const tabs = computed(() => [
   { label: '總覽 · Overview', value: 'overview', icon: 'i-lucide-layout-grid' },
   ...(profile.value?.mahjong ? [{ label: '雀魂 · Mahjong', value: 'mahjong', icon: 'i-lucide-trophy' }] : []),
   ...(profile.value?.cards_count ? [{ label: '卡片 · Cards', value: 'cards', icon: 'i-lucide-layers' }] : []),
-  ...(isOwner.value ? [{ label: '連結帳號 · Linked accounts', value: 'links', icon: 'i-lucide-link' }, { label: '我的金鑰 · My keys', value: 'keys', icon: 'i-lucide-key-round' }] : [])
+  ...(isOwner.value ? [{ label: '連結 · Links', value: 'links', icon: 'i-lucide-link' }, { label: '我的金鑰 · My keys', value: 'keys', icon: 'i-lucide-key-round' }] : [])
 ])
 // The tab named by ?tab= (a link from a player's name, back/forward, a shared URL); a tab that does not exist here means the Overview
 const queryTab = () => String(tabs.value.find(t => t.value === route.query.tab)?.value ?? 'overview')
@@ -307,6 +307,7 @@ const levelPct = computed(() => {
             <li
               v-for="l in profile.links"
               :key="l.provider"
+              class="min-w-0 max-w-full"
             >
               <UButton
                 :to="l.url"
@@ -315,9 +316,9 @@ const levelPct = computed(() => {
                 color="neutral"
                 variant="outline"
                 size="sm"
-                class="max-w-full max-sm:min-h-11"
+                class="min-w-0 max-w-full max-sm:min-h-11"
                 :icon="l.provider === 'twitch' ? 'i-simple-icons-twitch' : 'i-simple-icons-youtube'"
-                :aria-label="`${l.provider === 'twitch' ? 'Twitch' : 'YouTube'}: ${l.name}`"
+                :aria-label="`${l.provider === 'twitch' ? 'Twitch' : 'YouTube'}: ${l.name}（新分頁 · new tab）`"
                 :data-testid="`profile-link-${l.provider}`"
               >
                 <span class="truncate">{{ l.name }}</span>
@@ -539,9 +540,7 @@ const levelPct = computed(() => {
         role="tabpanel"
         aria-label="連結帳號 · Linked accounts"
       >
-        <UCard :ui="cardUi">
-          <ProfileLinkedAccountsPanel :flags="linkFlags" />
-        </UCard>
+        <ProfileLinkedAccountsPanel :flags="linkFlags" />
       </div>
 
       <!-- 8. Keys (owner only, loaded on first view) -->

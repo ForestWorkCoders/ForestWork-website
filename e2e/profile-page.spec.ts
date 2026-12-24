@@ -385,7 +385,7 @@ test.describe('profile page', () => {
   test('PROF-15 owner with Mahjong: tabs are Overview, Mahjong, Linked accounts, My keys in that order and the keys tab still works', async ({ page }) => {
     const keyRequests = await stub(page, { me: signedInAs(OWNER_ID), profiles: { [OWNER_ID]: { body: profile({ mahjong: mahjong() }) } }, keys: () => ({ body: KEYS }) })
     await openProfile(page, OWNER_ID)
-    await expect(page.getByRole('tab')).toHaveText([/總覽 · Overview/, /雀魂 · Mahjong/, /連結帳號 · Linked accounts/, /我的金鑰 · My keys/])
+    await expect(page.getByRole('tab')).toHaveText([/總覽 · Overview/, /雀魂 · Mahjong/, /連結 · Links/, /我的金鑰 · My keys/])
     expect(keyRequests).toEqual([])
     await mahjongTab(page).click()
     await expect(page.getByText('Moss Cup III')).toBeVisible()
@@ -400,7 +400,7 @@ test.describe('profile page', () => {
   test('PROF-16 owner without Mahjong: Overview, Linked accounts and My keys only', async ({ page }) => {
     await stub(page, { me: signedInAs(OWNER_ID), profiles: { [OWNER_ID]: { body: profile({ mahjong: null }) } } })
     await openProfile(page, OWNER_ID)
-    await expect(page.getByRole('tab')).toHaveText([/總覽 · Overview/, /連結帳號 · Linked accounts/, /我的金鑰 · My keys/])
+    await expect(page.getByRole('tab')).toHaveText([/總覽 · Overview/, /連結 · Links/, /我的金鑰 · My keys/])
     await expect(mahjongTab(page)).toHaveCount(0)
   })
 

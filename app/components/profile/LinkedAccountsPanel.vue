@@ -19,6 +19,14 @@ const loading = ref(true)
 const busy = ref<string | null>(null)
 const errorText = ref('')
 
+// Nuxt UI's subtle alert text is the 500 shade (2.1:1 on its tint for success/warning, 4.2:1 for error in light mode): darken it in light mode, keep the dark-mode default
+const ALERT_TEXT = {
+  error: 'text-error-800 dark:text-error',
+  warning: 'text-warning-800 dark:text-warning',
+  success: 'text-success-800 dark:text-success',
+  neutral: ''
+}
+
 const linkOf = (provider: string) => links.value.find(l => l.provider === provider)
 const loginUrl = (refresh = false) => `/api/auth/discord/login?link=1${refresh ? '&refresh=1' : ''}&redirect=${encodeURIComponent(`${route.path}?tab=links`)}`
 
@@ -68,25 +76,24 @@ onMounted(load)
 </script>
 
 <template>
-  <section
-    class="space-y-4"
+  <UCard
+    as="section"
+    :ui="{ root: 'rounded-xl shadow-sm', body: 'space-y-4' }"
     aria-labelledby="linked-accounts-title"
     data-testid="linked-accounts"
   >
-    <div class="space-y-1">
-      <h3
+    <template #header>
+      <h2
         id="linked-accounts-title"
         class="text-lg font-bold"
       >
         連結帳號 · Linked accounts
-      </h3>
-      <p class="text-sm text-muted">
-        ForestWork reads your linked Twitch and YouTube accounts from Discord. Accounts hidden in Discord are never shown to anyone unless you turn on Show on my profile.
-      </p>
-      <p class="text-sm text-muted">
-        ForestWork 會從 Discord 讀取你連結的 Twitch 與 YouTube 帳號。在 Discord 隱藏的帳號不會顯示給任何人，除非你開啟「顯示在我的個人檔案」。
-      </p>
-    </div>
+      </h2>
+    </template>
+
+    <p class="text-sm text-muted">
+      ForestWork 會從 Discord 讀取你連結的 Twitch 與 YouTube · Read from your Discord connections. Hidden ones stay private unless you turn on Show on profile.
+    </p>
 
     <div
       role="status"
@@ -96,6 +103,7 @@ onMounted(load)
         v-if="status"
         :color="status.color"
         variant="subtle"
+        :class="ALERT_TEXT[status.color]"
         :title="status.text"
       />
     </div>
@@ -138,13 +146,15 @@ onMounted(load)
         </div>
 
         <template v-if="linkOf(p.id)">
-          <USwitch
-            :model-value="linkOf(p.id)!.show_on_profile"
-            :disabled="busy === p.id"
-            :label="`顯示在我的個人檔案 · Show on my profile`"
-            :aria-label="`${p.label}: 顯示在我的個人檔案 · Show on my profile`"
-            @update:model-value="toggle(p.id, $event)"
-          />
+          <div class="flex min-h-11 items-center">
+            <USwitch
+              :model-value="linkOf(p.id)!.show_on_profile"
+              :disabled="busy === p.id"
+              label="顯示在個人檔案 · Show on profile"
+              :aria-label="`${p.label}: 顯示在個人檔案 · Show on profile`"
+              @update:model-value="toggle(p.id, $event)"
+            />
+          </div>
           <UButton
             color="neutral"
             variant="outline"
@@ -175,5 +185,5 @@ onMounted(load)
       external
       label="重新整理 · Refresh"
     />
-  </section>
+  </UCard>
 </template>

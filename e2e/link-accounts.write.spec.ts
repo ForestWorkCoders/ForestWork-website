@@ -5,14 +5,15 @@
 //   hidden Twitch is linked and private, an unverified YouTube and a Steam entry are ignored, a plain login stays `identify`;
 //   LNK-05 an account another member linked is not taken over; LNK-06 a failing connections call still signs the member in.
 // PR B: LNK-07 the owner sees the Linked accounts tab and panel, others and guests do not; LNK-08 an opted-in link shows on the
-//   public profile (hidden ones never reach the page or the API); LNK-09 the callback flags show once and are cleared from the URL;
-//   LNK-10 axe on the panel (light + dark, desktop + phone); LNK-11 screenshots (SHOTS=1 only);
-//   LNK-12 a callback member with no member_profiles row gets link=noprofile and nothing is written.
+//   public profile (hidden ones never reach the page or the API); LNK-09 the callback flags show once, are cleared from the URL and pass axe in each alert state (light + dark);
+//   LNK-10 axe on the panel (light + dark, desktop + phone); LNK-11 screenshots (SHOTS=1 only; waits until every icon has loaded);
+//   LNK-12 a callback member with no member_profiles row gets link=noprofile and nothing is written;
+//   LNK-13 on a 375px phone neither the public chips (long Latin and CJK names) nor the owner's panel make the page scroll sideways.
 // Each test owns its members, so the file passes in any order. Rows are inserted and removed through the local REST API with the
 // local secret key (the table has no grants for anyone else). Callback members 9000000000000000{51,52,53} are not in the seed.
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './write-fixtures'
 import { MEMBERS, signInAs } from './session'
@@ -52,6 +53,20 @@ async function linkLogin(request: APIRequestContext, member: string, scenario: s
   const cookie = login.headers()['set-cookie']!.split(';')[0]!
   const callback = await request.get(`/api/auth/discord/callback?code=${member}-${scenario}&state=${authorize.searchParams.get('state')}`, { maxRedirects: 0, headers: { cookie } })
   return { authorize, callback, location: new URL(callback.headers().location!, 'http://x') }
+}
+
+const serious = async (page: Page) => {
+  const res = await new AxeBuilder({ page }).include('[data-testid="linked-accounts"]').analyze()
+  return res.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]!.target.join(' ')}`)
+}
+/** Nuxt Icon fetches icons the build scan missed (names in scripts, v-for data) on demand after hydration, as a CSS mask (<span>) or inline <svg>: a shot taken early shows empty boxes. */
+async function iconsLoaded(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.iconify')].every((el) => {
+    if (el instanceof SVGElement) return el.childElementCount > 0
+    const mask = getComputedStyle(el).maskImage
+    return mask !== 'none' && mask !== ''
+  }))).toBe(true)
 }
 
 test.describe('linked accounts (writes)', () => {
@@ -213,19 +228,19 @@ test.describe('linked accounts (writes)', () => {
       const guest = await playwright.request.newContext({ baseURL: baseURL! })
       await page.goto(`/profiles/${ember}`)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      await expect(page.getByRole('tab', { name: /連結帳號/ })).toHaveCount(0)
+      await expect(page.getByRole('tab', { name: /連結 · Links/ })).toHaveCount(0)
       await expect(page.getByTestId('linked-accounts')).toHaveCount(0)
       await guest.dispose()
 
       await signInAs(context, baseURL, other)
       await page.goto(`/profiles/${ember}`)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      await expect(page.getByRole('tab', { name: /連結帳號/ })).toHaveCount(0)
+      await expect(page.getByRole('tab', { name: /連結 · Links/ })).toHaveCount(0)
       await expect(page.getByTestId('linked-accounts')).toHaveCount(0)
 
       await signInAs(context, baseURL, owner)
       await page.goto(`/profiles/${ember}`)
-      await page.getByRole('tab', { name: /連結帳號/ }).click()
+      await page.getByRole('tab', { name: /連結 · Links/ }).click()
       await expect(page.getByTestId('linked-accounts')).toBeVisible()
       await expect(page.getByTestId('linked-twitch')).toContainText('ember_stream')
       await expect(page.getByTestId('linked-youtube')).toContainText('Ember Hidden Channel')
@@ -272,6 +287,11 @@ test.describe('linked accounts (writes)', () => {
     for (const [flags, text] of [['linked=twitch', /已連結 · Linked: twitch/], ['linked=none&link=taken', /已連結到其他成員/], ['link=error', /無法讀取/]] as const) {
       await page.goto(`/profiles/${ember}?tab=links&${flags}`)
       await expect(page.getByRole('status').filter({ hasText: text })).toBeVisible()
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        expect(await serious(page), `${flags} ${scheme}`).toEqual([])
+      }
+      await page.emulateMedia({ colorScheme: null })
       await expect(page).not.toHaveURL(/[?&](linked|link)=/)
       await expect(page).toHaveURL(/tab=links/)
       await page.reload()
@@ -295,9 +315,7 @@ test.describe('linked accounts (writes)', () => {
           await signInAs(context, baseURL, owner)
           await page.goto(`/profiles/${ember}?tab=links`)
           await expect(page.getByTestId('linked-twitch')).toBeVisible()
-          const res = await new AxeBuilder({ page }).include('[data-testid="linked-accounts"]').analyze()
-          const bad = res.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
-          expect(bad.map(v => `${v.id}: ${v.nodes[0]!.target.join(' ')}`)).toEqual([])
+          expect(await serious(page)).toEqual([])
         } finally {
           await cleanup(ember)
         }
@@ -316,6 +334,33 @@ test.describe('linked accounts (writes)', () => {
     } finally {
       await request.dispose()
       await cleanup(id)
+    }
+  })
+
+  test('LNK-13 on a 375px phone long chip names and the panel never scroll the page sideways', async ({ page, context, baseURL }) => {
+    const [owner, pub] = [member(90), member(91)]
+    await seedLinks(owner.id)
+    await seedLinks(pub.id)
+    await remove([pub.id])
+    await insert([
+      { discord_id: pub.id, provider: 'twitch', provider_account_id: twitchOf(pub.id), name: 'a_very_long_streamer_display_name_of_forty', show_on_profile: true },
+      { discord_id: pub.id, provider: 'youtube', provider_account_id: youtubeOf(pub.id), name: '森林工作室的長長長長長長長長長頻道名稱', show_on_profile: true }
+    ])
+    const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+    try {
+      await page.setViewportSize({ width: 375, height: 812 })
+      await page.goto(`/profiles/${pub.id}`)
+      await expect(page.getByTestId('profile-link-twitch')).toBeVisible()
+      await expect(page.getByTestId('profile-link-youtube')).toBeVisible()
+      await expect.poll(fits).toBe(true)
+
+      await signInAs(context, baseURL, owner)
+      await page.goto(`/profiles/${owner.id}?tab=links`)
+      await expect(page.getByTestId('linked-twitch')).toBeVisible()
+      await expect.poll(fits).toBe(true)
+    } finally {
+      await cleanup(owner.id)
+      await cleanup(pub.id)
     }
   })
 
@@ -339,6 +384,7 @@ test.describe('linked accounts (writes)', () => {
         await page.emulateMedia({ colorScheme: scheme })
         await page.goto(`/profiles/${owner.id}?tab=links`)
         await expect(page.getByTestId('linked-twitch')).toBeVisible()
+        await iconsLoaded(page)
         await page.screenshot({ path: join(dir, `link-accounts-owner-${scheme}.png`), fullPage: true })
       }
       await context.clearCookies()
@@ -347,6 +393,7 @@ test.describe('linked accounts (writes)', () => {
         await page.goto(`/profiles/${pub.id}`)
         await expect(page.getByTestId('profile-link-twitch')).toBeVisible()
         await expect(page.getByTestId('profile-link-youtube')).toBeVisible()
+        await iconsLoaded(page)
         await page.screenshot({ path: join(dir, `link-accounts-public-${scheme}.png`), fullPage: true })
       }
     } finally {
