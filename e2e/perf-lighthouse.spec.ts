@@ -19,8 +19,8 @@ const VIEWPORTS = {
   phone: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }
 } as const
 
-test.beforeEach(({}, info) => {
-  test.skip(info.project.name !== 'desktop', 'viewports are set inside this spec; one project is enough')
+test.beforeEach(({ browserName }, info) => {
+  test.skip(browserName !== 'chromium' || info.project.name !== 'desktop', 'viewports are set inside this spec; one project is enough')
 })
 
 async function shot(page: Page, name: string) {
