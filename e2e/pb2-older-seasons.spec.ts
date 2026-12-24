@@ -195,9 +195,6 @@ for (const scheme of ['light', 'dark'] as const) {
           // Existing walkover notice (not part of this change): <p class="text-gray-300"> on the light card fails colour contrast
           // ([matchId].vue, "Match Terminated" block). Expected to fail until that class is fixed; then remove this line.
           test.fail(view === 'match-walkover' && scheme === 'light', 'walkover notice text-gray-300 contrast on light background')
-          // Existing stats tabs (components/pb2/PlayerStats.vue, UTabs): the label span is `hidden sm:inline`, so on a phone the
-          // six category buttons are icon-only with no accessible name (axe button-name, critical). Expected to fail until fixed.
-          test.fail(view === 'stats-partial' && size === 'phone', 'stats category tabs have no accessible name on phones')
           await page.setViewportSize(SIZES[size])
           await mockAll(page, VIEWS[view].mocks)
           await open(page, VIEWS[view].to)
