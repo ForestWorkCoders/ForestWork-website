@@ -13,15 +13,16 @@ test.describe('plazma burst game page', () => {
     await expect(page.locator('main a[href*="/tournaments/"]').first()).toBeVisible()
   })
 
-  test('PB-02 background is a fixed cover image that loads', async ({ page, request }) => {
+  test('PB-02 background is a cover image that loads (fixed from md up, scrolling on phones)', async ({ page, request, isMobile }) => {
     await page.goto(GAME)
-    const bg = await page.evaluate(() => {
-      const el = [...document.querySelectorAll('body *')].find(e => getComputedStyle(e).backgroundAttachment === 'fixed' && getComputedStyle(e).backgroundImage !== 'none')
+    const attachment = isMobile ? 'scroll' : 'fixed'
+    const bg = await page.evaluate((want) => {
+      const el = [...document.querySelectorAll('body *')].find(e => getComputedStyle(e).backgroundAttachment === want && getComputedStyle(e).backgroundImage.includes('url('))
       if (!el) return null
       const s = getComputedStyle(el)
       return { url: s.backgroundImage.match(/url\("?([^")]+)"?\)/)![1], size: s.backgroundSize }
-    })
-    expect(bg, 'no fixed background element').not.toBeNull()
+    }, attachment)
+    expect(bg, `no ${attachment} background element`).not.toBeNull()
     expect(bg!.size).toBe('cover')
     expect((await get(request, bg!.url)).status()).toBe(200)
   })
