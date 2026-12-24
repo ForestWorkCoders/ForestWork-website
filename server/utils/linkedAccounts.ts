@@ -68,24 +68,25 @@ export async function upsertLinks(db: MemberDb, discordId: string, links: Link[]
   const linked: Provider[] = []
   const taken: Provider[] = []
   for (const l of links) {
+    // A conflict must never change discord_id: insert only if the account is new (DO NOTHING), refresh the name only
+    // on a row that is already this member's, then read the owner back. Keyed on the account id; the name is display
+    // text only and may change or be non-ASCII.
+    const now = new Date().toISOString()
+    const ins = await db.from(TABLE).upsert(
+      { discord_id: discordId, provider: l.provider, provider_account_id: l.id, name: l.name, last_checked_at: now },
+      { onConflict: 'provider,provider_account_id', ignoreDuplicates: true }
+    )
+    if (ins.error) throw new Error(ins.error.message)
+    const upd = await db.from(TABLE).update({ name: l.name, last_checked_at: now })
+      .eq('provider', l.provider).eq('provider_account_id', l.id).eq('discord_id', discordId)
+    if (upd.error) throw new Error(upd.error.message)
     const owner = await db.from(TABLE).select('owner:discord_id::text').eq('provider', l.provider).eq('provider_account_id', l.id).maybeSingle()
     if (owner.error) throw new Error(owner.error.message)
-    if (owner.data && owner.data.owner !== discordId) {
+    if (owner.data?.owner !== discordId) {
       taken.push(l.provider)
       continue
     }
-    // Keyed on the account id; the name is display text only and may change or be non-ASCII
-    const { error } = await db.from(TABLE).upsert(
-      { discord_id: discordId, provider: l.provider, provider_account_id: l.id, name: l.name, last_checked_at: new Date().toISOString() },
-      { onConflict: 'provider,provider_account_id' }
-    )
-    // 23505: another member linked it between our check and the write
-    if (error?.code === '23505') {
-      taken.push(l.provider)
-      continue
-    }
-    if (error) throw new Error(error.message)
-    // The member's account of this provider changed: the new row replaces the old one
+    // Ownership confirmed. The member's account of this provider changed: the new row replaces the old one
     const stale = await db.from(TABLE).delete().eq('discord_id', discordId).eq('provider', l.provider).neq('provider_account_id', l.id)
     if (stale.error) throw new Error(stale.error.message)
     linked.push(l.provider)

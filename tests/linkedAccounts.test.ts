@@ -76,8 +76,8 @@ test('pickLinkable: names are display text only, kept as given (non-ASCII too); 
   ])
 })
 
-/** Records the query chain of each call; `owner` is who the lookup finds for the account id (null = nobody). */
-function fakeDb(owner: string | null) {
+/** Records the query chain of each call; `owners` are what the owner read-backs find, in order (the account's holder after the write). */
+function fakeDb(...owners: (string | null)[]) {
   const calls: { op: string, args: unknown[][] }[] = []
   const db = {
     schema: () => ({}),
@@ -86,11 +86,14 @@ function fakeDb(owner: string | null) {
       calls.push(call)
       const q: Record<string, unknown> = {
         then: (ok: (v: unknown) => void) => ok({ data: [], error: null }),
-        maybeSingle: () => ({ data: owner ? { owner } : null, error: null })
+        maybeSingle: () => {
+          const owner = owners.shift()
+          return { data: owner ? { owner } : null, error: null }
+        }
       }
-      for (const m of ['select', 'eq', 'neq', 'order', 'upsert', 'delete']) {
+      for (const m of ['select', 'eq', 'neq', 'order', 'upsert', 'update', 'delete']) {
         q[m] = (...a: unknown[]) => {
-          if (m === 'upsert' || m === 'delete') call.op = m
+          if (m === 'upsert' || m === 'update' || m === 'delete') call.op = m
           call.args.push([m, ...a])
           return q
         }
@@ -101,19 +104,34 @@ function fakeDb(owner: string | null) {
   return { db, calls }
 }
 
-test('upsertLinks: keys on the account id, then drops the member\'s other row of that provider', async () => {
-  const { db, calls } = fakeDb(null)
+const hasEq = (call: { args: unknown[][] }, col: string, val: string) => call.args.some(a => a[0] === 'eq' && a[1] === col && a[2] === val)
+
+test('upsertLinks: inserts without overwriting an owner, then drops the member\'s other row of that provider', async () => {
+  const { db, calls } = fakeDb('1')
   const res = await upsertLinks(db, '1', [{ provider: 'youtube', id: YT_ID, name: '森の配信' }])
   assert.deepEqual(res, { linked: ['youtube'], taken: [] })
-  const [, upsert, del] = calls
-  assert.deepEqual(upsert!.args[0]![1], { discord_id: '1', provider: 'youtube', provider_account_id: YT_ID, name: '森の配信', last_checked_at: (upsert!.args[0]![1] as { last_checked_at: string }).last_checked_at })
-  assert.deepEqual(upsert!.args[0]![2], { onConflict: 'provider,provider_account_id' })
-  assert.equal(del!.op, 'delete')
+  assert.deepEqual(calls.map(c => c.op), ['upsert', 'update', 'select', 'delete'])
+  const [ins, upd, , del] = calls
+  assert.equal(ins!.args[0]![1].provider_account_id, YT_ID)
+  assert.deepEqual(ins!.args[0]![2], { onConflict: 'provider,provider_account_id', ignoreDuplicates: true })
+  assert.ok(hasEq(upd!, 'discord_id', '1'), 'the name refresh only touches this member\'s row')
   assert.ok(del!.args.some(a => a[0] === 'neq' && a[1] === 'provider_account_id' && a[2] === YT_ID))
 })
 
-test('upsertLinks: an account that belongs to another member is reported as taken and nothing is written', async () => {
+test('upsertLinks: an account owned by member B stays B\'s, member A gets taken, and A\'s old row is kept', async () => {
   const { db, calls } = fakeDb('2')
   assert.deepEqual(await upsertLinks(db, '1', [{ provider: 'twitch', id: '123456789', name: 'x' }]), { linked: [], taken: ['twitch'] })
-  assert.equal(calls.length, 1)
+  const [ins, upd] = calls
+  assert.equal((ins!.args[0]![2] as { ignoreDuplicates: boolean }).ignoreDuplicates, true) // DO NOTHING on conflict, never DO UPDATE
+  assert.ok(hasEq(upd!, 'discord_id', '1')) // the update cannot touch B's row
+  assert.ok(!calls.some(c => c.op === 'delete'))
+})
+
+test('upsertLinks race: B inserts between our look and our write (the first look saw nobody); still taken, nothing deleted', async () => {
+  // Same fake: the only owner read happens after the write, and it finds B. A write that could move the row would show up in `ins`/`upd` args.
+  const { db, calls } = fakeDb('2')
+  const res = await upsertLinks(db, '1', [{ provider: 'twitch', id: '123456789', name: 'x' }])
+  assert.deepEqual(res.taken, ['twitch'])
+  assert.ok(!calls.some(c => c.op === 'update' && c.args.some(a => a[0] === 'update' && 'discord_id' in (a[1] as object))))
+  assert.ok(!calls.some(c => c.op === 'delete'))
 })
