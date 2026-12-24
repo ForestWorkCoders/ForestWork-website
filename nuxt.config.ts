@@ -77,6 +77,10 @@ export default defineNuxtConfig({
       }
     },
 
+    // 5.1. Static pictures are not content-hashed, so a changed picture must get a new file name (or the old copy lives a year)
+    '/images/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
+    '/brand/svg/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
+
     // 6. Keep staging and branch previews out of search results; production builds skip this
     ...(isVercelPreview && { '/**': { headers: { 'X-Robots-Tag': 'noindex' } } })
   },
