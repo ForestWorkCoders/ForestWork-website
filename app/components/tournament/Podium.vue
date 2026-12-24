@@ -113,7 +113,7 @@ const cards = computed(() => props.entries.map(e => ({ ...e, option: e.axes ? ra
 
         <div class="p-6 flex flex-col items-center z-10 border-b border-gray-100 dark:border-default">
           <UAvatar
-            :src="card.avatar"
+            :src="discordAvatarSized(card.avatar, 128)"
             :alt="card.name"
             size="xl"
             class="ring-4 ring-gray-50 dark:ring-default shadow-lg mb-3 shrink-0 bg-gray-100 dark:bg-accented"

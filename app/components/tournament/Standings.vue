@@ -91,13 +91,15 @@ const signedClass = (v: number | null | undefined) =>
         :class="{ 'grayscale-[30%]': isDnf(row.original.rank) }"
       >
         <UAvatar
-          :src="row.original.avatar ?? undefined"
+          :src="discordAvatarSized(row.original.avatar)"
+          loading="lazy"
           :alt="row.original.name"
           size="xs"
           class="sm:hidden"
         />
         <UAvatar
-          :src="row.original.avatar ?? undefined"
+          :src="discordAvatarSized(row.original.avatar)"
+          loading="lazy"
           :alt="row.original.name"
           size="sm"
           class="hidden sm:inline-flex"

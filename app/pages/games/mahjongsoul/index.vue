@@ -2,8 +2,8 @@
 // 定義給 Sidebar 的資料
 const mahjongSidebarData = {
   name: '雀魂麻將 · Mahjong Soul',
-  image_light: '/images/mahjongSoul/logo-black.png',
-  image_dark: '/images/mahjongSoul/logo-white.png',
+  image_light: '/images/mahjongSoul/logo-black.webp',
+  image_dark: '/images/mahjongSoul/logo-white.webp',
   desc: [
     'Mahjong Soul is an online game that adopted the classic Japanese Mahjong gameplay. Here, you can hone your mahjong skills with players from worldwide or spend leisure time with friends, bond with various charismatic characters, and experience an abundance of unique stories.',
     '《雀魂麻將》（MahjongSoul）是Catfood Studio（貓糧工作室）開發的麻將遊戲。該作於2018年6月8日正式發布，於2020年7月15日在steam上線國際中文服。'
@@ -34,11 +34,11 @@ useDiscordPageEmbed({ title: pageTitle, description: pageDescription, image: pag
 
 <template>
   <div
-    class="flex-1 flex flex-col bg-gray-50 dark:bg-default bg-[url('/images/mahjongSoul/bg.png')] bg-cover bg-fixed bg-center transition-colors duration-300"
+    class="flex-1 flex flex-col bg-gray-50 dark:bg-default bg-[url('/images/mahjongSoul/bg.webp')] bg-cover md:bg-fixed bg-center transition-colors duration-300"
   >
     <!-- 内层蒙版：同样 flex-1 flex flex-col 铺满，负责毛玻璃与透光度 -->
     <div
-      class="flex-1 flex flex-col bg-white/70 dark:bg-black/60 backdrop-blur-md py-8 transition-colors duration-300"
+      class="flex-1 flex flex-col bg-white/80 dark:bg-black/70 md:bg-white/70 md:dark:bg-black/60 md:backdrop-blur-md py-8 transition-colors duration-300"
     >
       <UContainer>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">

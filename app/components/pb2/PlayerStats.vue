@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { createClient } from '@supabase/supabase-js'
 import { createSortableColumns } from '~/utils/table'
 
 const props = defineProps({
@@ -9,7 +10,9 @@ const props = defineProps({
 // ----------------------------------------------------
 // 数据获取 (useAsyncData + Supabase RPC)
 // ----------------------------------------------------
-const supabase = useSupabaseClient()
+// An anonymous client of its own: the site no longer ships the Supabase module's browser plugin on every page
+const { url: supabaseUrl, key: supabaseKey } = useRuntimeConfig().public.supabase
+const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } })
 
 const { data: players, pending } = await useAsyncData(`pb2-stats-${props.tournamentId}`, async () => {
   const { data, error } = await supabase
@@ -184,7 +187,7 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
     </div>
 
     <template v-else-if="players && players.length > 0">
-      <TournamentPodium
+      <LazyTournamentPodium
         :entries="podiumEntries"
         value-label="SCORE"
         sub-icon="i-lucide-crosshair"
@@ -247,7 +250,8 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
             <template #player-cell="{ row }">
               <div class="flex items-center gap-1.5 w-full min-w-0">
                 <UAvatar
-                  :src="row.original.avatar"
+                  :src="discordAvatarSized(row.original.avatar)"
+                  loading="lazy"
                   :alt="row.original.player"
                   size="xs"
                   class="shrink-0 ring-1 ring-gray-200 dark:ring-default bg-gray-100 dark:bg-accented text-gray-700 dark:text-gray-300 font-bold"

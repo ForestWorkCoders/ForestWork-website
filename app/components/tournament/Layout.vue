@@ -40,6 +40,9 @@ const props = defineProps<{
 const route = useRoute()
 const router = useRouter()
 
+// The background is a CSS image, which the browser finds late: preload it so it is the first image on the wire
+useHead({ link: [{ rel: 'preload', as: 'image', href: props.game.background, fetchpriority: 'high' }] })
+
 const allTabs = computed<TournamentTab[]>(() => [
   { label: '賽事資訊 · Information', slot: 'info', hidden: !props.tournament?.content_url },
   ...props.tabs
@@ -167,10 +170,10 @@ const breadcrumb = computed(() => [
 
   <div
     v-else
-    class="min-h-screen bg-gray-50 dark:bg-default bg-cover bg-fixed bg-center"
+    class="min-h-screen bg-gray-50 dark:bg-default bg-cover md:bg-fixed bg-center"
     :style="{ backgroundImage: `url('${game.background}')` }"
   >
-    <div class="min-h-screen bg-black/50 backdrop-blur-sm pt-20 pb-12">
+    <div class="min-h-screen bg-black/60 md:bg-black/50 md:backdrop-blur-sm pt-20 pb-12">
       <UContainer class="max-w-6xl">
         <div class="mb-8 px-2 animate-fade-in">
           <UBreadcrumb
