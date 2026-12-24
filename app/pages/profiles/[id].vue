@@ -13,7 +13,7 @@ interface Profile {
   joined_at: string | null
   in_guild: boolean
   boost: { is_boosting: boolean, since: string | null, historical_months: number }
-  wallet: { server_coins: number }
+  wallet: { forest_coins: number, nitro_crystals: number }
   level: { level: number, xp: number, into_level: number, per_level: number }
   bond_status: string | null
   intro: string | null
@@ -377,10 +377,18 @@ const levelPct = computed(() => {
             </div>
             <div class="rounded-lg border border-default bg-elevated p-3">
               <p class="text-xs font-semibold text-muted">
-                鷹國幣
+                林間幣
               </p>
               <p class="mt-1 font-mono text-sm">
-                {{ profile.wallet.server_coins.toLocaleString('en-US') }}
+                {{ profile.wallet.forest_coins.toLocaleString('en-US') }}
+              </p>
+            </div>
+            <div class="rounded-lg border border-default bg-elevated p-3">
+              <p class="text-xs font-semibold text-muted">
+                Nitro crystals
+              </p>
+              <p class="mt-1 font-mono text-sm">
+                {{ profile.wallet.nitro_crystals.toLocaleString('en-US') }}
               </p>
             </div>
           </div>

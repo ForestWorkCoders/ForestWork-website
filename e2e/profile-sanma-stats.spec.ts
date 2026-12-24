@@ -71,7 +71,7 @@ const profile = (over: Record<string, unknown> = {}) => ({
   discord_id: MEMBER_ID, username: 'tanuki', global_name: 'Tanuki', server_nick: 'Tanuki San',
   avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png', banner_url: null,
   account_created_at: '2020-03-15T00:00:00Z', joined_at: '2021-07-04T12:00:00Z', in_guild: true,
-  boost: { is_boosting: false, since: null, historical_months: 0 }, wallet: { server_coins: 1200 },
+  boost: { is_boosting: false, since: null, historical_months: 0 }, wallet: { forest_coins: 1200, nitro_crystals: 3 },
   level: { level: 11, xp: 215, into_level: 15, per_level: 20 },
   mahjong: { account_id: ACCOUNT_ID, nickname: 'TargetPlayer', achievements: ACHIEVEMENTS },
   ...over

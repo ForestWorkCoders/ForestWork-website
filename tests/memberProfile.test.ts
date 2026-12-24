@@ -70,7 +70,7 @@ test('isMemberId: snowflakes that fit a bigint only', () => {
 test('toPublicProfile: maps every public field and keeps the ID a string', () => {
   const p = toPublicProfile(user, {
     xp: 1234, is_currently_boosting: true, premium_since: '2024-05-01T00:00:00Z', historical_boost_months: 9,
-    server_coins: 10, reputation: 2, twitch_coins: 3, forest_coins: 4, bond_status: 'with you', intro: 'hi'
+    forest_coins: 4, nitro_crystals: 2, bond_status: 'with you', intro: 'hi'
   }, GUILD)
   assert.deepEqual(p, {
     discord_id: ID, username: 'eagle', global_name: 'Eagle', server_nick: 'EaglePB2',
@@ -78,7 +78,7 @@ test('toPublicProfile: maps every public field and keeps the ID a string', () =>
     banner_url: null,
     account_created_at: '2020-01-01T00:00:00Z', joined_at: '2021-02-03T00:00:00Z', in_guild: true,
     boost: { is_boosting: true, since: '2024-05-01T00:00:00Z', historical_months: 9 },
-    wallet: { server_coins: 10, reputation: 2, twitch_coins: 3, forest_coins: 4 },
+    wallet: { forest_coins: 4, nitro_crystals: 2 },
     level: { level: 62, xp: 1234, into_level: 14, per_level: 20 },
     bond_status: 'with you',
     intro: 'hi',
@@ -92,7 +92,7 @@ test('toPublicProfile: no member_profiles row gives defaults, a left member keep
   assert.equal(p.in_guild, false)
   assert.match(p.avatar_url, /\/embed\/avatars\/\d\.png$/)
   assert.deepEqual(p.boost, { is_boosting: false, since: null, historical_months: 0 })
-  assert.deepEqual(p.wallet, { server_coins: 0, reputation: 0, twitch_coins: 0, forest_coins: 0 })
+  assert.deepEqual(p.wallet, { forest_coins: 0, nitro_crystals: 0 })
   assert.deepEqual(p.level, { level: 1, xp: 0, into_level: 0, per_level: 20 })
   assert.equal(p.bond_status, null)
   assert.equal(p.intro, null)

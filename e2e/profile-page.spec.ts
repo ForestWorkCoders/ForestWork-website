@@ -38,11 +38,11 @@ const profile = (over: Record<string, unknown> = {}) => ({
   joined_at: '2021-07-04T12:00:00Z',
   in_guild: true,
   boost: { is_boosting: true, since: '2022-01-02T00:00:00Z', historical_months: 3 },
-  wallet: { server_coins: 12345 },
+  wallet: { forest_coins: 12345, nitro_crystals: 7 },
   level: { level: 11, xp: 215, into_level: 15, per_level: 20 },
   mahjong: null,
   // Private fields the real API never returns; if the page ever rendered them these values would show up.
-  reputation: 987654, twitch: 'secret_twitch_name', forest: 424242,
+  twitch: 'secret_twitch_name', forest: 424242,
   ...over
 })
 
@@ -111,7 +111,7 @@ const mahjong = (achievements: unknown[] = ACHIEVEMENTS) => ({ account_id: ACCOU
 const keysTab = (page: Page) => page.getByRole('tab', { name: /My keys/ })
 
 test.describe('profile page', () => {
-  test('PROF-01 public view of another member shows banner, names, dates and server coins only', async ({ page }) => {
+  test('PROF-01 public view of another member shows banner, names, dates and the wallet only', async ({ page }) => {
     const errors = watchErrors(page)
     await stub(page, { me: signedInAs(OTHER_ID), profiles: { [OWNER_ID]: { body: profile() } } })
 
@@ -130,12 +130,13 @@ test.describe('profile page', () => {
       await expect(page.getByText('2020年3月15日').first()).toBeVisible()
       await expect(page.getByText('2021年7月4日').first()).toBeVisible()
       await expect(page.getByText('加成中 · 2022年1月2日')).toBeVisible()
-      await expect(page.getByText('鷹國幣')).toBeVisible()
+      await expect(page.getByText('林間幣')).toBeVisible()
       await expect(page.getByText('12,345')).toBeVisible()
+      await expect(page.getByText('Nitro crystals')).toBeVisible()
     })
     await test.step('no private wallet or progress values appear', async () => {
       const text = await page.locator('main').innerText()
-      for (const secret of ['987654', '987,654', 'secret_twitch_name', '424242', '424,242']) {
+      for (const secret of ['secret_twitch_name', '424242', '424,242']) {
         expect(text, secret).not.toContain(secret)
       }
     })
@@ -248,7 +249,7 @@ test.describe('profile page', () => {
     await openProfile(page, LEFT_ID)
     await expect(page.getByText('已離開伺服器 · Left the server')).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: 'Tree Keeper' })).toBeVisible()
-    await expect(page.getByText('鷹國幣')).toBeVisible()
+    await expect(page.getByText('林間幣')).toBeVisible()
   })
 
   test('PROF-08 unknown member (404) and invalid id (400) show the not-found page with a way home', async ({ page }) => {
