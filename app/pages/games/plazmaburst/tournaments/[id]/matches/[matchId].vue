@@ -482,11 +482,8 @@ const abnormalMatchMessage = computed(() => {
                     <th class="py-2 px-3 font-bold text-gray-600 dark:text-gray-300 w-16">
                       K/D
                     </th>
-                    <th
-                      class="py-2 px-3 font-semibold w-16"
-                      title="Clutches (1vN rounds won)"
-                    >
-                      CL
+                    <th class="py-2 px-3 font-semibold w-24">
+                      <Pb2ClutchLabel />
                     </th>
                     <th
                       class="py-2 pl-3 font-semibold w-12"
@@ -570,11 +567,8 @@ const abnormalMatchMessage = computed(() => {
                     <th class="py-2 px-3 font-bold text-gray-600 dark:text-gray-300 w-16">
                       K/D
                     </th>
-                    <th
-                      class="py-2 px-3 font-semibold w-16"
-                      title="Clutches (1vN rounds won)"
-                    >
-                      CL
+                    <th class="py-2 px-3 font-semibold w-24">
+                      <Pb2ClutchLabel />
                     </th>
                     <th
                       class="py-2 pl-3 font-semibold w-12"
