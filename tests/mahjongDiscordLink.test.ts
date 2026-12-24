@@ -4,8 +4,9 @@ import assert from 'node:assert/strict'
 import { lookupDiscordIds, sanmaRedirect } from '../server/utils/mahjongDiscordLink.ts'
 
 // A client whose query chain ends in the given result
+type Client = Parameters<typeof lookupDiscordIds>[0]
 const client = (result: { data: unknown, error: { message: string } | null }) =>
-  ({ schema: () => ({ from: () => ({ select: () => ({ in: async () => result }) }) }) }) as any
+  ({ schema: () => ({ from: () => ({ select: () => ({ in: async () => result }) }) }) }) as unknown as Client // only the calls lookupDiscordIds makes
 
 const BIG = '900000000000000001' // beyond Number.MAX_SAFE_INTEGER: must stay text
 
@@ -15,7 +16,7 @@ test('lookupDiscordIds: keeps the Discord ID as text, skips unlinked accounts', 
 })
 
 test('lookupDiscordIds: no ids = no query', async () => {
-  assert.equal((await lookupDiscordIds(null as any, [])).size, 0)
+  assert.equal((await lookupDiscordIds(null as unknown as Client, [])).size, 0)
 })
 
 test('lookupDiscordIds: a database error throws', async () => {

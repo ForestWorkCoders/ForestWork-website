@@ -1,15 +1,16 @@
 // server/discord/commands/sc.ts
 import crypto from 'node:crypto'
 import type { H3Event } from 'h3'
-import { FORESTWORK_ICON_URL, getInteractionOption } from '../utils'
+import { FORESTWORK_ICON_URL, callerIdOf, dbId, getInteractionOption, type DiscordInteraction } from '../utils'
+import type { Tables } from '~/types/database.types'
 import { recordRoomPlayer } from '../room-player'
 import { evaluateDiceExpression, isDiceExpression } from '../dice'
 import { getSupabase } from '../../utils/supabase'
 
 const d100 = () => crypto.randomInt(1, 101)
 
-export async function handleSc(interaction: any, _event: H3Event) {
-  const callerId = interaction.member?.user?.id || interaction.user?.id
+export async function handleSc(interaction: DiscordInteraction, _event: H3Event) {
+  const callerId = callerIdOf(interaction)
   const expParam = getInteractionOption<string>(interaction, 'exp')?.trim()
   const manualSan = getInteractionOption<number>(interaction, 'current')
 
@@ -25,7 +26,7 @@ export async function handleSc(interaction: any, _event: H3Event) {
   const [passExp, failExp] = sides
   const supabase = getSupabase()
   let currentSan: number
-  let activeChar: any = null
+  let activeChar: Tables<{ schema: 'trpg' }, 'characters'> | null = null
 
   // 1. 若未手動傳入 SAN，自動從當前出戰卡獲取
   if (manualSan !== undefined) {
@@ -38,7 +39,7 @@ export async function handleSc(interaction: any, _event: H3Event) {
       .schema('trpg')
       .from('characters')
       .select('*')
-      .eq('discord_id', callerId)
+      .eq('discord_id', dbId(callerId))
       .eq('is_active', true)
       .maybeSingle()
 

@@ -2,6 +2,9 @@ import { serverSupabaseClient } from '#supabase/server'
 import type { Database } from '~/types/database.types'
 import { fetchPlayerDict } from '~~/server/utils/mahjongPlayer'
 
+interface Roster { players: number[], [key: string]: unknown }
+interface EventData { rosters?: Roster[], [key: string]: unknown }
+
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
   if (!id) throw createError({ statusCode: 400, statusMessage: '缺少賽事 ID' })
@@ -16,7 +19,7 @@ export default defineEventHandler(async (event) => {
     .eq('id', id)
     .single()
 
-  let eventData: any = {}
+  let eventData: EventData = {}
   if (typeof tourney?.phase_configs === 'string') {
     try {
       eventData = JSON.parse(tourney.phase_configs)
@@ -24,7 +27,7 @@ export default defineEventHandler(async (event) => {
       eventData = {}
     }
   } else if (tourney?.phase_configs && typeof tourney.phase_configs === 'object') {
-    eventData = tourney.phase_configs
+    eventData = tourney.phase_configs as EventData // a Json column; its shape is trusted, not validated
   }
 
   if (!eventData.rosters || !Array.isArray(eventData.rosters)) {
@@ -33,9 +36,9 @@ export default defineEventHandler(async (event) => {
 
   // 2. 收集所有的 account_id
   const accountIds = new Set<number>()
-  eventData.rosters.forEach((group: any) => {
+  eventData.rosters.forEach((group) => {
     if (Array.isArray(group.players)) {
-      group.players.forEach((playerId: any) => {
+      group.players.forEach((playerId) => {
         if (typeof playerId === 'number') accountIds.add(playerId)
       })
     }
@@ -47,9 +50,9 @@ export default defineEventHandler(async (event) => {
   const playerDict = await fetchPlayerDict(supabase, accountIds)
 
   // 4. 將真實資料注入回 JSON
-  eventData.rosters = eventData.rosters.map((group: any) => ({
+  const rosters = eventData.rosters.map(group => ({
     ...group,
-    players: group.players.map((playerId: number) => {
+    players: group.players.map((playerId) => {
       const playerData = playerDict.get(playerId)
       return {
         account_id: playerId,
@@ -60,5 +63,5 @@ export default defineEventHandler(async (event) => {
     })
   }))
 
-  return eventData
+  return { ...eventData, rosters }
 })

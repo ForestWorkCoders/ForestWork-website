@@ -128,7 +128,8 @@ const tableMeta = {
       <template #name-cell="{ row }">
         <div class="flex items-center gap-3 min-w-[150px]">
           <UAvatar
-            :src="row.original.avatar"
+            :src="discordAvatarSized(row.original.avatar)"
+            loading="lazy"
             :alt="row.original.name"
             size="sm"
           />

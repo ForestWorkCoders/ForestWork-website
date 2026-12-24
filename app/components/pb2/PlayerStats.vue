@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { createClient } from '@supabase/supabase-js'
 import { createSortableColumns } from '~/utils/table'
 
 const props = defineProps({
@@ -9,7 +10,9 @@ const props = defineProps({
 // ----------------------------------------------------
 // 数据获取 (useAsyncData + Supabase RPC)
 // ----------------------------------------------------
-const supabase = useSupabaseClient()
+// An anonymous client of its own: the site no longer ships the Supabase module's browser plugin on every page
+const { url: supabaseUrl, key: supabaseKey } = useRuntimeConfig().public.supabase
+const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } })
 
 const { data: players, pending } = await useAsyncData(`pb2-stats-${props.tournamentId}`, async () => {
   const { data, error } = await supabase
@@ -104,8 +107,8 @@ const rawColumns = [
   {
     id: 'clutches',
     accessorKey: 'clutches',
-    header: 'Clutch',
-    class: 'text-center w-[70px] min-w-[70px] px-2'
+    header: 'Clutches',
+    class: 'text-center w-[90px] min-w-[90px] px-2'
   }
 ]
 
@@ -184,7 +187,7 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
     </div>
 
     <template v-else-if="players && players.length > 0">
-      <TournamentPodium
+      <LazyTournamentPodium
         :entries="podiumEntries"
         value-label="SCORE"
         sub-icon="i-lucide-crosshair"
@@ -209,9 +212,9 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
             class="w-full"
           >
             <!-- 核心修复：Nuxt UI 会自动依据 tabs 里的 icon 渲染且仅渲染一个图标！ -->
-            <!-- 我们在插槽里只需要控制文字：移动端 hidden，大于 640px (sm:) 时 inline 展开 -->
+            <!-- 我们在插槽里只需要控制文字：移动端 sr-only（读屏仍可读到），大于 640px (sm:) 时 inline 展开 -->
             <template #default="{ item }">
-              <span class="hidden sm:inline text-xs sm:text-sm whitespace-nowrap ml-1">
+              <span class="sr-only sm:not-sr-only text-xs sm:text-sm whitespace-nowrap sm:ml-1">
                 {{ item.label }}
               </span>
             </template>
@@ -247,7 +250,8 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
             <template #player-cell="{ row }">
               <div class="flex items-center gap-1.5 w-full min-w-0">
                 <UAvatar
-                  :src="row.original.avatar"
+                  :src="discordAvatarSized(row.original.avatar)"
+                  loading="lazy"
                   :alt="row.original.player"
                   size="xs"
                   class="shrink-0 ring-1 ring-gray-200 dark:ring-default bg-gray-100 dark:bg-accented text-gray-700 dark:text-gray-300 font-bold"
@@ -307,6 +311,9 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
             </template>
           </BaseEsportsTable>
         </div>
+        <p class="mt-3 text-xs text-muted">
+          Clutches: rounds won as the last player alive against N opponents (1vN)
+        </p>
         <p
           v-if="gamesWithoutStats > 0"
           data-testid="pb2-stats-partial-note"

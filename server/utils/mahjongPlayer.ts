@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '~/types/database.types'
 import { getSupabase } from '~~/server/utils/supabase'
 import { lookupDiscordIds } from '~~/server/utils/mahjongDiscordLink'
 import { discordAvatarUrl } from '~~/server/utils/discordAvatar'
@@ -12,7 +13,7 @@ export interface MahjongPlayerProfile {
 
 export interface PlayerDictOptions {
   /** Service-role client for public.discord_users. Defaults to the shared server client. */
-  admin?: SupabaseClient<any, any>
+  admin?: SupabaseClient<Database>
   /** Name shown as `<prefix>_<account id>` when nothing else is known. */
   fallbackPrefix?: string
 }
@@ -22,7 +23,7 @@ export interface PlayerDictOptions {
  * Name order: mahjong nickname, server nickname, Discord display name, Discord handle, fallback.
  */
 export async function fetchPlayerDict(
-  supabase: SupabaseClient<any, any>,
+  supabase: SupabaseClient<Database>,
   accountIds: Set<number> | number[],
   { admin = getSupabase(), fallbackPrefix = 'Unknown' }: PlayerDictOptions = {}
 ): Promise<Map<number, MahjongPlayerProfile>> {
@@ -36,7 +37,7 @@ export async function fetchPlayerDict(
     .select('account_id, nickname, discord_id_str:discord_id::text')
     .in('account_id', idsArray)
 
-  const discordIdsStr = participants?.map((p: any) => p.discord_id_str).filter(Boolean) as string[]
+  const discordIdsStr = participants?.map(p => p.discord_id_str).filter(Boolean) as string[]
 
   // 2. 跨 Schema 撈取 Discord 頭像與用戶名
   const { data: profiles } = await admin
@@ -47,8 +48,8 @@ export async function fetchPlayerDict(
 
   // 3. 組裝為高效查詢字典
   const playerDict = new Map<number, MahjongPlayerProfile>()
-  participants?.forEach((p: any) => {
-    const profile = profiles?.find((pr: any) => pr.discord_id_str === p.discord_id_str)
+  participants?.forEach((p) => {
+    const profile = profiles?.find(pr => pr.discord_id_str === p.discord_id_str)
     playerDict.set(p.account_id, {
       name: p.nickname || profile?.server_nick || profile?.global_name || profile?.username || `${fallbackPrefix}_${p.account_id}`,
       // A member without a custom avatar gets Discord's default one; an unknown member has no avatar
@@ -61,11 +62,11 @@ export async function fetchPlayerDict(
 }
 
 /** Discord IDs (as text) of Mahjong Soul accounts; see lookupDiscordIds (throws on a database error). Defaults to the shared service-role client. */
-export const fetchDiscordIds = (accountIds: Iterable<number>, admin: SupabaseClient<any, any> = getSupabase()) =>
+export const fetchDiscordIds = (accountIds: Iterable<number>, admin: SupabaseClient<Database> = getSupabase()) =>
   lookupDiscordIds(admin, accountIds)
 
 /** Same, for a page that only decorates names with links: a failed lookup is logged and the names stay plain text. */
-export async function fetchDiscordIdsOrEmpty(accountIds: Iterable<number>, admin?: SupabaseClient<any, any>): Promise<Map<number, string>> {
+export async function fetchDiscordIdsOrEmpty(accountIds: Iterable<number>, admin?: SupabaseClient<Database>): Promise<Map<number, string>> {
   try {
     return await fetchDiscordIds(accountIds, admin)
   } catch (e) {
@@ -76,11 +77,10 @@ export async function fetchDiscordIdsOrEmpty(accountIds: Iterable<number>, admin
 }
 
 /**
- * Rows of a stats RPC (each has `player_id`) with `discordId` added. Returns `any`: callers cast the result back to
- * the type the endpoint returned before (`as typeof data`). An endpoint that returns plain `any` instead makes
- * vue-tsc mis-infer an unrelated page (garticphone/[id].vue: its v-for index became string | number).
+ * Rows of a stats RPC (each has `player_id`) with `discordId` added. Callers cast the result back to
+ * the type the endpoint returned before (`as typeof data`).
  */
-export async function withDiscordIds(rows: any[] | null, admin?: SupabaseClient<any, any>): Promise<any> {
+export async function withDiscordIds<T extends { player_id: number }>(rows: T[] | null, admin?: SupabaseClient<Database>): Promise<(T & { discordId: string | null })[]> {
   const list = rows ?? []
   const ids = await fetchDiscordIdsOrEmpty(list.map(r => r.player_id), admin)
   return list.map(r => ({ ...r, discordId: ids.get(r.player_id) ?? null }))

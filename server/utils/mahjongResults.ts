@@ -5,7 +5,8 @@ import { fetchPlayerDict } from '~~/server/utils/mahjongPlayer'
 import { REGULAR_TIE_CHAIN, seatRanks } from '~~/server/utils/mahjongTieBreak'
 import { processPlayerMatches } from '~~/server/utils/mahjongPhaseEngine'
 import { formatTaipeiDateTime } from '~~/server/utils/mahjongTime'
-import type { PhaseData } from '~~/server/utils/mahjongPhaseEngine'
+import type { FormattedMatch, LeaderRow, MatchPlayer, MatchRow, PhaseData, SeatScore, PlayerDict, TournamentConfig } from '~~/server/utils/mahjongPhaseEngine'
+import type { MahjongRules } from '~~/server/utils/mahjongScoreEngine'
 
 // Mahjong tournament results: standings and matches per phase, mapped to the shared shape by /phases.
 
@@ -20,31 +21,33 @@ import type { PhaseData } from '~~/server/utils/mahjongPhaseEngine'
 // 策略 A (標準賽 & 階段賽) lives in mahjongPhaseEngine.ts
 
 // 策略 B: 隊伍接力賽引擎 (Relay Engine)
-async function processTeamMatches(supabase: any, tournamentId: string, matches: any[], ruleData: any, config: any, playerDict: Map<number, any>) {
-  const { data: teams } = await supabase.schema('mahjong').from('tourney_teams').select('*').eq('tournament_id', tournamentId)
-  const { data: tourneyPlayers } = await supabase.schema('mahjong').from('tourney_players').select('*').in('team_id', teams?.map((t: any) => t.id) || [])
+type TeamStat = { team_id: string, name: string, avatar: string | null, total: number, last_score: number, games: Record<string, number> }
 
-  const playerToTeamMap = new Map()
-  tourneyPlayers?.forEach((tp: any) => {
-    const team = teams?.find((t: any) => t.id === tp.team_id)
+async function processTeamMatches(supabase: SupabaseClient<Database>, tournamentId: string, matches: MatchRow[], ruleData: MahjongRules, config: TournamentConfig, playerDict: PlayerDict) {
+  const { data: teams } = await supabase.schema('mahjong').from('tourney_teams').select('*').eq('tournament_id', tournamentId)
+  const { data: tourneyPlayers } = await supabase.schema('mahjong').from('tourney_players').select('*').in('team_id', teams?.map(t => t.id) || [])
+
+  const playerToTeamMap = new Map<number, NonNullable<typeof teams>[number]>()
+  tourneyPlayers?.forEach((tp) => {
+    const team = teams?.find(t => t.id === tp.team_id)
     if (team) playerToTeamMap.set(tp.player_id, team)
   })
 
   const data: Record<string, PhaseData> = {}
 
-  config.phases.forEach((phase: any) => {
+  config.phases.forEach((phase) => {
     const phaseMatches = matches.filter(m => m.group_tag === phase.id)
     if (phaseMatches.length === 0) {
       data[phase.id] = { groups: [{ id: phase.id, leaderboard: [], matches: [] }] }
       return
     }
 
-    const statsMap = new Map()
-    const formattedMatches: any[] = []
+    const statsMap = new Map<string, TeamStat>()
+    const formattedMatches: FormattedMatch[] = []
 
     phaseMatches.sort((a, b) => a.tag - b.tag).forEach((m) => {
       const isSanma = m.north_id === null
-      const rawPlayers = [
+      const rawPlayers: SeatScore[] = [
         { seat: '東', id: m.east_id, score: m.east_score },
         { seat: '南', id: m.south_id, score: m.south_score },
         { seat: '西', id: m.west_id, score: m.west_score }
@@ -52,7 +55,7 @@ async function processTeamMatches(supabase: any, tournamentId: string, matches: 
       if (!isSanma && m.north_id) rawPlayers.push({ seat: '北', id: m.north_id, score: m.north_score })
 
       const ranks = seatRanks(rawPlayers.map(p => p.score))
-      const matchPlayersDetails: any[] = []
+      const matchPlayersDetails: MatchPlayer[] = []
 
       rawPlayers.forEach((p, seatIdx) => {
         if (!p.id || p.score === null || p.id === 1) return
@@ -75,7 +78,7 @@ async function processTeamMatches(supabase: any, tournamentId: string, matches: 
         tStat.total += pts
         tStat.games[`game_${m.tag}`] = (tStat.games[`game_${m.tag}`] || 0) + pts
 
-        matchPlayersDetails.push({ seat: p.seat, name: playerDict.get(p.id)?.name, discordId: playerDict.get(p.id)?.discordId, score: p.score, pts: pts })
+        matchPlayersDetails.push({ seat: p.seat, name: playerDict.get(p.id)?.name ?? `Unknown_${p.id}`, discordId: playerDict.get(p.id)?.discordId, score: p.score, pts: pts })
       })
 
       // matchPlayersDetails.sort((a, b) => b.pts - a.pts)
@@ -88,13 +91,9 @@ async function processTeamMatches(supabase: any, tournamentId: string, matches: 
       })
     })
 
-    const leaderboard = Array.from(statsMap.values())
+    const leaderboard: LeaderRow[] = Array.from(statsMap.values())
       .sort((a, b) => b.total - a.total)
-      .map((t, index) => {
-        const result = { ...t, ...t.games, rank: index + 1, total: Number(t.total.toFixed(1)) }
-        delete result.games
-        return result
-      })
+      .map(({ games, ...t }, index) => ({ ...t, ...games, rank: index + 1, total: Number(t.total.toFixed(1)) }))
 
     data[phase.id] = { groups: [{ id: phase.id, leaderboard, matches: formattedMatches }] }
   })
@@ -141,13 +140,14 @@ export async function mahjongResults(supabase: SupabaseClient<Database>, id: str
 
   const ruleData = rawRule || { basepts: 25000, uma1: 15, uma2: 5, uma3: -5, uma4: -15 }
 
-  let config: any
+  let config: TournamentConfig
 
   if (tourney.phase_configs) {
     // 如果有特殊配置，听配置的
-    config = typeof tourney.phase_configs === 'string'
+    // shortcut: phase_configs is a Json column, its shape is trusted, not validated
+    config = (typeof tourney.phase_configs === 'string'
       ? JSON.parse(tourney.phase_configs)
-      : tourney.phase_configs
+      : tourney.phase_configs) as unknown as TournamentConfig
   } else {
     // ★ Linus 智能兜底：如果資料庫是 null，自動產生完美常規賽配置 ★
 

@@ -1,9 +1,11 @@
 // server/discord/commands/birthday.ts
 import type { H3Event } from 'h3'
-import { FORESTWORK_ICON_URL, getInteractionOption } from '../utils'
+import { FORESTWORK_ICON_URL, getInteractionOption, type DiscordInteraction } from '../utils'
 import birthdayData from '../assets/birthday-book.json'
 
-export async function handleBirthday(interaction: any, _event: H3Event) {
+interface BirthdayEntry { month: number, day: number, zodiac: string, desc: string }
+
+export async function handleBirthday(interaction: DiscordInteraction, _event: H3Event) {
   const month = getInteractionOption<number>(interaction, 'month')
   const day = getInteractionOption<number>(interaction, 'day')
 
@@ -16,7 +18,7 @@ export async function handleBirthday(interaction: any, _event: H3Event) {
 
   // 格式化為 4 位字串 key: 例如 1月5日 -> "0105"
   const key = `${String(month).padStart(2, '0')}${String(day).padStart(2, '0')}`
-  const profile = (birthdayData as Record<string, any>)[key]
+  const profile = (birthdayData as Record<string, BirthdayEntry>)[key]
 
   if (!profile) {
     return {

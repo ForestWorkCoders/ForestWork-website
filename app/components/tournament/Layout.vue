@@ -17,8 +17,20 @@ export interface TournamentTab {
   hidden?: boolean // leave the tab out (e.g. no data to show)
 }
 
+// Only what the header card reads; the pages pass their whole tournament row.
+export interface TournamentHeader {
+  title?: string
+  imageUrl?: string
+  duration?: string
+  status?: string
+  organizer?: string
+  region?: string
+  tier?: string | number | null
+  content_url?: string
+}
+
 const props = defineProps<{
-  tournament: Record<string, any> | null | undefined
+  tournament: TournamentHeader | null | undefined
   pending: boolean
   error: { message: string } | null | undefined
   game: TournamentGame
@@ -27,6 +39,9 @@ const props = defineProps<{
 
 const route = useRoute()
 const router = useRouter()
+
+// The background is a CSS image, which the browser finds late: preload it so it is the first image on the wire
+useHead({ link: [{ rel: 'preload', as: 'image', href: props.game.background, fetchpriority: 'high' }] })
 
 const allTabs = computed<TournamentTab[]>(() => [
   { label: '賽事資訊 · Information', slot: 'info', hidden: !props.tournament?.content_url },
@@ -155,10 +170,10 @@ const breadcrumb = computed(() => [
 
   <div
     v-else
-    class="min-h-screen bg-gray-50 dark:bg-default bg-cover bg-fixed bg-center"
+    class="min-h-screen bg-gray-50 dark:bg-default bg-cover md:bg-fixed bg-center"
     :style="{ backgroundImage: `url('${game.background}')` }"
   >
-    <div class="min-h-screen bg-black/50 backdrop-blur-sm pt-20 pb-12">
+    <div class="min-h-screen bg-black/60 md:bg-black/50 md:backdrop-blur-sm pt-20 pb-12">
       <UContainer class="max-w-6xl">
         <div class="mb-8 px-2 animate-fade-in">
           <UBreadcrumb
@@ -272,7 +287,7 @@ const breadcrumb = computed(() => [
                   <slot :name="tab.slot">
                     <TournamentInfo
                       v-if="tab.slot === 'info'"
-                      :content-url="tournament.content_url || null"
+                      :content-url="tournament.content_url || undefined"
                     />
                   </slot>
                 </div>
@@ -287,13 +302,13 @@ const breadcrumb = computed(() => [
             <slot :name="visibleTabs[0]!.slot">
               <TournamentInfo
                 v-if="visibleTabs[0]!.slot === 'info'"
-                :content-url="tournament.content_url || null"
+                :content-url="tournament.content_url || undefined"
               />
             </slot>
           </div>
           <TournamentInfo
             v-else
-            :content-url="tournament.content_url || null"
+            :content-url="tournament.content_url || undefined"
           />
         </div>
       </UContainer>

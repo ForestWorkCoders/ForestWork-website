@@ -10,7 +10,15 @@ const props = defineProps<{ phase: Phase, rows: Row[] }>()
 const isDnf = (rank: Row['rank']) => typeof rank !== 'number'
 
 // UTable wants flat rows
-const data = computed(() => props.rows.map(r => ({ rank: r.rank, name: r.entrant.name, avatar: r.entrant.avatar, discordId: r.entrant.discordId, ...r.stats })))
+interface FlatRow {
+  rank: Row['rank']
+  name: string
+  avatar?: string | null
+  discordId?: string | null
+  [stat: string]: Row['rank'] | string | null | undefined
+}
+const stat = (row: FlatRow, key: string) => row[key] as number | null | undefined
+const data = computed<FlatRow[]>(() => props.rows.map(r => ({ rank: r.rank, name: r.entrant.name, avatar: r.entrant.avatar, discordId: r.entrant.discordId, ...r.stats })))
 
 const MEDALS: Record<number, string> = {
   1: 'text-yellow-700 dark:text-yellow-400 bg-yellow-400/10',
@@ -27,7 +35,7 @@ const rankClass = (rank: number) => {
 }
 
 // DNF and 取消 sort after every rank, 取消 last
-const byRank = (a: any, b: any, id: string) => {
+const byRank = (a: { getValue: (id: string) => unknown }, b: { getValue: (id: string) => unknown }, id: string) => {
   const n = (v: unknown) => (v === '取消' ? Infinity : typeof v === 'number' ? v : 1e9)
   return n(a.getValue(id)) - n(b.getValue(id))
 }
@@ -83,13 +91,15 @@ const signedClass = (v: number | null | undefined) =>
         :class="{ 'grayscale-[30%]': isDnf(row.original.rank) }"
       >
         <UAvatar
-          :src="row.original.avatar"
+          :src="discordAvatarSized(row.original.avatar)"
+          loading="lazy"
           :alt="row.original.name"
           size="xs"
           class="sm:hidden"
         />
         <UAvatar
-          :src="row.original.avatar"
+          :src="discordAvatarSized(row.original.avatar)"
+          loading="lazy"
           :alt="row.original.name"
           size="sm"
           class="hidden sm:inline-flex"
@@ -113,14 +123,14 @@ const signedClass = (v: number | null | undefined) =>
         class="text-center font-bold text-sm sm:text-base font-mono"
         :class="isDnf(row.original.rank) ? 'text-muted line-through' : 'text-primary font-extrabold'"
       >
-        {{ row.original[col.key] }}
+        {{ stat(row.original, col.key) }}
       </div>
       <div
         v-else
         class="text-center font-mono text-sm font-semibold"
-        :class="isDnf(row.original.rank) ? 'text-muted' : col.signed ? signedClass(row.original[col.key]) : ''"
+        :class="isDnf(row.original.rank) ? 'text-muted' : col.signed ? signedClass(stat(row.original, col.key)) : ''"
       >
-        {{ col.signed && row.original[col.key] > 0 ? '+' : '' }}{{ row.original[col.key] ?? '-' }}
+        {{ col.signed && (stat(row.original, col.key) ?? 0) > 0 ? '+' : '' }}{{ stat(row.original, col.key) ?? '-' }}
       </div>
     </template>
   </BaseEsportsTable>

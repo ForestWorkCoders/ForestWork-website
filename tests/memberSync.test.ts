@@ -27,6 +27,8 @@ import {
   type MemberPage
 } from '../server/utils/memberSync.ts'
 
+type BatchQuery = Parameters<typeof selectBannerBatch>[0]
+
 const HASH = '0123456789abcdef0123456789abcdef'
 const member = (id: number, roles: string[] = []): GuildMember => ({ user: { id: String(id), username: `u${id}` }, roles })
 const page = (from: number, n: number): MemberPage => ({ ok: true, members: Array.from({ length: n }, (_, i) => member(from + i)) })
@@ -385,14 +387,19 @@ test('runBannerPass: the time budget stops the pass and reports the rest as skip
 
 test('selectBannerBatch: in-guild, no server banner, never-checked first then oldest, capped', async () => {
   const log: unknown[][] = []
-  const q: any = {}
-  for (const m of ['select', 'eq', 'is', 'order']) q[m] = (...a: unknown[]) => {
-    log.push([m, ...a])
+  const call = (...a: unknown[]): BatchQuery => {
+    log.push(a)
     return q
   }
-  q.limit = async (n: number) => {
-    log.push(['limit', n])
-    return { data: [], error: null }
+  const q: BatchQuery = {
+    select: c => call('select', c),
+    eq: (c, v) => call('eq', c, v),
+    is: (c, v) => call('is', c, v),
+    order: (c, o) => call('order', c, o),
+    limit: async (n) => {
+      log.push(['limit', n])
+      return { data: [], error: null }
+    }
   }
   await selectBannerBatch(q)
   assert.deepEqual(log, [
@@ -444,32 +451,33 @@ test('selectBannerBatch + stamped failures: the next selection reaches other mem
   type Row = { discord_id: string, banner_checked_at: string | null }
   const rows: Row[] = Array.from({ length: 60 }, (_, i) => ({ discord_id: BID(i), banner_checked_at: null }))
   const pick = () => {
-    const q: any = {}
     let nullsFirst = true
-    q.select = () => q
-    q.eq = () => q
-    q.is = () => q
-    q.order = (_c: string, o: { nullsFirst: boolean }) => {
-      nullsFirst = o.nullsFirst
-      return q
-    }
-    q.limit = (n: number) => {
-      assert.equal(nullsFirst, true)
-      const sorted = [...rows].sort((a, b) => (a.banner_checked_at ?? '') < (b.banner_checked_at ?? '') ? -1 : (a.banner_checked_at ?? '') > (b.banner_checked_at ?? '') ? 1 : 0)
-      return Promise.resolve({ data: sorted.slice(0, n), error: null })
+    const q: BatchQuery = {
+      select: () => q,
+      eq: () => q,
+      is: () => q,
+      order: (_c, o) => {
+        nullsFirst = o.nullsFirst
+        return q
+      },
+      limit: (n) => {
+        assert.equal(nullsFirst, true)
+        const sorted = [...rows].sort((a, b) => (a.banner_checked_at ?? '') < (b.banner_checked_at ?? '') ? -1 : (a.banner_checked_at ?? '') > (b.banner_checked_at ?? '') ? 1 : 0)
+        return Promise.resolve({ data: sorted.slice(0, n), error: null })
+      }
     }
     return selectBannerBatch(q)
   }
   return (async () => {
     const failing = new Set(Array.from({ length: 25 }, (_, i) => BID(i)))
-    const first = (await pick()).data!.map(r => r.discord_id)
+    const first = (await pick()).data!.map((r: Row) => r.discord_id)
     assert.deepEqual(first, Array.from({ length: 25 }, (_, i) => BID(i)))
     // the pass looks all 25 up, they all fail, and the stamps land (T1)
     const h = bannerHarness(async () => ({ status: 500, body: null }))
     await h.run(first)
     for (const [id, u] of h.saved) rows.find(r => r.discord_id === id)!.banner_checked_at = u.banner_checked_at
-    const second = (await pick()).data!.map(r => r.discord_id)
-    assert.ok(second.every(id => !failing.has(id)))
+    const second = (await pick()).data!.map((r: Row) => r.discord_id)
+    assert.ok(second.every((id: string) => !failing.has(id)))
     assert.equal(second.length, 25)
   })()
 })

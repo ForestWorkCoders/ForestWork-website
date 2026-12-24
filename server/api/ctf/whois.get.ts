@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
 
   if (/^\d+$/.test(rawTarget)) {
     // ★ 核心好品味：純數字時比對 account_id (純文字匹配，絕不用 Number 截斷精度！)
-    rankQuery = rankQuery.eq('account_id', rawTarget as any)
+    rankQuery = rankQuery.eq('account_id', rawTarget)
   } else {
     // 非純數字時，比對顯示名稱
     rankQuery = rankQuery.eq('username', rawTarget)
@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
     .schema('ctf')
     .from('solves')
     .select('challenge_id, solved_at')
-    .eq('account_id', targetAccountId as any)
+    .eq('account_id', targetAccountId as unknown as number) // bigint sent as text, no precision loss
     .order('solved_at', { ascending: false })
 
   if (solvesError) {
@@ -99,21 +99,19 @@ export default defineEventHandler(async (event) => {
 
   const computedScore = solves.reduce((sum, item) => sum + item.points, 0)
 
-  const rawRank: any = rankEntry
-
   // 優先以純淨 Handle 作為主標識，若無則降級為 operator_後四位
-  const operatorHandle = rawRank?.username || rawRank?.user || `operator_${String(targetAccountId).slice(-4)}`
+  const operatorHandle = rankEntry?.username || `operator_${String(targetAccountId).slice(-4)}`
 
   // 社交暱稱僅作為備註展示
-  const displayNickname = rawRank?.nickname || operatorHandle
+  const displayNickname = rankEntry?.nickname || operatorHandle
 
   return {
     found: true,
     // 前端「玩家昵稱」印這個：格式化為 handle (nickname) 或直接展示
     accountId: displayNickname !== operatorHandle ? `${operatorHandle} (${displayNickname})` : operatorHandle,
-    rank: rawRank?.rank ?? '-',
-    totalScore: rawRank?.score ?? rawRank?.total_points ?? computedScore,
-    solvesCount: rawRank?.solved ?? rawRank?.solves_count ?? solves.length,
+    rank: rankEntry?.rank ?? '-',
+    totalScore: rankEntry?.score ?? rankEntry?.total_points ?? computedScore,
+    solvesCount: rankEntry?.solved ?? rankEntry?.solves_count ?? solves.length,
     solves
   }
 })

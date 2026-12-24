@@ -261,14 +261,14 @@ function shareScore() {
 }
 
 const TRIAL_SLOTS = ref<TrialSlot[]>([
-  { id: 1, index: '01', title: 'PRECISION', code: 'MOD_AIM_01', category: 'TARGET ACQUISITION', status: 'ready', moduleId: 1, bestScore: '---', accentColor: '#10B981', art: '/images/skill-test/terrible_creeper.png' },
-  { id: 2, index: '02', title: 'DUAL AXIS', code: 'MOD_CTRL_02', category: 'MOTOR COORDINATION', status: 'ready', moduleId: 2, bestScore: '---', accentColor: '#38BDF8', art: '/images/skill-test/danta.png' },
-  { id: 3, index: '03', title: 'TRAIL LINK', code: 'MOD_SCAN_03', category: 'COGNITIVE SEQUENCE', status: 'ready', moduleId: 3, bestScore: '---', accentColor: '#FACC15', art: '/images/skill-test/eaglepb2.png' },
-  { id: 4, index: '04', title: 'ODD PAIR', code: 'MOD_PERC_04', category: 'ANOMALY DETECTION', status: 'ready', moduleId: 4, bestScore: '---', accentColor: '#F43F5E', art: '/images/skill-test/carbon.png' },
+  { id: 1, index: '01', title: 'PRECISION', code: 'MOD_AIM_01', category: 'TARGET ACQUISITION', status: 'ready', moduleId: 1, bestScore: '---', accentColor: '#10B981', art: '/images/skill-test/terrible_creeper.webp' },
+  { id: 2, index: '02', title: 'DUAL AXIS', code: 'MOD_CTRL_02', category: 'MOTOR COORDINATION', status: 'ready', moduleId: 2, bestScore: '---', accentColor: '#38BDF8', art: '/images/skill-test/danta.webp' },
+  { id: 3, index: '03', title: 'TRAIL LINK', code: 'MOD_SCAN_03', category: 'COGNITIVE SEQUENCE', status: 'ready', moduleId: 3, bestScore: '---', accentColor: '#FACC15', art: '/images/skill-test/eaglepb2.webp' },
+  { id: 4, index: '04', title: 'ODD PAIR', code: 'MOD_PERC_04', category: 'ANOMALY DETECTION', status: 'ready', moduleId: 4, bestScore: '---', accentColor: '#F43F5E', art: '/images/skill-test/carbon.webp' },
   { id: 5, index: '05', title: 'REACTION', code: 'MOD_REACT_05', category: 'REFLEX KINETICS', status: 'ready', moduleId: 5, bestScore: '---', accentColor: '#A855F7' },
-  { id: 6, index: '06', title: 'APEX TRACK', code: 'MOD_TRACK_06', category: 'DYNAMIC PURSUIT', status: 'ready', moduleId: 6, bestScore: '---', accentColor: '#EC4899', art: '/images/skill-test/vivian_0w0.png' },
+  { id: 6, index: '06', title: 'APEX TRACK', code: 'MOD_TRACK_06', category: 'DYNAMIC PURSUIT', status: 'ready', moduleId: 6, bestScore: '---', accentColor: '#EC4899', art: '/images/skill-test/vivian_0w0.webp' },
   { id: 7, index: '07', title: 'BUFFER FLUSH', code: 'SYS_LOCK_07', category: 'MEMORY CAPACITY', status: 'locked', bestScore: '---', accentColor: '#52525B' },
-  { id: 8, index: '08', title: 'PIANO CADENCE', code: 'MOD_TILES_08', category: 'FOUR-LANE CADENCE', status: 'ready', moduleId: 8, bestScore: '---', accentColor: '#52525B', art: '/images/skill-test/ken.png' },
+  { id: 8, index: '08', title: 'PIANO CADENCE', code: 'MOD_TILES_08', category: 'FOUR-LANE CADENCE', status: 'ready', moduleId: 8, bestScore: '---', accentColor: '#52525B', art: '/images/skill-test/ken.webp' },
   { id: 9, index: '09', title: 'CHRONO TAP', code: 'MOD_CPS_09', category: 'TEMPORAL CADENCE', status: 'ready', moduleId: 9, bestScore: '---', accentColor: '#06B6D4' },
   { id: 10, index: '10', title: 'OVERCLOCK', code: 'SYS_LOCK_10', category: 'LIMITER BREAKTHROUGH', status: 'locked', bestScore: '---', accentColor: '#52525B' }
 ])

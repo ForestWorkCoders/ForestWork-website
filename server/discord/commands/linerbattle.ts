@@ -2,6 +2,10 @@
 import crypto from 'node:crypto'
 import type { H3Event } from 'h3'
 import { getSupabase } from '../../utils/supabase'
+import type { DiscordInteraction } from '../utils'
+import type { Tables, TablesUpdate } from '~/types/database.types'
+
+type Battle = Tables<{ schema: 'trpg' }, 'liner_battles'>
 
 const MAX_HP = 100
 
@@ -137,7 +141,7 @@ export function calculateGeoguessrDamage(
 // 3. 卡片視圖組裝器
 // -------------------------------------------------------------
 
-export function buildLinerBattleEmbed(battle: any) {
+export function buildLinerBattleEmbed(battle: Battle) {
   const isFinished = battle.status === 'FINISHED'
   const isWaitingInput = battle.status === 'WAITING_INPUT'
 
@@ -190,7 +194,7 @@ export function buildLinerBattleEmbed(battle: any) {
   }
 }
 
-export function buildLinerBattleComponents(battle: any) {
+export function buildLinerBattleComponents(battle: Battle) {
   if (battle.status === 'WAITING_ACCEPT') {
     return [
       {
@@ -222,7 +226,7 @@ export function buildLinerBattleComponents(battle: any) {
 // 4. 指令入口: /lb challenge & /lb help
 // -------------------------------------------------------------
 
-export async function handleLinerBattleCommand(interaction: any, _event: H3Event) {
+export async function handleLinerBattleCommand(interaction: DiscordInteraction, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const callerName = interaction.member?.nick || interaction.member?.user?.global_name || interaction.user?.username || '調查員'
   const subCommand = interaction.data?.options?.[0]?.name
@@ -269,7 +273,8 @@ export async function handleLinerBattleCommand(interaction: any, _event: H3Event
   }
 
   if (subCommand === 'challenge') {
-    const targetUserId = subOptions.find((o: any) => o.name === 'target')?.value
+    const targetOption = subOptions.find(o => o.name === 'target')?.value
+    const targetUserId = typeof targetOption === 'string' ? targetOption : undefined
     if (!targetUserId) {
       return { type: 4, data: { content: '⚠️ 請指定一位對決目標！', flags: 64 } }
     }
@@ -319,12 +324,12 @@ export async function handleLinerBattleCommand(interaction: any, _event: H3Event
 // 5. 按鈕交互入口
 // -------------------------------------------------------------
 
-export async function handleLinerBattleButton(interaction: any, _event: H3Event) {
+export async function handleLinerBattleButton(interaction: DiscordInteraction, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const callerName = interaction.member?.nick || interaction.member?.user?.global_name || interaction.user?.username || '調查員'
   const customId = interaction.data?.custom_id || ''
   const [action, battleIdStr] = customId.split(':')
-  const battleId = parseInt(battleIdStr, 10)
+  const battleId = parseInt(battleIdStr ?? '', 10)
 
   const supabase = getSupabase()
   const { data: battle, error } = await supabase
@@ -340,7 +345,7 @@ export async function handleLinerBattleButton(interaction: any, _event: H3Event)
 
   // 惰性超時守衛 (10 分鐘)
   const TIMEOUT_MS = 10 * 60 * 1000
-  const lastActiveTime = new Date(battle.updated_at || battle.created_at).getTime()
+  const lastActiveTime = new Date(battle.updated_at || battle.created_at || 0).getTime()
   if ((Date.now() - lastActiveTime) > TIMEOUT_MS && battle.status !== 'FINISHED' && battle.status !== 'CANCELLED') {
     await supabase.schema('trpg').from('liner_battles').update({ status: 'CANCELLED' }).eq('id', battleId)
     return {
@@ -457,7 +462,7 @@ export async function handleLinerBattleButton(interaction: any, _event: H3Event)
 // 6. Modal 提交與 Geoguessr 差額傷害結算
 // -------------------------------------------------------------
 
-export async function handleLinerBattleModal(interaction: any, _event: H3Event) {
+export async function handleLinerBattleModal(interaction: DiscordInteraction, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const customId = interaction.data?.custom_id || ''
   const battleId = parseInt(customId.replace('lb_modal:', ''), 10)
@@ -500,6 +505,10 @@ export async function handleLinerBattleModal(interaction: any, _event: H3Event) 
     }
   }
 
+  if (!battle.system_seq) {
+    return { type: 4, data: { content: '❌ 對局已失效或查無此房間。', flags: 64 } }
+  }
+
   // 情況 2: ★★★ 雙方數列就緒，執行 Geoguessr 差額運算 ★★★
   const res = calculateGeoguessrDamage(p1Seq, p2Seq, battle.system_seq, battle.round)
 
@@ -508,7 +517,7 @@ export async function handleLinerBattleModal(interaction: any, _event: H3Event) 
   const newP2Hp = Math.min(MAX_HP, battle.p2_hp - res.p2Damage + res.p2Heal)
   const isGameOver = newP1Hp <= 0 || newP2Hp <= 0
 
-  const updatePayload: any = {
+  const updatePayload: TablesUpdate<{ schema: 'trpg' }, 'liner_battles'> = {
     p1_seq: p1Seq,
     p2_seq: p2Seq,
     p1_hp: newP1Hp,

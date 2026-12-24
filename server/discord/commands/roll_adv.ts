@@ -1,6 +1,6 @@
 // server/discord/commands/roll.ts 完整重構版：
 import type { H3Event } from 'h3'
-import { getInteractionOption } from '../utils'
+import { getInteractionOption, type DiscordInteraction } from '../utils'
 import { recordRoomPlayer } from '../room-player'
 import { evaluateDiceExpression, isDiceExpression } from '../dice'
 import { getSupabase } from '~~/server/utils/supabase'
@@ -23,7 +23,7 @@ async function postDiscordMessage(channelId: string, content: string) {
   }).catch(err => console.error('[Discord Sync Error]:', err))
 }
 
-export async function handleRollAdv(interaction: any, _event: H3Event) {
+export async function handleRollAdv(interaction: DiscordInteraction, _event: H3Event) {
   const exprInput = getInteractionOption<string>(interaction, 'expr')?.trim() || '1d100'
   const desc = getInteractionOption<string>(interaction, 'desc') || '擲骰'
   const isSecret = Boolean(getInteractionOption<boolean>(interaction, 'secret'))

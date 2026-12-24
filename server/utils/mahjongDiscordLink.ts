@@ -1,13 +1,14 @@
 // Mahjong Soul account -> Discord member, for linking a player's name to their profile (WL35).
 // Relative imports only (no Nuxt auto-imports) so `node --test` can load this file.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '../../app/types/database.types.ts'
 
 /**
  * Discord IDs (as text: snowflakes exceed JS number precision) of Mahjong Soul accounts.
  * Pass a service-role client: the browser roles get no grant for the Discord link.
  * An account that is unknown or not linked is missing from the map. A database error throws.
  */
-export async function lookupDiscordIds(admin: SupabaseClient<any, any>, accountIds: Iterable<number>): Promise<Map<number, string>> {
+export async function lookupDiscordIds(admin: SupabaseClient<Database>, accountIds: Iterable<number>): Promise<Map<number, string>> {
   const ids = Array.from(new Set(accountIds))
   if (ids.length === 0) return new Map()
   const { data, error } = await admin
@@ -17,7 +18,7 @@ export async function lookupDiscordIds(admin: SupabaseClient<any, any>, accountI
     .in('account_id', ids)
   if (error) throw new Error(error.message)
   const out = new Map<number, string>()
-  for (const p of (data ?? []) as any[]) if (p.discord_id_str) out.set(p.account_id, p.discord_id_str)
+  for (const p of data ?? []) if (p.discord_id_str) out.set(p.account_id, p.discord_id_str)
   return out
 }
 

@@ -29,18 +29,19 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends object">
+import type { TableColumn } from '@nuxt/ui'
 import { ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
-    columns: any[]
-    data: any[]
+    columns: TableColumn<T>[]
+    data: T[]
     loading?: boolean
     emptyState?: { icon: string, label: string }
     minWidthClass?: string
     pinnedLeft?: string[]
-    meta?: Record<string, any>
+    meta?: Record<string, unknown>
   }>(),
   {
     loading: false,

@@ -1,10 +1,10 @@
 // server/discord/commands/book-of-answers.ts
 import crypto from 'node:crypto'
 import type { H3Event } from 'h3'
-import { getInteractionOption } from '../utils'
+import { getInteractionOption, type DiscordInteraction } from '../utils'
 import { BOOK_OF_ANSWERS } from '../assets/book-of-answers'
 
-export async function handleBookOfAnswers(interaction: any, _event: H3Event) {
+export async function handleBookOfAnswers(interaction: DiscordInteraction, _event: H3Event) {
   // 可选入参：用户心中的疑问 (方便记录在 Embed 卡片上增强仪式感)
   const question = getInteractionOption<string>(interaction, 'question')?.trim()
 

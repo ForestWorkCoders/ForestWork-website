@@ -1,7 +1,7 @@
 // server/discord/commands/insanity.ts
 import crypto from 'node:crypto'
 import type { H3Event } from 'h3'
-import { FORESTWORK_ICON_URL, getInteractionOption } from '../utils'
+import { FORESTWORK_ICON_URL, getInteractionOption, type DiscordInteraction } from '../utils'
 import rawInsanityData from '../assets/insanity.json'
 
 type InsanityMode = 'full' | 'phobia' | 'mania'
@@ -33,7 +33,7 @@ const MODES: Record<InsanityMode, ModeMeta> = {
   }
 }
 
-export async function handleInsanity(interaction: any, _event: H3Event) {
+export async function handleInsanity(interaction: DiscordInteraction, _event: H3Event) {
   const modeKey = (getInteractionOption<string>(interaction, 'type') || 'full') as InsanityMode
   const mode = MODES[modeKey] || MODES.full
 

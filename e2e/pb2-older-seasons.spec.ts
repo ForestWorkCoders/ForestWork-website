@@ -12,7 +12,7 @@
 // the server-side rule itself is pinned by tests/pb2Qualified.test.ts.
 // Run (dev server, dummy env): BASE_URL=http://localhost:3104 npx playwright test e2e/pb2-older-seasons.spec.ts --project=desktop
 // Run (local stack): pnpm e2e:local e2e/pb2-older-seasons.spec.ts
-// Screenshots go to PB2_SHOTS (default D:/Owner/Documents/GitHub/ForestWorkWebsite-FixedCommitTimeline/5. Screenshots).
+// Screenshots are written only when PB2_SHOTS names a folder.
 // axe results (all violations, any impact) are written to e2e/a11y-pb2-older/<case>.json.
 import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -20,7 +20,7 @@ import type { Page, Route } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { hydrated, noHScroll } from './helpers'
 
-const SHOTS = process.env.PB2_SHOTS || 'D:/Owner/Documents/GitHub/ForestWorkWebsite-FixedCommitTimeline/5. Screenshots'
+const SHOTS = process.env.PB2_SHOTS
 const AXE_DIR = 'e2e/a11y-pb2-older'
 const T = '11111111-1111-4111-8111-111111111111'
 const M = '22222222-2222-4222-8222-222222222222'
@@ -84,7 +84,7 @@ async function open(page: Page, to: string) {
   await expect(page.getByRole('heading', { name: '超時空戰士 2 · Plazma Burst 2' })).toBeVisible()
   await hydrated(page)
   await expect(async () => {
-    await page.evaluate(t => (window as any).useNuxtApp().$router.push(t), to)
+    await page.evaluate(t => (window as unknown as { useNuxtApp: () => { $router: { push: (to: string) => unknown } } }).useNuxtApp().$router.push(t), to)
     await expect(page).toHaveURL(new RegExp(to.replace('?', '\\?')), { timeout: 3_000 })
   }).toPass({ timeout: 20_000 })
 }
@@ -195,9 +195,6 @@ for (const scheme of ['light', 'dark'] as const) {
           // Existing walkover notice (not part of this change): <p class="text-gray-300"> on the light card fails colour contrast
           // ([matchId].vue, "Match Terminated" block). Expected to fail until that class is fixed; then remove this line.
           test.fail(view === 'match-walkover' && scheme === 'light', 'walkover notice text-gray-300 contrast on light background')
-          // Existing stats tabs (components/pb2/PlayerStats.vue, UTabs): the label span is `hidden sm:inline`, so on a phone the
-          // six category buttons are icon-only with no accessible name (axe button-name, critical). Expected to fail until fixed.
-          test.fail(view === 'stats-partial' && size === 'phone', 'stats category tabs have no accessible name on phones')
           await page.setViewportSize(SIZES[size])
           await mockAll(page, VIEWS[view].mocks)
           await open(page, VIEWS[view].to)
@@ -213,8 +210,10 @@ for (const scheme of ['light', 'dark'] as const) {
             expect(small, 'text smaller than 12px').toEqual([])
           })
 
-          mkdirSync(SHOTS, { recursive: true })
-          await page.screenshot({ path: `${SHOTS}/pb2-older-${view}-${scheme}-${size}.png`, fullPage: true })
+          if (SHOTS) {
+            mkdirSync(SHOTS, { recursive: true })
+            await page.screenshot({ path: `${SHOTS}/pb2-older-${view}-${scheme}-${size}.png`, fullPage: true })
+          }
 
           await test.step('axe: no serious or critical violations', async () => {
             const { violations } = await new AxeBuilder({ page })
