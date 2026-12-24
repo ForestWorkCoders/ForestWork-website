@@ -14,6 +14,8 @@
 -- cache that can be refreshed or pruned; member_profiles is the member. Default ON DELETE (no action): a
 -- member who claimed points cannot be deleted by accident, and a claim is never silently unset.
 --
+-- One member claims at most one row (decided by EaglePB2): a unique index on claimed_by.
+--
 -- Purely additive (new table, nothing else touched).
 --
 -- ROLLBACK:
@@ -38,12 +40,17 @@ CREATE TABLE public.streamelements_points (
 CREATE UNIQUE INDEX streamelements_points_twitch_user_id_key
   ON public.streamelements_points (twitch_user_id) WHERE twitch_user_id IS NOT NULL;
 
+-- One member claims at most one row
+CREATE UNIQUE INDEX streamelements_points_claimed_by_key
+  ON public.streamelements_points (claimed_by) WHERE claimed_by IS NOT NULL;
+
+COMMENT ON INDEX public.streamelements_points_claimed_by_key IS 'One member claims at most one row';
 COMMENT ON TABLE public.streamelements_points IS 'Old StreamElements viewer points, loaded once from a private file (the repo is public). standardized_coins = 20 + floor(480 * sqrt(raw_points / P_max)), P_max = highest raw_points. A member claims a row after linking the verified Twitch account (#499). Server-only.';
 COMMENT ON COLUMN public.streamelements_points.twitch_username IS 'Twitch login at export time, lower-cased. Names change, so a claim matches on twitch_user_id once it is stored';
 COMMENT ON COLUMN public.streamelements_points.raw_points IS 'Points balance in the StreamElements export';
 COMMENT ON COLUMN public.streamelements_points.standardized_coins IS '林間幣 granted on claim, normalised from raw_points (formula in the table comment)';
 COMMENT ON COLUMN public.streamelements_points.twitch_user_id IS 'Twitch account id, null at import; the claim stores it';
-COMMENT ON COLUMN public.streamelements_points.claimed_by IS 'Member who claimed the row (member_profiles.discord_id). Null = unclaimed; set together with claimed_at';
+COMMENT ON COLUMN public.streamelements_points.claimed_by IS 'Member who claimed the row (member_profiles.discord_id). One member claims at most one row (unique). Null = unclaimed; set together with claimed_at';
 COMMENT ON COLUMN public.streamelements_points.claimed_at IS 'When the row was claimed. Null = unclaimed; set together with claimed_by';
 
 -- Server-only, like member_linked_accounts: RLS on, no policy, nothing for anon/authenticated
