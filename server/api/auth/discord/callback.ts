@@ -130,8 +130,9 @@ export default defineEventHandler(async (event) => {
       signal: AbortSignal.timeout(8000)
     })
     if (!connRes.ok) throw new Error(`HTTP ${connRes.status}`)
-    const { linked, taken } = await upsertLinks(supabase, String(user.id), pickLinkable(await connRes.json()))
+    const { linked, taken, noprofile } = await upsertLinks(supabase, String(user.id), pickLinkable(await connRes.json()))
     const done = withFlag(returnTo, 'linked', linked.join(',') || 'none')
+    if (noprofile.length) return sendRedirect(event, withFlag(done, 'link', 'noprofile'))
     return sendRedirect(event, taken.length ? withFlag(done, 'link', 'taken') : done)
   } catch (err) {
     console.error('[AUTH] Linking accounts failed:', err instanceof Error ? err.message : 'error')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Owner-only panel: link, show/hide and unlink Twitch / YouTube accounts. Not wired into a page yet (follow-up after #496).
+// Owner-only panel: link, show/hide and unlink Twitch / YouTube accounts. Lives in the owner's "Linked accounts" tab on the profile page.
 // Links come from the member's Discord connections (login with ?link=1); the id of an account never reaches the browser.
 interface OwnLink {
   provider: 'twitch' | 'youtube'
@@ -20,15 +20,17 @@ const busy = ref<string | null>(null)
 const errorText = ref('')
 
 const linkOf = (provider: string) => links.value.find(l => l.provider === provider)
-const loginUrl = (refresh = false) => `/api/auth/discord/login?link=1${refresh ? '&refresh=1' : ''}&redirect=${encodeURIComponent(route.path)}`
+const loginUrl = (refresh = false) => `/api/auth/discord/login?link=1${refresh ? '&refresh=1' : ''}&redirect=${encodeURIComponent(`${route.path}?tab=links`)}`
 
-// The callback redirects back here with ?linked=twitch,youtube | none, or ?link=taken | error
+// The callback comes back with ?linked=… / ?link=…; the page reads the flags once, clears them from the URL and passes the result in
+const props = defineProps<{ flags?: { linked?: string, link?: string } }>()
 const status = computed(() => {
-  const { linked, link } = route.query
+  const { linked, link } = props.flags ?? {}
   if (link === 'error') return { color: 'error' as const, text: '無法讀取 Discord 連結的帳號 · Could not read your linked accounts from Discord. Try again.' }
+  if (link === 'noprofile') return { color: 'warning' as const, text: '你的成員檔案尚未建立 · Your member profile isn\'t set up yet. Try again after the next sync.' }
   if (link === 'taken') return { color: 'warning' as const, text: '該帳號已連結到其他成員 · That account is already linked to another member.' }
   if (linked === 'none') return { color: 'neutral' as const, text: '沒有找到已驗證的 Twitch 或 YouTube 帳號 · No verified Twitch or YouTube account found on Discord.' }
-  if (typeof linked === 'string') return { color: 'success' as const, text: `已連結 · Linked: ${linked.split(',').join(', ')}` }
+  if (linked) return { color: 'success' as const, text: `已連結 · Linked: ${linked.split(',').join(', ')}` }
   return null
 })
 

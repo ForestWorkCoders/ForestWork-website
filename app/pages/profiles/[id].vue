@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Public member profile. The Mahjong tab shows for members with a linked Mahjong Soul account, the Cards tab for members who own cards; the keys tab only for the signed-in owner and loads lazily (KeysPanel).
+// Public member profile. Shown Twitch / YouTube links sit under the intro; the owner also gets a Linked accounts tab (LinkedAccountsPanel). The Mahjong tab shows for members with a linked Mahjong Soul account, the Cards tab for members who own cards; the keys tab only for the signed-in owner and loads lazily (KeysPanel).
 import type { Achievement } from '~/types/mahjong'
 
 interface Profile {
@@ -19,6 +19,8 @@ interface Profile {
   intro: string | null
   mahjong: { account_id: number, nickname: string | null, achievements: Achievement[] } | null
   cards_count: number
+  /** Missing from an older API response */
+  links?: { provider: 'twitch' | 'youtube', name: string, url: string }[]
 }
 
 const route = useRoute()
@@ -61,11 +63,12 @@ const bondMinHeight = computed(() => `${Math.ceil(bondLength.value / 16) * 1.4 +
 const bondMinHeightSm = computed(() => `${5 + 0.75 + Math.ceil(bondLength.value / 22) * 1.4 + 1.2 + 0.5}rem`)
 
 const keysOpened = ref(false)
+const linksOpened = ref(false)
 const tabs = computed(() => [
   { label: '總覽 · Overview', value: 'overview', icon: 'i-lucide-layout-grid' },
   ...(profile.value?.mahjong ? [{ label: '雀魂 · Mahjong', value: 'mahjong', icon: 'i-lucide-trophy' }] : []),
   ...(profile.value?.cards_count ? [{ label: '卡片 · Cards', value: 'cards', icon: 'i-lucide-layers' }] : []),
-  ...(isOwner.value ? [{ label: '我的金鑰 · My keys', value: 'keys', icon: 'i-lucide-key-round' }] : [])
+  ...(isOwner.value ? [{ label: '連結帳號 · Linked accounts', value: 'links', icon: 'i-lucide-link' }, { label: '我的金鑰 · My keys', value: 'keys', icon: 'i-lucide-key-round' }] : [])
 ])
 // The tab named by ?tab= (a link from a player's name, back/forward, a shared URL); a tab that does not exist here means the Overview
 const queryTab = () => String(tabs.value.find(t => t.value === route.query.tab)?.value ?? 'overview')
@@ -79,6 +82,7 @@ watch(tab, (t) => {
   const query = { ...route.query, tab: t === 'overview' ? undefined : t } // vue-router leaves out undefined
   if (route.query.tab !== query.tab) navigateTo({ query }, { replace: true })
   if (t === 'keys') keysOpened.value = true
+  if (t === 'links') linksOpened.value = true
   if (t === 'mahjong') mahjongOpened.value = true
   if (t === 'cards') cardsOpened.value = true
 })
@@ -92,6 +96,20 @@ watch(isOwner, (owner) => {
   if (owner) return void (tab.value = queryTab()) // a reload on ?tab=keys: the tab exists only now
   tab.value = 'overview'
   keysOpened.value = false
+  linksOpened.value = false
+})
+// After the Discord callback (?linked=… / ?link=…): read the flags once, then drop them from the URL so a reload does not repeat the message
+const linkFlags = (() => {
+  const one = (v: unknown) => (typeof v === 'string' ? v : undefined)
+  const { linked, link } = route.query
+  return one(linked) || one(link) ? { linked: one(linked), link: one(link) } : undefined
+})()
+onMounted(() => {
+  if (!('linked' in route.query || 'link' in route.query)) return
+  const query = { ...route.query }
+  delete query.linked
+  delete query.link
+  void navigateTo({ query }, { replace: true })
 })
 // Never leave `tab` on a tab that no longer exists (another member's profile)
 watch(profile, () => (tab.value = queryTab()))
@@ -279,6 +297,33 @@ const levelPct = computed(() => {
               這個人好懶，<span class="whitespace-nowrap">什麽東西都沒留下……</span>
             </template>
           </p>
+
+          <ul
+            v-if="profile.links?.length"
+            class="mt-3 flex flex-wrap gap-2"
+            aria-label="連結帳號 · Linked accounts"
+            data-testid="profile-links"
+          >
+            <li
+              v-for="l in profile.links"
+              :key="l.provider"
+            >
+              <UButton
+                :to="l.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                class="max-w-full max-sm:min-h-11"
+                :icon="l.provider === 'twitch' ? 'i-simple-icons-twitch' : 'i-simple-icons-youtube'"
+                :aria-label="`${l.provider === 'twitch' ? 'Twitch' : 'YouTube'}: ${l.name}`"
+                :data-testid="`profile-link-${l.provider}`"
+              >
+                <span class="truncate">{{ l.name }}</span>
+              </UButton>
+            </li>
+          </ul>
 
           <UBadge
             v-if="!profile.in_guild"
@@ -487,7 +532,19 @@ const levelPct = computed(() => {
         />
       </div>
 
-      <!-- 7. Keys (owner only, loaded on first view) -->
+      <!-- 7. Linked accounts (owner only, loaded on first view) -->
+      <div
+        v-if="isOwner && linksOpened"
+        v-show="tab === 'links'"
+        role="tabpanel"
+        aria-label="連結帳號 · Linked accounts"
+      >
+        <UCard :ui="cardUi">
+          <ProfileLinkedAccountsPanel :flags="linkFlags" />
+        </UCard>
+      </div>
+
+      <!-- 8. Keys (owner only, loaded on first view) -->
       <ProfileKeysPanel
         v-if="isOwner && keysOpened"
         v-show="tab === 'keys'"

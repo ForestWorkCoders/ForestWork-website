@@ -76,62 +76,104 @@ test('pickLinkable: names are display text only, kept as given (non-ASCII too); 
   ])
 })
 
-/** Records the query chain of each call; `owners` are what the owner read-backs find, in order (the account's holder after the write). */
-function fakeDb(...owners: (string | null)[]) {
-  const calls: { op: string, args: unknown[][] }[] = []
+/**
+ * In-memory member_linked_accounts with the table's two unique constraints, answering the same query chains the code builds.
+ * `beforeWrite(n)` runs before the n-th write: a test uses it to let another member act inside the window.
+ */
+type Row = { discord_id: string, provider: string, provider_account_id: string, name: string, show_on_profile: boolean }
+function fakeTable(rows: Row[], beforeWrite: (n: number, rows: Row[]) => void = () => {}, profiles?: Set<string>) {
+  let writes = 0
+  const clash = (r: Row, skip?: Row) => rows.some(o => o !== skip && ((o.provider === r.provider && o.provider_account_id === r.provider_account_id) || (o.discord_id === r.discord_id && o.provider === r.provider)))
+  const violation = { code: '23505', message: 'duplicate key' }
   const db = {
     schema: () => ({}),
-    from: () => {
-      const call = { op: 'select', args: [] as unknown[][] }
-      calls.push(call)
-      const q: Record<string, unknown> = {
-        then: (ok: (v: unknown) => void) => ok({ data: [], error: null }),
-        maybeSingle: () => {
-          const owner = owners.shift()
-          return { data: owner ? { owner } : null, error: null }
+    from: () => ({
+      insert: async (r: Omit<Row, 'show_on_profile'>) => {
+        beforeWrite(writes++, rows)
+        const row = { show_on_profile: false, ...r }
+        if (profiles && !profiles.has(r.discord_id)) return { error: { code: '23503', message: 'foreign key' } }
+        if (clash(row)) return { error: violation }
+        rows.push(row)
+        return { error: null }
+      },
+      update(patch: Partial<Row>) {
+        const filters: [string, string][] = []
+        const q = {
+          eq(c: string, v: string) {
+            filters.push([c, v])
+            return q
+          },
+          select() {
+            beforeWrite(writes++, rows)
+            const hit = rows.filter(r => filters.every(([c, v]) => r[c as keyof Row] === v))
+            for (const r of hit) {
+              if (clash({ ...r, ...patch }, r)) return { data: null, error: violation }
+            }
+            for (const r of hit) Object.assign(r, patch)
+            return { data: hit.map((_, id) => ({ id })), error: null }
+          }
         }
+        return q
       }
-      for (const m of ['select', 'eq', 'neq', 'order', 'upsert', 'update', 'delete']) {
-        q[m] = (...a: unknown[]) => {
-          if (m === 'upsert' || m === 'update' || m === 'delete') call.op = m
-          call.args.push([m, ...a])
-          return q
-        }
-      }
-      return q
-    }
+    })
   }
-  return { db, calls }
+  return { db, rows }
 }
 
-const hasEq = (call: { args: unknown[][] }, col: string, val: string) => call.args.some(a => a[0] === 'eq' && a[1] === col && a[2] === val)
+const mine = (provider: string, id: string, extra: Partial<Row> = {}): Row => ({ discord_id: '1', provider, provider_account_id: id, name: 'n', show_on_profile: false, ...extra })
 
-test('upsertLinks: inserts without overwriting an owner, then drops the member\'s other row of that provider', async () => {
-  const { db, calls } = fakeDb('1')
-  const res = await upsertLinks(db, '1', [{ provider: 'youtube', id: YT_ID, name: '森の配信' }])
-  assert.deepEqual(res, { linked: ['youtube'], taken: [] })
-  assert.deepEqual(calls.map(c => c.op), ['upsert', 'update', 'select', 'delete'])
-  const [ins, upd, , del] = calls
-  assert.equal(ins!.args[0]![1].provider_account_id, YT_ID)
-  assert.deepEqual(ins!.args[0]![2], { onConflict: 'provider,provider_account_id', ignoreDuplicates: true })
-  assert.ok(hasEq(upd!, 'discord_id', '1'), 'the name refresh only touches this member\'s row')
-  assert.ok(del!.args.some(a => a[0] === 'neq' && a[1] === 'provider_account_id' && a[2] === YT_ID))
+test('upsertLinks: a first link is inserted, hidden', async () => {
+  const { db, rows } = fakeTable([])
+  assert.deepEqual(await upsertLinks(db, '1', [{ provider: 'youtube', id: YT_ID, name: '森の配信' }]), { linked: ['youtube'], taken: [], noprofile: [] })
+  assert.deepEqual(rows, [{ discord_id: '1', provider: 'youtube', provider_account_id: YT_ID, name: '森の配信', show_on_profile: false, last_checked_at: rows[0]!['last_checked_at' as keyof Row] }])
 })
 
-test('upsertLinks: an account owned by member B stays B\'s, member A gets taken, and A\'s old row is kept', async () => {
-  const { db, calls } = fakeDb('2')
-  assert.deepEqual(await upsertLinks(db, '1', [{ provider: 'twitch', id: '123456789', name: 'x' }]), { linked: [], taken: ['twitch'] })
-  const [ins, upd] = calls
-  assert.equal((ins!.args[0]![2] as { ignoreDuplicates: boolean }).ignoreDuplicates, true) // DO NOTHING on conflict, never DO UPDATE
-  assert.ok(hasEq(upd!, 'discord_id', '1')) // the update cannot touch B's row
-  assert.ok(!calls.some(c => c.op === 'delete'))
+test('upsertLinks: the same account again refreshes the name and keeps show_on_profile', async () => {
+  const { db, rows } = fakeTable([mine('twitch', '5', { show_on_profile: true, name: 'old' })])
+  assert.deepEqual(await upsertLinks(db, '1', [{ provider: 'twitch', id: '5', name: 'new' }]), { linked: ['twitch'], taken: [], noprofile: [] })
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0]!.name, 'new')
+  assert.equal(rows[0]!.show_on_profile, true)
 })
 
-test('upsertLinks race: B inserts between our look and our write (the first look saw nobody); still taken, nothing deleted', async () => {
-  // Same fake: the only owner read happens after the write, and it finds B. A write that could move the row would show up in `ins`/`upd` args.
-  const { db, calls } = fakeDb('2')
-  const res = await upsertLinks(db, '1', [{ provider: 'twitch', id: '123456789', name: 'x' }])
-  assert.deepEqual(res.taken, ['twitch'])
-  assert.ok(!calls.some(c => c.op === 'update' && c.args.some(a => a[0] === 'update' && 'discord_id' in (a[1] as object))))
-  assert.ok(!calls.some(c => c.op === 'delete'))
+test('upsertLinks: a changed account replaces the member\'s old row for that provider and is hidden again', async () => {
+  const { db, rows } = fakeTable([mine('twitch', '5', { show_on_profile: true }), mine('youtube', YT_ID)])
+  assert.deepEqual(await upsertLinks(db, '1', [{ provider: 'twitch', id: '6', name: 'next' }]), { linked: ['twitch'], taken: [], noprofile: [] })
+  assert.deepEqual(rows.map(r => [r.provider, r.provider_account_id, r.show_on_profile]), [['twitch', '6', false], ['youtube', YT_ID, false]])
+})
+
+test('upsertLinks: an account owned by member B stays B\'s; A is told it is taken and keeps A\'s old row', async () => {
+  const { db, rows } = fakeTable([mine('twitch', '5', { discord_id: '2' }), mine('twitch', '9', { name: 'old' })])
+  assert.deepEqual(await upsertLinks(db, '1', [{ provider: 'twitch', id: '5', name: 'x' }]), { linked: [], taken: ['twitch'], noprofile: [] })
+  assert.deepEqual(rows.map(r => [r.discord_id, r.provider_account_id]), [['2', '5'], ['1', '9']])
+})
+
+test('upsertLinks race: B links the account between A\'s look and A\'s write; A is taken, A\'s old row survives', async () => {
+  // Write 0 is A's refresh of the same account (finds nothing), write 1 is A's move. B takes the account in between.
+  const { db, rows } = fakeTable([mine('twitch', '9', { name: 'old' })], (n, all) => {
+    if (n === 1) all.push(mine('twitch', '5', { discord_id: '2' }))
+  })
+  assert.deepEqual(await upsertLinks(db, '1', [{ provider: 'twitch', id: '5', name: 'x' }]), { linked: [], taken: ['twitch'], noprofile: [] })
+  assert.deepEqual(rows.map(r => [r.discord_id, r.provider_account_id, r.name]), [['1', '9', 'old'], ['2', '5', 'n']])
+})
+
+test('upsertLinks race: B links the account between A\'s look and A\'s first insert; A is taken, nothing of B\'s changes', async () => {
+  const { db, rows } = fakeTable([], (n, all) => {
+    if (n === 2) all.push(mine('twitch', '5', { discord_id: '2', name: 'b' }))
+  })
+  assert.deepEqual(await upsertLinks(db, '1', [{ provider: 'twitch', id: '5', name: 'x' }]), { linked: [], taken: ['twitch'], noprofile: [] })
+  assert.deepEqual(rows, [mine('twitch', '5', { discord_id: '2', name: 'b' })])
+})
+
+test('upsertLinks: a member without a member_profiles row (FK 23503) gets noprofile, nothing is written; 23505 stays taken', async () => {
+  const { db, rows } = fakeTable([mine('twitch', '5', { discord_id: '2' })], undefined, new Set(['1', '2']))
+  assert.deepEqual(await upsertLinks(db, '3', [{ provider: 'youtube', id: YT_ID, name: 'x' }]), { linked: [], taken: [], noprofile: ['youtube'] })
+  assert.equal(rows.length, 1)
+  assert.deepEqual(await upsertLinks(db, '1', [{ provider: 'twitch', id: '5', name: 'x' }]), { linked: [], taken: ['twitch'], noprofile: [] })
+})
+
+test('upsertLinks: any other database error throws', async () => {
+  const q = { eq: () => q, select: () => ({ data: null, error: { code: '42501', message: 'denied' } }) }
+  const db = { schema: () => ({}), from: () => ({ update: () => q }) }
+  await assert.rejects(upsertLinks(db, '1', [{ provider: 'twitch', id: '5', name: 'x' }]), /denied/)
 })
