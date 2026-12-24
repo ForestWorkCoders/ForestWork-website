@@ -1,6 +1,7 @@
 <template>
   <!-- The app has no <UApp>/TooltipProvider (app.vue is shared), so UTooltip would throw in SSR: this is a small
-       disclosure instead. A real <button> is focusable by keyboard and tappable; hover, focus and tap open it, Esc/blur/tap close it. -->
+       disclosure instead. A real <button> is focusable by keyboard and tappable; hover, focus and tap open it, Esc/blur/tap close it.
+       Hover is mouse-only so a tap's synthetic leave can't close it. -->
   <button
     :id="id"
     ref="trigger"
@@ -10,8 +11,8 @@
     @click="toggle"
     @focus="show"
     @blur="hide"
-    @mouseenter="show"
-    @mouseleave="hide"
+    @pointerenter="hover($event, show)"
+    @pointerleave="hover($event, hide)"
     @keydown.esc="hide"
   >
     Clutches<span class="sr-only"> (1vN rounds won)</span>
@@ -48,6 +49,9 @@ function show() {
 }
 const hide = () => {
   open.value = false
+}
+function hover(e: PointerEvent, action: () => void) {
+  if (e.pointerType === 'mouse') action()
 }
 // a tap focuses first (show), so the click that follows must not close it again
 function toggle() {
