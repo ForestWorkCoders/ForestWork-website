@@ -30,6 +30,7 @@ async function violations(page: Page) {
 
 async function openMatch(page: Page) {
   await page.goto(MATCH)
+  await hydrated(page)
   await expect(page.getByRole('heading', { level: 4 })).toHaveCount(2)
 }
 async function openStats(page: Page) {
