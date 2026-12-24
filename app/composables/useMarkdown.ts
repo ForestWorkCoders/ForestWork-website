@@ -8,8 +8,8 @@ let md: InstanceType<typeof MarkdownIt> | undefined
 export function useMarkdown() {
   if (md) return md
   md = new MarkdownIt({
-    // Raw HTML stays off: the markdown comes from a remote URL and is rendered with v-html.
-    html: false,
+    // The 3 info posts embed raw HTML (YouTube iframe, <img>, <center>); render() sanitises it below.
+    html: true,
     breaks: true,
     linkify: true,
     typographer: true
@@ -24,5 +24,11 @@ export function useMarkdown() {
       }
     }
   })
+
+  // Every render() goes through the sanitiser. A plain function, not a bound one, so an instance made with
+  // Object.create(md) (PostRows swaps the image rule) keeps its own renderer.
+  md.render = function (this: InstanceType<typeof MarkdownIt>, src: string, env?: unknown) {
+    return sanitizeMarkdownHtml(MarkdownIt.prototype.render.call(this, src, env))
+  }
   return md
 }

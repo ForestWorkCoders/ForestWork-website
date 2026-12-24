@@ -15,3 +15,11 @@ Matches are played on the first weekend of the month. See the [rules overview](/
 ## Contact
 
 Ask the organizer in the tournament channel if a table is missing a player.
+
+## Raw HTML
+
+<center><h1>Seed Banner</h1></center>
+
+<iframe class="w-full aspect-video rounded-lg shadow-lg mb-8" src="https://www.youtube.com/embed/seedvideo" title="seed video" allowfullscreen></iframe>
+
+<iframe src="https://evil.example/embed/x" title="blocked"></iframe>

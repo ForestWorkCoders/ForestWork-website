@@ -111,6 +111,15 @@ test.describe('mahjong tournament', () => {
     expect(css).toEqual({ type: 'disc', pad: '24px' })
   })
 
+  test('MJ-07b info tab: raw HTML in the markdown renders, only a YouTube iframe is kept, nothing shows as text', async ({ page }) => {
+    await page.route(/youtube\.com/, route => route.abort()) // the embed must not leave the local stack
+    await page.goto(`${t}?tab=info`)
+    await expect(page.locator('main center').getByRole('heading', { name: 'Seed Banner' })).toBeVisible()
+    await expect(page.locator('main iframe')).toHaveCount(1)
+    await expect(page.locator('main iframe')).toHaveAttribute('src', 'https://www.youtube.com/embed/seedvideo')
+    expect(await page.locator('main').innerText()).not.toMatch(/<center>|<iframe|&lt;/)
+  })
+
   test('MJ-08 result tab: standings table, matches list and replay links', { tag: '@smoke' }, async ({ page }) => {
     await page.goto(`${t}?tab=result`)
     await expect(page.getByRole('table').first()).toBeVisible()
