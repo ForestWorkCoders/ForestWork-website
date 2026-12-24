@@ -20,7 +20,7 @@ export function isMemberId(id: unknown): id is string {
 // Explicit column lists, never `*`. IDs come back as text: a bigint above 2^53 rounds in JS.
 // No `steam_key` and no `metadata` here, on purpose.
 export const USER_COLUMNS = 'discord_id:discord_id::text, username, global_name, server_nick, avatar, banner, guild_banner, created_at, joined_at, in_guild'
-export const PROFILE_COLUMNS = 'xp, is_currently_boosting, premium_since, historical_boost_months, server_coins, reputation, twitch_coins, forest_coins, bond_status, intro'
+export const PROFILE_COLUMNS = 'xp, is_currently_boosting, premium_since, historical_boost_months, forest_coins, nitro_crystals, bond_status, intro'
 export const PARTICIPANT_COLUMNS = 'account_id, nickname'
 export const KEY_COLUMNS = 'game_name, steam_app_id, steam_key, sent_at, redeemed_at'
 
@@ -59,10 +59,8 @@ export interface ProfileRow {
   is_currently_boosting?: boolean | null
   premium_since?: string | null
   historical_boost_months?: number | string | null
-  server_coins?: number | string | null
-  reputation?: number | string | null
-  twitch_coins?: number | string | null
   forest_coins?: number | string | null
+  nitro_crystals?: number | string | null
   bond_status?: string | null
   intro?: string | null
 }
@@ -79,7 +77,7 @@ export interface PublicProfile {
   joined_at: string | null
   in_guild: boolean
   boost: { is_boosting: boolean, since: string | null, historical_months: number }
-  wallet: { server_coins: number, reputation: number, twitch_coins: number, forest_coins: number }
+  wallet: { forest_coins: number, nitro_crystals: number }
   level: LevelProgress
   /** Member-written texts, null when unset */
   bond_status: string | null
@@ -114,10 +112,8 @@ export function toPublicProfile(user: UserRow, profile: ProfileRow | null | unde
       historical_months: num(p.historical_boost_months)
     },
     wallet: {
-      server_coins: num(p.server_coins),
-      reputation: num(p.reputation),
-      twitch_coins: num(p.twitch_coins),
-      forest_coins: num(p.forest_coins)
+      forest_coins: num(p.forest_coins),
+      nitro_crystals: num(p.nitro_crystals)
     },
     level: levelFromXp(num(p.xp)),
     bond_status: p.bond_status ?? null,
