@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { createClient } from '@supabase/supabase-js'
 import { createSortableColumns } from '~/utils/table'
 
 const props = defineProps({
@@ -9,7 +10,9 @@ const props = defineProps({
 // ----------------------------------------------------
 // 数据获取 (useAsyncData + Supabase RPC)
 // ----------------------------------------------------
-const supabase = useSupabaseClient()
+// An anonymous client of its own: the site no longer ships the Supabase module's browser plugin on every page
+const { url: supabaseUrl, key: supabaseKey } = useRuntimeConfig().public.supabase
+const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } })
 
 const { data: players, pending } = await useAsyncData(`pb2-stats-${props.tournamentId}`, async () => {
   const { data, error } = await supabase

@@ -87,6 +87,16 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-06-30',
 
+  hooks: {
+    // @nuxtjs/supabase registers a browser and a server plugin on every page: supabase-js with its Auth and Realtime
+    // clients in the entry chunk, and a session lookup on every request. Sign-in here is the Discord session cookie,
+    // not Supabase Auth, and pages read through /api. Drop both plugins; the server helpers (#supabase/server) stay.
+    // The one browser query (pb2/PlayerStats.vue) builds its own anonymous client.
+    'app:resolve'(app) {
+      app.plugins = app.plugins.filter(p => !/@nuxtjs[\\/]supabase[\\/].*plugins[\\/]supabase\.(client|server)/.test(p.src))
+    }
+  },
+
   vite: {
     optimizeDeps: {
       include: [
