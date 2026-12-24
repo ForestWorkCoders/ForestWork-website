@@ -1,10 +1,10 @@
 // server/discord/commands/cc.ts
 import type { H3Event } from 'h3'
-import { FORESTWORK_ICON_URL, getInteractionOption } from '../utils'
+import { FORESTWORK_ICON_URL, getInteractionOption, type DiscordInteraction } from '../utils'
 import { recordRoomPlayer } from '../room-player'
 import { rollCoC } from '../utils/cocDice'
 
-export async function handleCc(interaction: any, _event: H3Event) {
+export async function handleCc(interaction: DiscordInteraction, _event: H3Event) {
   const target = getInteractionOption<number>(interaction, 'value')
   const skill = getInteractionOption<string>(interaction, 'skill')?.trim() || '常規檢定'
   const bonus = getInteractionOption<number>(interaction, 'bonus') || 0

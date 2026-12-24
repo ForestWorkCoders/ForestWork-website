@@ -1,11 +1,14 @@
 // server/discord/commands/quaso.ts
 import type { H3Event } from 'h3'
 import { getSupabase } from '../../utils/supabase'
+import type { DiscordInteraction } from '../utils'
+
+interface GiveQuasoResult { success?: boolean, message?: string, remaining?: number }
 
 /**
  * 處理 Discord 右鍵上下文選單: [🥐 送 1 個 Quaso]
  */
-export async function handleGiveQuasoContextMenu(interaction: any, _event: H3Event) {
+export async function handleGiveQuasoContextMenu(interaction: DiscordInteraction, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const callerName = interaction.member?.nick || interaction.member?.user?.global_name || interaction.user?.username || '熱心群友'
   const targetId = String(interaction.data?.target_id || '')
@@ -30,7 +33,7 @@ export async function handleGiveQuasoContextMenu(interaction: any, _event: H3Eve
   }
 
   const supabase = getSupabase()
-  const { data: result, error } = await supabase.schema('trpg').rpc('give_quaso', {
+  const { data, error } = await supabase.schema('trpg').rpc('give_quaso', {
     p_giver_id: callerId,
     p_giver_name: callerName,
     p_receiver_id: targetId,
@@ -42,6 +45,7 @@ export async function handleGiveQuasoContextMenu(interaction: any, _event: H3Eve
     return { type: 4, data: { content: `❌ 投遞失敗，資料庫異常：${error.message}`, flags: 64 } }
   }
 
+  const result = data as GiveQuasoResult | null
   if (!result?.success) {
     return { type: 4, data: { content: result?.message || '🛑 投遞失敗！', flags: 64 } }
   }

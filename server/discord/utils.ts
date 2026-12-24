@@ -1,12 +1,90 @@
 // server/discord/utils.ts
+import type { Json } from '~/types/database.types'
 
 // ForestWork share image, used as the author/footer icon on bot embeds. Served from public/images/share.
 export const FORESTWORK_ICON_URL = 'https://forestwork.vercel.app/images/share/forestwork-share.png'
 
-export function getInteractionOption<T = any>(interaction: any, name: string): T | undefined {
+// Only the parts of a Discord interaction payload the bot reads (the webhook body is untyped JSON).
+export interface DiscordUser {
+  id: string
+  username?: string
+  bot?: boolean
+  global_name?: string | null
+  avatar?: string | null
+}
+
+export interface DiscordOption {
+  name: string
+  focused?: boolean
+  value?: string | number | boolean
+  options?: DiscordOption[]
+}
+
+export interface DiscordComponent {
+  custom_id?: string
+  value?: string
+  values?: string[]
+  component?: DiscordComponent
+  components?: DiscordComponent[]
+}
+
+export interface DiscordAttachment {
+  url: string
+  filename?: string
+  content_type?: string
+  size?: number
+}
+
+export interface DiscordInteraction {
+  id: string
+  application_id: string
+  token: string
+  channel_id?: string
+  guild_id?: string
+  channel?: { type?: number }
+  user?: DiscordUser
+  member?: {
+    nick?: string | null
+    permissions?: string
+    roles?: string[]
+    user?: DiscordUser
+  }
+  data?: {
+    name?: string
+    custom_id?: string
+    target_id?: string
+    options?: DiscordOption[]
+    components?: DiscordComponent[]
+    resolved?: {
+      users?: Record<string, DiscordUser>
+      members?: Record<string, { nick?: string | null }>
+      attachments?: Record<string, DiscordAttachment>
+    }
+  }
+}
+
+/** The user who ran the command: guild member first, DM user otherwise. */
+export function callerIdOf(interaction: DiscordInteraction): string {
+  return interaction.member?.user?.id || interaction.user?.id || ''
+}
+
+/**
+ * Discord IDs are bigint columns. The generated types say `number`, but a snowflake is above 2^53,
+ * so the id must reach PostgREST as its decimal string. This is the one place that cast lives.
+ */
+export function dbId(id: string): number {
+  return id as unknown as number
+}
+
+/** Narrow a jsonb column that holds a `{ name: number }` map (attributes, skills). */
+export function asNumberMap(value: Json | undefined): Record<string, number> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, number> : {}
+}
+
+export function getInteractionOption<T = string | number | boolean>(interaction: DiscordInteraction, name: string): T | undefined {
   const options = interaction.data?.options
   if (!Array.isArray(options)) return undefined
-  const target = options.find((opt: any) => opt.name === name)
+  const target = options.find(opt => opt.name === name)
   return target ? (target.value as T) : undefined
 }
 

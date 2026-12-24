@@ -1,15 +1,18 @@
 // server/discord/commands/dump-ids.ts
 import type { H3Event } from 'h3'
 import { waitUntil } from '@vercel/functions'
+import type { DiscordInteraction } from '../utils'
 
 // Administrator bit in Discord's permission bitfield (matches default_member_permissions '8' at registration)
 const ADMINISTRATOR = 1n << 3n
 
+interface GuildMember { roles?: string[], user: { id: string } }
+
 /**
  * 分頁拉取伺服器全量成員（自動跨越 1000 人限制，杜絕漏人）
  */
-async function fetchAllGuildMembers(guildId: string, botToken: string): Promise<any[]> {
-  const members: any[] = []
+async function fetchAllGuildMembers(guildId: string, botToken: string): Promise<GuildMember[]> {
+  const members: GuildMember[] = []
   let lastId = '0'
   let hasMore = true
 
@@ -48,7 +51,7 @@ async function fetchAllGuildMembers(guildId: string, botToken: string): Promise<
   return members
 }
 
-export async function handleDumpIds(interaction: any, _event: H3Event) {
+export async function handleDumpIds(interaction: DiscordInteraction, _event: H3Event) {
   const guildId = interaction.guild_id
   if (!guildId) {
     return {
@@ -67,7 +70,7 @@ export async function handleDumpIds(interaction: any, _event: H3Event) {
     }
   }
 
-  const roleOption = interaction.data?.options?.find((o: any) => o.name === 'role')
+  const roleOption = interaction.data?.options?.find(o => o.name === 'role')
   const roleId = String(roleOption?.value || '')
 
   const botToken = process.env.DISCORD_BOT_TOKEN
@@ -91,7 +94,7 @@ export async function handleDumpIds(interaction: any, _event: H3Event) {
       const allMembers = await fetchAllGuildMembers(guildId, botToken)
 
       // 過濾身分組成員
-      const targetMembers = allMembers.filter((m: any) =>
+      const targetMembers = allMembers.filter(m =>
         Array.isArray(m.roles) && m.roles.includes(roleId)
       )
 
@@ -108,7 +111,7 @@ export async function handleDumpIds(interaction: any, _event: H3Event) {
       }
 
       // 生成格式化清單
-      const tagContent = targetMembers.map((m: any) => `<@${m.user.id}>`).join('\n')
+      const tagContent = targetMembers.map(m => `<@${m.user.id}>`).join('\n')
 
       // 構建合規的 Discord API v10 Multipart 表單
       const formData = new FormData()
