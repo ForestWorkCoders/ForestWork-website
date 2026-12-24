@@ -16,7 +16,8 @@ import { hydrated } from './helpers'
 const T = '11111111-1111-4111-8111-111111111111'
 const MATCH = `/games/plazmaburst/tournaments/${T}/matches/55555555-0000-4000-8000-000000000001`
 const STATS = `/games/plazmaburst/tournaments/${T}?tab=stats`
-const SHOTS = process.env.PB2_SHOTS || 'D:/Owner/Documents/GitHub/ForestWorkWebsite-FixedCommitTimeline/5. Screenshots'
+// Screenshots are written only when PB2_SHOTS names a folder
+const SHOTS = process.env.PB2_SHOTS
 // html-has-lang is a site-wide known finding (A11Y-F1, see a11y-axe.spec.ts); no other rule is ignored.
 const LANG = 'html-has-lang'
 
@@ -37,8 +38,9 @@ async function openStats(page: Page) {
   await expect(page.getByRole('columnheader', { name: 'Clutches', exact: true })).toBeVisible()
 }
 
-// Light/Dark evidence for the PR (not an assertion)
+// Light/Dark evidence for the PR (not an assertion); no-op without PB2_SHOTS
 async function shot(page: Page, target: import('@playwright/test').Locator, name: string) {
+  if (!SHOTS) return
   mkdirSync(SHOTS, { recursive: true })
   await target.screenshot({ path: `${SHOTS}/pb2-polish-${name}.png` })
 }
