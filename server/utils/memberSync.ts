@@ -147,16 +147,16 @@ export const BANNER_USERS_MAX_PER_RUN = 25
 export const BANNER_PASS_BUDGET_MS = 15_000
 
 /** The slice of the Supabase query builder the batch selection uses (lets tests record the calls). */
-export interface BannerBatchQuery<T> {
-  select: (columns: string) => T
-  eq: (column: string, value: boolean) => T
-  is: (column: string, value: null) => T
-  order: (column: string, opts: { ascending: boolean, nullsFirst: boolean }) => T
+export interface BannerBatchQuery {
+  select: (columns: string) => BannerBatchQuery
+  eq: (column: string, value: boolean) => BannerBatchQuery
+  is: (column: string, value: null) => BannerBatchQuery
+  order: (column: string, opts: { ascending: boolean, nullsFirst: boolean }) => BannerBatchQuery
   limit: (n: number) => PromiseLike<{ data: { discord_id: unknown }[] | null, error: { message: string } | null }>
 }
 
 /** In-guild members without a server banner, never-checked first, then oldest banner_checked_at. */
-export function selectBannerBatch(q: BannerBatchQuery<any>, max = BANNER_USERS_MAX_PER_RUN) {
+export function selectBannerBatch(q: BannerBatchQuery, max = BANNER_USERS_MAX_PER_RUN) {
   return q.select('discord_id::text') // bigint: read as text, a JS number would round IDs above 2^53
     .eq('in_guild', true)
     .is('guild_banner', null)

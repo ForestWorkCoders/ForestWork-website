@@ -17,8 +17,20 @@ export interface TournamentTab {
   hidden?: boolean // leave the tab out (e.g. no data to show)
 }
 
+// Only what the header card reads; the pages pass their whole tournament row.
+export interface TournamentHeader {
+  title?: string
+  imageUrl?: string
+  duration?: string
+  status?: string
+  organizer?: string
+  region?: string
+  tier?: string | number | null
+  content_url?: string
+}
+
 const props = defineProps<{
-  tournament: Record<string, any> | null | undefined
+  tournament: TournamentHeader | null | undefined
   pending: boolean
   error: { message: string } | null | undefined
   game: TournamentGame
@@ -275,7 +287,7 @@ const breadcrumb = computed(() => [
                   <slot :name="tab.slot">
                     <TournamentInfo
                       v-if="tab.slot === 'info'"
-                      :content-url="tournament.content_url || null"
+                      :content-url="tournament.content_url || undefined"
                     />
                   </slot>
                 </div>
@@ -290,13 +302,13 @@ const breadcrumb = computed(() => [
             <slot :name="visibleTabs[0]!.slot">
               <TournamentInfo
                 v-if="visibleTabs[0]!.slot === 'info'"
-                :content-url="tournament.content_url || null"
+                :content-url="tournament.content_url || undefined"
               />
             </slot>
           </div>
           <TournamentInfo
             v-else
-            :content-url="tournament.content_url || null"
+            :content-url="tournament.content_url || undefined"
           />
         </div>
       </UContainer>

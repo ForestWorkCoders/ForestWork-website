@@ -349,9 +349,29 @@ function getCurrentNode(): VFSNode {
 // ==========================================
 // 动态关卡数据水合引擎 (支持多文本文件与代码注入)
 // ==========================================
+interface ChallengeDto {
+  id?: string
+  title: string
+  category: string
+  prompt?: string
+  description?: string
+  current_points: number
+  solve_count: number
+  files?: Record<string, string | { artifact_url?: string } | null>
+}
+
+interface WhoisDto {
+  found: boolean
+  accountId: string
+  rank: number | string
+  totalScore: number
+  solvesCount: number
+  solves: { category: string, title: string, points: number, solvedAt: string }[]
+}
+
 async function hydrateChallenges(): Promise<string[]> {
   try {
-    const data = await $fetch<any[]>('/api/ctf/challenges', { headers: props.host.headers() })
+    const data = await $fetch<ChallengeDto[]>('/api/ctf/challenges', { headers: props.host.headers() })
     if (!data || !vfs['challenges']) return []
 
     // ★ 核心好品味：水合前彻底清空旧挂载，消灭任何 HMR 或旧迭代残留的脏目录！
@@ -379,7 +399,7 @@ async function hydrateChallenges(): Promise<string[]> {
       let currentCursor = challengesRoot // 每次迭代必须严格从根游标出发！
 
       for (let i = 0; i < segments.length - 1; i++) {
-        const seg = segments[i]
+        const seg = segments[i]!
         if (!currentCursor[seg] || currentCursor[seg].type !== 'dir') {
           currentCursor[seg] = {
             type: 'dir',
@@ -389,7 +409,7 @@ async function hydrateChallenges(): Promise<string[]> {
         currentCursor = currentCursor[seg].children!
       }
 
-      const leafName = segments[segments.length - 1]
+      const leafName = segments[segments.length - 1]!
       if (!currentCursor[leafName] || currentCursor[leafName].type !== 'dir') {
         currentCursor[leafName] = {
           type: 'dir',
@@ -423,8 +443,8 @@ async function hydrateChallenges(): Promise<string[]> {
             } else {
               targetContainer[cleanName] = { type: 'file', content: val.replace(/\\n/g, '\n') }
             }
-          } else if (typeof val === 'object' && val !== null && (val as any).artifact_url) {
-            targetContainer[cleanName] = { type: 'file', isBinary: true, artifactUrl: (val as any).artifact_url }
+          } else if (typeof val === 'object' && val !== null && val.artifact_url) {
+            targetContainer[cleanName] = { type: 'file', isBinary: true, artifactUrl: val.artifact_url }
           }
         }
       }
@@ -605,7 +625,7 @@ const commands: Record<string, (args: string[]) => void> = {
     appendHistory(`[TELEMETRY] 尋轉關於 ${target} 的記錄...`, 'system')
 
     try {
-      const res = await $fetch<any>('/api/ctf/whois', {
+      const res = await $fetch<WhoisDto>('/api/ctf/whois', {
         headers: props.host.headers(),
         params: { operator: target }
       })
@@ -629,7 +649,7 @@ const commands: Record<string, (args: string[]) => void> = {
         return
       }
 
-      res.solves.forEach((s: any) => {
+      res.solves.forEach((s) => {
         const catStr = `[${s.category}]`.padEnd(8)
         const titleStr = padEndVisual(s.title, 20)
         const ptsStr = `(+${s.points} pts)`.padStart(11)

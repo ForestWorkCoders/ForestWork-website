@@ -1,7 +1,7 @@
 // server/discord/commands/arrange.ts
 import crypto from 'node:crypto'
 import type { H3Event } from 'h3'
-import { getInteractionOption, tokenizeChoices } from '../utils'
+import { getInteractionOption, tokenizeChoices, type DiscordInteraction } from '../utils'
 
 /**
  * Fisher-Yates (Knuth) 密码学洗牌算法
@@ -24,7 +24,7 @@ function shuffleArray<T>(array: T[]): T[] {
   return result
 }
 
-export async function handleArrange(interaction: any, _event: H3Event) {
+export async function handleArrange(interaction: DiscordInteraction, _event: H3Event) {
   const rawInput = getInteractionOption<string>(interaction, 'items') || ''
   const groupsCount = getInteractionOption<number>(interaction, 'groups')
   const items = tokenizeChoices(rawInput)

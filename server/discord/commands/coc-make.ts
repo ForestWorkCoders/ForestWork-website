@@ -1,7 +1,7 @@
 // server/discord/commands/coc-make.ts
 import crypto from 'node:crypto'
 import type { H3Event } from 'h3'
-import { FORESTWORK_ICON_URL, getInteractionOption } from '../utils'
+import { FORESTWORK_ICON_URL, getInteractionOption, type DiscordInteraction } from '../utils'
 
 const d6 = () => crypto.randomInt(1, 7)
 const rollSum = (n: number, add: number = 0) =>
@@ -29,7 +29,7 @@ export function generateCocAttributes() {
   return { g1Pct, g2Pct, luckA, luckB, autoTemplate, blankTemplate }
 }
 
-export async function handleCocMake(interaction: any, _event: H3Event) {
+export async function handleCocMake(interaction: DiscordInteraction, _event: H3Event) {
   const isSecret = Boolean(getInteractionOption<boolean>(interaction, 'secret'))
   const callerId = interaction.member?.user?.id || interaction.user?.id
   const data = generateCocAttributes()

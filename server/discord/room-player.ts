@@ -1,5 +1,6 @@
 // server/discord/room-player.ts
 import { getSupabase } from '../utils/supabase'
+import type { DiscordInteraction } from './utils'
 
 // /room open makes private threads (12); public threads (11) are accepted too
 const THREAD_TYPES = [11, 12]
@@ -9,8 +10,9 @@ const THREAD_TYPES = [11, 12]
  * The database function ignores threads that aren't an active room, GMs, and players already listed.
  * A failure is logged and never stops the roll.
  */
-export async function recordRoomPlayer(interaction: any): Promise<void> {
-  if (!THREAD_TYPES.includes(interaction.channel?.type)) return
+export async function recordRoomPlayer(interaction: DiscordInteraction): Promise<void> {
+  const channelType = interaction.channel?.type
+  if (channelType === undefined || !THREAD_TYPES.includes(channelType)) return
 
   const { error } = await getSupabase().schema('trpg').rpc('record_room_player', {
     p_main_thread_id: String(interaction.channel_id),

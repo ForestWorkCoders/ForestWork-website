@@ -1,6 +1,12 @@
 // server/discord/commands/room.ts
 import { waitUntil } from '@vercel/functions'
 import { getSupabase } from '../../utils/supabase'
+import type { DiscordInteraction, DiscordOption } from '../utils'
+import type { Tables } from '~/types/database.types'
+
+type Room = Tables<{ schema: 'trpg' }, 'room_sessions'>
+
+const messageOf = (e: unknown) => (e as { message?: string }).message
 
 // ★★★ 核心門禁：跑團房間管理專屬身分組 ID ★★★
 const REQUIRED_ROOM_ROLE_ID = '919954440709087252'
@@ -9,7 +15,7 @@ const REQUIRED_PARENT_CHANNEL_ID = '1556515164252278904'
 /**
  * 斯巴達式 Discord REST API 內部調用器
  */
-async function discordApi(path: string, method: string = 'GET', body?: any) {
+async function discordApi(path: string, method: string = 'GET', body?: unknown): Promise<{ id: string }> {
   const token = process.env.DISCORD_BOT_TOKEN
   if (!token) throw new Error('[Fatal] 缺少 DISCORD_BOT_TOKEN 環境變數！')
 
@@ -28,14 +34,15 @@ async function discordApi(path: string, method: string = 'GET', body?: any) {
     throw new Error(`Discord API ${method}${path} 失敗 (${res.status}):${errText}`)
   }
 
-  return method === 'GET' || res.status !== 204 ? await res.json().catch(() => ({})) : null
+  // Only the thread-create calls read `.id`; DELETE/PATCH callers ignore the (possibly null) result
+  return (method === 'GET' || res.status !== 204 ? await res.json().catch(() => ({})) : null) as { id: string }
 }
 
 /**
  * 輔助函數：從 options 陣列中快速提取純淨值
  */
-function getOptionValue<T = any>(options: any[] | undefined, name: string): T | undefined {
-  return options?.find((o: any) => o.name === name)?.value
+function getOptionValue<T>(options: DiscordOption[] | undefined, name: string): T | undefined {
+  return options?.find(o => o.name === name)?.value as T | undefined
 }
 
 // ============================================================================
@@ -43,12 +50,12 @@ function getOptionValue<T = any>(options: any[] | undefined, name: string): T | 
 // (cold start). Reply "thinking…" at once, finish in the background, then replace that reply
 // with the result. Quick checks run before this, so their errors stay instant and private.
 // ============================================================================
-function deferReply(interaction: any, work: () => Promise<string>) {
+function deferReply(interaction: DiscordInteraction, work: () => Promise<string>) {
   const appId = process.env.DISCORD_APPLICATION_ID || interaction.application_id
   const url = `https://discord.com/api/v10/webhooks/${appId}/${interaction.token}/messages/@original`
 
   const task = work()
-    .catch((err: any) => `❌ ${err.message}`)
+    .catch((err: unknown) => `❌ ${messageOf(err)}`)
     .then(content => fetch(url, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -58,7 +65,7 @@ function deferReply(interaction: any, work: () => Promise<string>) {
     .then(async (res) => {
       if (!res.ok) console.error('[Room Reply Edit Failed]:', res.status, await res.text().catch(() => ''))
     })
-    .catch((err: any) => console.error('[Room Reply Edit Failed]:', err))
+    .catch((err: unknown) => console.error('[Room Reply Edit Failed]:', err))
 
   waitUntil(task)
   return { type: 5 } // DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE
@@ -81,12 +88,12 @@ async function findRoom(channelId: string) {
 }
 
 const NOT_A_ROOM = { type: 4, data: { content: '❌ 當前頻道不是一個進行中的跑團房間子區！', flags: 64 } }
-const dbReadFailed = (err: any) => ({ type: 4, data: { content: `❌ ${err.message}`, flags: 64 } })
+const dbReadFailed = (err: { message?: string }) => ({ type: 4, data: { content: `❌ ${err.message}`, flags: 64 } })
 
 // ============================================================================
 // 子指令 1: 開啟跑團房間 (/room open)
 // ============================================================================
-async function handleOpen(interaction: any, subOptions: any[]) {
+async function handleOpen(interaction: DiscordInteraction, subOptions: DiscordOption[]) {
   const channelId = String(interaction.channel_id)
   const callerId = String(interaction.member?.user?.id || interaction.user?.id)
   const title = getOptionValue<string>(subOptions, 'title') || '未命名模組'
@@ -173,7 +180,7 @@ async function handleOpen(interaction: any, subOptions: any[]) {
 // ============================================================================
 // 子指令 2: 追加 GM (/room add_gm)
 // ============================================================================
-async function handleAddGm(interaction: any, subOptions: any[]) {
+async function handleAddGm(interaction: DiscordInteraction, subOptions: DiscordOption[]) {
   const currentChannelId = String(interaction.channel_id)
   const callerId = String(interaction.member?.user?.id || interaction.user?.id)
   const targetUserId = getOptionValue<string>(subOptions, 'user')
@@ -182,7 +189,7 @@ async function handleAddGm(interaction: any, subOptions: any[]) {
     return { type: 4, data: { content: '⚠️ 請指定一位要晉升為協作 GM 的成員！', flags: 64 } }
   }
 
-  let room: any
+  let room: Room | null
   try {
     room = await findRoom(currentChannelId)
   } catch (e) {
@@ -228,13 +235,13 @@ async function handleAddGm(interaction: any, subOptions: any[]) {
 // ============================================================================
 // 子指令 3: 結案存檔 (/room close)
 // ============================================================================
-async function handleClose(interaction: any, subOptions: any[]) {
+async function handleClose(interaction: DiscordInteraction, subOptions: DiscordOption[]) {
   const currentChannelId = String(interaction.channel_id)
   const callerId = String(interaction.member?.user?.id || interaction.user?.id)
   const summary = getOptionValue<string>(subOptions, 'summary') || '模組圓滿完結'
 
   // 1. 取得當前房間 (支援在 main_thread 或 gm_thread 敲指令結案)
-  let room: any
+  let room: Room | null
   try {
     room = await findRoom(currentChannelId)
   } catch (e) {
@@ -281,8 +288,8 @@ async function handleClose(interaction: any, subOptions: any[]) {
     const lock = (threadId: string) =>
       discordApi(`/channels/${threadId}`, 'PATCH', { archived: true, locked: true })
         .then(() => true)
-        .catch((e: any) => {
-          console.error(`[Thread Lock Failed for ${threadId}]:`, e.message)
+        .catch((e: unknown) => {
+          console.error(`[Thread Lock Failed for ${threadId}]:`, messageOf(e))
           return false
         })
 
@@ -312,7 +319,7 @@ async function handleClose(interaction: any, subOptions: any[]) {
 // ============================================================================
 // 子指令 4: 檔案館檢索 (/room archive)
 // ============================================================================
-async function handleArchive(interaction: any, subOptions: any[]) {
+async function handleArchive(interaction: DiscordInteraction, subOptions: DiscordOption[]) {
   const guildId = String(interaction.guild_id || '')
   const callerId = String(interaction.member?.user?.id || interaction.user?.id)
   const filterGmId = getOptionValue<string>(subOptions, 'gm')
@@ -387,7 +394,7 @@ async function handleArchive(interaction: any, subOptions: any[]) {
 // ============================================================================
 // ★ 全域統一調度入口：handleRoomCommand (補齊身分組門禁與完整任務分發)
 // ============================================================================
-export async function handleRoomCommand(interaction: any) {
+export async function handleRoomCommand(interaction: DiscordInteraction) {
   // 1. 身分組門禁檢查
   const callerRoles: string[] = interaction.member?.roles || []
   if (!callerRoles.includes(REQUIRED_ROOM_ROLE_ID)) {

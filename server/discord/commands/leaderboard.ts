@@ -1,6 +1,7 @@
 // server/discord/commands/leaderboard.ts
 import type { H3Event } from 'h3'
 import { getSupabase } from '../../utils/supabase'
+import type { DiscordInteraction } from '../utils'
 
 // -------------------------------------------------------------
 // 共用排行榜 Embed：每個榜只提供資料，版面由這裡統一
@@ -218,7 +219,7 @@ export async function renderQuasoLeaderboardPayload(mode: 'received' | 'sent', v
   const rankOf = (total: number) => all.filter(r => Number(r.total) > total).length + 1
 
   // 今日剩餘額度
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = new Date().toISOString().slice(0, 10)
   const { data: todayRecords } = await supabase
     .schema('trpg')
     .from('quaso_transactions')
@@ -301,14 +302,14 @@ export async function renderCtfLeaderboardPayload(viewerId: string) {
 // -------------------------------------------------------------
 // 3. 斜槓指令入口 (/leaderboard)
 // -------------------------------------------------------------
-export async function handleLeaderboardCommand(interaction: any, _event: H3Event) {
+export async function handleLeaderboardCommand(interaction: DiscordInteraction, _event: H3Event) {
   const callerId = String(interaction.member?.user?.id || interaction.user?.id || '')
   const subCommand = interaction.data?.options?.[0]?.name
   const subOptions = interaction.data?.options?.[0]?.options || []
 
   if (subCommand === 'curse') {
-    const inputYear = subOptions.find((o: any) => o.name === 'year')?.value
-    const inputMode = subOptions.find((o: any) => o.name === 'mode')?.value
+    const inputYear = subOptions.find(o => o.name === 'year')?.value
+    const inputMode = subOptions.find(o => o.name === 'mode')?.value
 
     const queryYear = inputYear ? Number(inputYear) : new Date().getFullYear()
     const mode = inputMode === 'ratio' ? 'ratio' : 'count'
@@ -322,7 +323,7 @@ export async function handleLeaderboardCommand(interaction: any, _event: H3Event
   }
 
   if (subCommand === 'quaso') {
-    const mode = subOptions.find((o: any) => o.name === 'mode')?.value || 'received'
+    const mode = subOptions.find(o => o.name === 'mode')?.value === 'sent' ? 'sent' : 'received'
     const payload = await renderQuasoLeaderboardPayload(mode, callerId)
     return { type: 4, data: payload }
   }
@@ -332,7 +333,7 @@ export async function handleLeaderboardCommand(interaction: any, _event: H3Event
   }
 
   if (subCommand === 'skill') {
-    const inputModule = subOptions.find((o: any) => o.name === 'module')?.value
+    const inputModule = subOptions.find(o => o.name === 'module')?.value
     const targetModuleId = inputModule ? Number(inputModule) : 1
     const payload = await renderSkillLeaderboardPayload(targetModuleId, callerId)
     return {
@@ -445,7 +446,10 @@ export async function renderSkillLeaderboardPayload(moduleId: number, viewerId: 
     .eq('module_id', mod.id)
     .order('global_rank', { ascending: true })
     .limit(10)
-  const top = topList || []
+  // The view's columns are typed nullable; a ranked row always has a rank and a score
+  const top = (topList || []).flatMap(r =>
+    r.global_rank === null || r.score === null ? [] : [{ ...r, global_rank: r.global_rank, score: r.score }]
+  )
 
   // 個人 PB：在前 10 名裡就直接用，不在才單獨反查
   let mine: { global_rank: number, score: number, rating: string | null } | null = null
@@ -460,7 +464,9 @@ export async function renderSkillLeaderboardPayload(moduleId: number, viewerId: 
         .eq('discord_id', String(viewerId))
         .maybeSingle()
       if (error) console.error('[-] 個人戰術檔案反查異常:', error.message)
-      mine = data
+      mine = data && data.global_rank !== null && data.score !== null
+        ? { global_rank: data.global_rank, score: data.score, rating: data.rating }
+        : null
     }
   }
 

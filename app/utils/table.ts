@@ -1,5 +1,7 @@
 import { h } from 'vue'
 
+interface SortRow { getValue: (id: string) => unknown }
+
 export interface ColumnConfig {
   id?: string
   accessorKey: string
@@ -7,8 +9,8 @@ export interface ColumnConfig {
   sortable?: boolean
   size?: number
   class?: string
-  sortingFn?: any
-  [key: string]: any
+  sortingFn?: (a: SortRow, b: SortRow, id: string) => number
+  [key: string]: unknown
 }
 
 /**
@@ -70,7 +72,7 @@ export function createSortableColumns(columns: ColumnConfig[]) {
     const isRight = col.class?.includes('text-right')
 
     return {
-      cell: ({ getValue }: any) => {
+      cell: ({ getValue }: { getValue: () => unknown }) => {
         const v = getValue()
         return v == null || v === '' ? '–' : v
       },
@@ -80,7 +82,7 @@ export function createSortableColumns(columns: ColumnConfig[]) {
 
       header: col.sortable === false
         ? col.header
-        : ({ column }: any) => {
+        : ({ column }: { column: { getIsSorted: () => false | 'asc' | 'desc', toggleSorting: (desc?: boolean) => void } }) => {
             const sorted = column.getIsSorted()
             const isSorted = Boolean(sorted)
             const isDesc = sorted === 'desc'

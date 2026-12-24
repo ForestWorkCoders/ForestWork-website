@@ -1,5 +1,6 @@
 // scripts/mahjongSoul-recalculate-mr.ts
 import { createClient } from '@supabase/supabase-js'
+import type { TablesInsert } from '../app/types/database.types'
 
 // ★ 核心修復：使用 Node.js 原生內建方法加載 .env，徹底揚掉 dotenv！
 try {
@@ -143,7 +144,7 @@ async function run() {
     })
 
     // 歸檔該年度有參賽記錄的選手 (played > 0)
-    const activePlayerUpdates: any[] = []
+    const activePlayerUpdates: TablesInsert<{ schema: 'mahjong' }, 'player_yearly_mr'>[] = []
     playerMatchesCount.forEach((played, accountId) => {
       if (played > 0) {
         activePlayerUpdates.push({

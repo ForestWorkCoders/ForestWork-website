@@ -6,20 +6,28 @@ export const DISCORD_SERVER = 'discord.com/servers/510192195509157909'
 // Vercel analytics scripts only load on Vercel; local/preview builds 404 them. Unrelated to the page under test.
 const analytics = /_vercel\/(insights|speed-insights)/
 
+// What the tests read off `window` inside page.evaluate.
+declare global {
+  interface Window {
+    __copied: string[]
+    useNuxtApp: () => { isHydrating: boolean, $router: { push: (to: string) => Promise<unknown> } }
+  }
+}
+
 /** Replace clipboard.writeText before the page runs, so no copy button can touch the real clipboard. */
 export async function stubClipboard(page: Page) {
   await page.addInitScript(() => {
-    ;(window as any).__copied = []
+    ;window.__copied = []
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: async (t: string) => { (window as any).__copied.push(t) } }
+      value: { writeText: async (t: string) => { window.__copied.push(t) } }
     })
   })
 }
 
 /** Waits until Nuxt has hydrated the page. SSR HTML is visible and fillable before then, but its event handlers are not attached yet, so a keypress or click made earlier is silently lost. */
 export async function hydrated(page: Page) {
-  await page.waitForFunction(() => (window as any).useNuxtApp?.().isHydrating === false)
+  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
 }
 
 /** Collects uncaught errors and console errors (analytics noise skipped). */

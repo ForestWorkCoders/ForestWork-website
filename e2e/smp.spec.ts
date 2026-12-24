@@ -21,7 +21,7 @@ test.describe('minecraft smp', () => {
     await page.goto(PATH, { waitUntil: 'load' })
     await page.getByRole('button', { name: 'Coming Soon' }).click()
     await expect(page.getByText('told you to coming soon :(')).toBeVisible()
-    expect(await page.evaluate(() => (window as any).__copied)).toEqual([])
+    expect(await page.evaluate(() => window.__copied)).toEqual([])
   })
 
   test('SMP-03 hero video does not preload the whole file and is served as mp4; still image served', async ({ page, request }) => {

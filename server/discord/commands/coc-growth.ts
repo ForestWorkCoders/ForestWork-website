@@ -1,15 +1,16 @@
 // server/discord/commands/en.ts
 import crypto from 'node:crypto'
 import type { H3Event } from 'h3'
-import { FORESTWORK_ICON_URL, getInteractionOption } from '../utils'
+import { FORESTWORK_ICON_URL, asNumberMap, callerIdOf, dbId, getInteractionOption, type DiscordInteraction } from '../utils'
+import type { Tables } from '~/types/database.types'
 import { recordRoomPlayer } from '../room-player'
 import { getSupabase } from '../../utils/supabase'
 
 const d100 = () => crypto.randomInt(1, 101)
 const d10 = () => crypto.randomInt(1, 11)
 
-export async function handleCocGrowth(interaction: any, _event: H3Event) {
-  const callerId = interaction.member?.user?.id || interaction.user?.id
+export async function handleCocGrowth(interaction: DiscordInteraction, _event: H3Event) {
+  const callerId = callerIdOf(interaction)
   const skillParam = getInteractionOption<string>(interaction, 'skill')?.trim()
   const targetParam = getInteractionOption<number>(interaction, 'target')
 
@@ -26,7 +27,7 @@ export async function handleCocGrowth(interaction: any, _event: H3Event) {
 
   const supabase = getSupabase()
   let currentVal = targetParam ?? 0
-  let activeChar: any = null
+  let activeChar: Tables<{ schema: 'trpg' }, 'characters'> | null = null
 
   // -------------------------------------------------------------
   // 模式 A：傳入了 skill 名稱 ➔ 自動從當前出戰角色卡尋址
@@ -36,7 +37,7 @@ export async function handleCocGrowth(interaction: any, _event: H3Event) {
       .schema('trpg')
       .from('characters')
       .select('*')
-      .eq('discord_id', callerId)
+      .eq('discord_id', dbId(callerId))
       .eq('is_active', true)
       .maybeSingle()
 
@@ -51,14 +52,14 @@ export async function handleCocGrowth(interaction: any, _event: H3Event) {
     }
 
     activeChar = char
-    const charSkills = char.skills || {}
-    const charAttrs = char.attributes || {}
+    const skillVal = asNumberMap(char.skills)[skillParam]
+    const attrVal = asNumberMap(char.attributes)[skillParam.toUpperCase()]
 
     // 優先從技能字典抓，抓不到從八圍屬性抓
-    if (charSkills[skillParam] !== undefined) {
-      currentVal = charSkills[skillParam]
-    } else if (charAttrs[skillParam.toUpperCase()] !== undefined) {
-      currentVal = charAttrs[skillParam.toUpperCase()]
+    if (skillVal !== undefined) {
+      currentVal = skillVal
+    } else if (attrVal !== undefined) {
+      currentVal = attrVal
     } else if (targetParam !== undefined) {
       currentVal = targetParam
     } else {
@@ -99,7 +100,7 @@ export async function handleCocGrowth(interaction: any, _event: H3Event) {
 
     // ★★★ 核心好品味：只要綁定了活躍角色卡，成功後立刻原子級寫庫！★★★
     if (activeChar && skillParam) {
-      const skills = { ...(activeChar.skills || {}) }
+      const skills = { ...asNumberMap(activeChar.skills) }
       skills[skillParam] = newVal
 
       const { error: updateErr } = await supabase

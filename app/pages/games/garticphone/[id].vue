@@ -37,9 +37,17 @@ useHead({
   ]
 })
 
+interface GarticSession {
+  title: string
+  topic: string
+  author: string
+  baseUrl: string
+  chains: { id: string, frames: string[] }[]
+}
+
 const { data: sessionData, error } = await useAsyncData(
   `gartic-session-${sessionId}`,
-  () => $fetch<any>(`/data/${sessionId}.json`),
+  () => $fetch<GarticSession>(`/data/${sessionId}.json`),
   { server: false }
 )
 
