@@ -111,7 +111,8 @@ const roleColor = {
 
             <div class="flex items-center gap-3 flex-1 min-w-0">
               <UAvatar
-                :src="player.avatar"
+                :src="discordAvatarSized(player.avatar)"
+                loading="lazy"
                 :alt="player.name"
                 size="sm"
               />
