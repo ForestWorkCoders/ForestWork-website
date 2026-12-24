@@ -58,7 +58,7 @@ const profile = (bond: string | null, intro: string | null, mahjong: unknown = n
   discord_id: OWNER_ID, username: 'forest_fan', global_name: 'Forest Fan', server_nick: 'Tree Keeper',
   avatar_url: 'https://cdn.discordapp.com/avatars/1/a.png', banner_url: 'https://cdn.discordapp.com/banners/1/b.png',
   account_created_at: '2020-03-15T00:00:00Z', joined_at: '2021-07-04T12:00:00Z', in_guild: true,
-  boost: { is_boosting: false, since: null, historical_months: 0 }, wallet: { server_coins: 12 },
+  boost: { is_boosting: false, since: null, historical_months: 0 }, wallet: { forest_coins: 12, nitro_crystals: 3 },
   level: { level: 11, xp: 215, into_level: 15, per_level: 20 }, mahjong, bond_status: bond, intro
 })
 

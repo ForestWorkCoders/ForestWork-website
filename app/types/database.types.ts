@@ -1524,6 +1524,51 @@ export type Database = {
           },
         ]
       }
+      member_linked_accounts: {
+        Row: {
+          discord_id: number
+          id: number
+          is_active: boolean | null
+          last_active_at: string | null
+          last_checked_at: string | null
+          linked_at: string
+          name: string
+          provider: string
+          provider_account_id: string
+          show_on_profile: boolean
+          source: string
+          verified: boolean
+        }
+        Insert: {
+          discord_id: number
+          id?: never
+          is_active?: boolean | null
+          last_active_at?: string | null
+          last_checked_at?: string | null
+          linked_at?: string
+          name: string
+          provider: string
+          provider_account_id: string
+          show_on_profile?: boolean
+          source?: string
+          verified?: boolean
+        }
+        Update: {
+          discord_id?: number
+          id?: never
+          is_active?: boolean | null
+          last_active_at?: string | null
+          last_checked_at?: string | null
+          linked_at?: string
+          name?: string
+          provider?: string
+          provider_account_id?: string
+          show_on_profile?: boolean
+          source?: string
+          verified?: boolean
+        }
+        Relationships: []
+      }
       member_profiles: {
         Row: {
           bond_status: string | null
