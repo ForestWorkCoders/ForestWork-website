@@ -34,11 +34,11 @@ useDiscordPageEmbed({ title: pageTitle, description: pageDescription, image: pag
 
 <template>
   <div
-    class="flex-1 flex flex-col bg-gray-50 dark:bg-default bg-[url('/images/plazmaBurst/bg.webp')] bg-cover bg-fixed bg-center transition-colors duration-300"
+    class="flex-1 flex flex-col bg-gray-50 dark:bg-default bg-[url('/images/plazmaBurst/bg.webp')] bg-cover md:bg-fixed bg-center transition-colors duration-300"
   >
     <!-- 内层蒙版：同样 flex-1 flex flex-col 铺满，负责毛玻璃与透光度 -->
     <div
-      class="flex-1 flex flex-col bg-white/70 dark:bg-black/60 backdrop-blur-md py-8 transition-colors duration-300"
+      class="flex-1 flex flex-col bg-white/80 dark:bg-black/70 md:bg-white/70 md:dark:bg-black/60 md:backdrop-blur-md py-8 transition-colors duration-300"
     >
       <UContainer>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
