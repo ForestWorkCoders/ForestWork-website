@@ -86,6 +86,11 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-06-30',
 
+  // Vercel's runtime refuses require(esm): bundle these, or CommonJS sanitize-html cannot load ESM-only htmlparser2
+  nitro: {
+    externals: { inline: ['sanitize-html', 'htmlparser2'] }
+  },
+
   vite: {
     optimizeDeps: {
       include: [
