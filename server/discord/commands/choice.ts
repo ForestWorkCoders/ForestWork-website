@@ -1,9 +1,9 @@
 // server/discord/commands/choice.ts
 import crypto from 'node:crypto'
 import type { H3Event } from 'h3'
-import { getInteractionOption, tokenizeChoices } from '../utils'
+import { getInteractionOption, tokenizeChoices, type DiscordInteraction } from '../utils'
 
-export async function handleChoice(interaction: any, _event: H3Event) {
+export async function handleChoice(interaction: DiscordInteraction, _event: H3Event) {
   const rawInput = getInteractionOption<string>(interaction, 'options') || ''
   const choices = tokenizeChoices(rawInput)
 

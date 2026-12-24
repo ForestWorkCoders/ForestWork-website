@@ -1,5 +1,6 @@
 // server/discord/commands/index.ts
 import type { H3Event } from 'h3'
+import type { DiscordInteraction } from '../utils'
 import { handlePing } from './ping'
 import { handleSite } from './site'
 import { handleRoll } from './roll'
@@ -21,7 +22,7 @@ import { handleLinerBattleCommand } from './linerbattle'
 import { handleDumpIds } from './dump-id'
 import { handleProfileCommand } from './profile'
 
-export type CommandHandler = (interaction: any, event: H3Event) => Promise<any> | any
+export type CommandHandler = (interaction: DiscordInteraction, event: H3Event) => unknown
 
 export const commandRegistry: Record<string, CommandHandler> = {
   ping: handlePing,

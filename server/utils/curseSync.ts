@@ -11,9 +11,16 @@ export interface UserDelta {
   msgDelta: number
 }
 
+// The part of a Discord message the sync reads.
+export interface DiscordMessage {
+  id: string
+  content?: string
+  author: { id: string, bot?: boolean, global_name?: string | null, username?: string }
+}
+
 // One page of messages, or a request to wait (Discord 429), or a reason to stop.
 export type PageResult
-  = | { kind: 'messages', messages: any[] }
+  = | { kind: 'messages', messages: DiscordMessage[] }
     | { kind: 'rate-limited', retryAfterMs: number }
     | { kind: 'error' }
 

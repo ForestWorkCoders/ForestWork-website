@@ -4,6 +4,22 @@ import { put } from '@vercel/blob'
 import { COC_SKILL_CATEGORIES, BASE_ATTR_KEYS } from '../assets/coc-skills'
 import { parseCharacterCard } from '../utils/cocParser'
 import { getSupabase } from '../../utils/supabase'
+import { asNumberMap, callerIdOf, dbId, type DiscordAttachment, type DiscordComponent, type DiscordInteraction } from '../utils'
+import type { Tables, TablesInsert, TablesUpdate } from '~/types/database.types'
+
+type Character = Tables<{ schema: 'trpg' }, 'characters'>
+
+interface EmbedField { name: string, value: string, inline?: boolean }
+interface Embed {
+  title?: string
+  description?: string
+  color?: number
+  author?: { name: string }
+  thumbnail?: { url: string }
+  fields: EmbedField[]
+  footer?: { text: string, icon_url?: string }
+  timestamp?: string
+}
 
 // Discord embed limits: 25 fields, 1024 per field value, 4096 description, 6000 in total.
 const EMBED_MAX_FIELDS = 25
@@ -65,22 +81,22 @@ function packLines(lines: string[], maxFields: number, maxChars: number): string
   return out
 }
 
-function embedLength(e: any): number {
+function embedLength(e: Embed): number {
   return (e.title?.length || 0) + (e.description?.length || 0) + (e.author?.name?.length || 0)
     + (e.footer?.text?.length || 0)
-    + e.fields.reduce((n: number, f: any) => n + f.name.length + f.value.length, 0)
+    + e.fields.reduce((n, f) => n + f.name.length + f.value.length, 0)
 }
 
 // 2. 單張角色卡：生平 + 狀態 + 八圍 + 技能 (WL16)
-function buildCharacterEmbed(char: any, fallbackAvatar?: string, opts: { fullBio?: boolean } = {}) {
-  const attrs = char.attributes || {}
-  const skills = char.skills || {}
+function buildCharacterEmbed(char: Character, fallbackAvatar?: string, opts: { fullBio?: boolean } = {}) {
+  const attrs = asNumberMap(char.attributes)
+  const skills = asNumberMap(char.skills)
   const displayAvatar = char.avatar_url || fallbackAvatar
   const hasInsanity = Boolean(char.insanity && char.insanity.trim().length > 0)
   const mythosVal = Number(skills['克蘇魯神話'] || skills['克苏鲁神话'] || 0)
   const maxSan = Math.max(0, 99 - mythosVal)
 
-  const fields: any[] = [
+  const fields: EmbedField[] = [
     { name: '📌 當前生存狀態', value: '-----------' },
     { name: '❤️ HP', value: String(char.hp ?? 0), inline: true },
     { name: '🔮 MP', value: String(char.mp ?? 0), inline: true },
@@ -104,7 +120,7 @@ function buildCharacterEmbed(char: any, fallbackAvatar?: string, opts: { fullBio
   custom.forEach(([sk]) => listed.add(sk))
   if (custom.length > 0) lines.push(`**🌟 自訂與特殊技能**: ${custom.map(([sk, v]) => `${sk} \`${v}\``).join(' ｜ ')}`)
 
-  const embed: any = {
+  const embed: Embed = {
     author: char.is_active ? { name: '⭐ [當前出戰]' } : undefined,
     title: `📜 調查員檔案：${char.name}`,
     color: hasInsanity ? 0x9B59B6 : (char.is_active ? 0x2ECC71 : 0x3498DB),
@@ -156,8 +172,8 @@ function applyDeltaOrValue(current: number, input?: string): number {
 const PROFILE_MODAL_PREFIX = 'trpg_profile_modal:'
 const AVATAR_MAX_BYTES = 4.5 * 1024 * 1024
 
-function buildProfileModal(char: any, parts: { bio: boolean, avatar: boolean }) {
-  const components: any[] = []
+function buildProfileModal(char: Character, parts: { bio: boolean, avatar: boolean }) {
+  const components: object[] = []
   if (parts.bio) {
     components.push({
       type: 18, // LABEL
@@ -211,7 +227,7 @@ function buildProfileModal(char: any, parts: { bio: boolean, avatar: boolean }) 
 }
 
 // 把上傳的圖片轉存到 Vercel Blob，回傳永久網址
-async function storeAvatar(attachment: any, callerId: string): Promise<string> {
+async function storeAvatar(attachment: DiscordAttachment, callerId: string): Promise<string> {
   const isImage = attachment.content_type
     ? String(attachment.content_type).startsWith('image/')
     : /\.(png|jpe?g|gif|webp)$/i.test(attachment.filename || '')
@@ -241,12 +257,16 @@ function isHttpsUrl(text: string): boolean {
 }
 
 // 4. 处理 /card 所有子命令分发
-export async function handleCardCommand(interaction: any, _event: H3Event) {
+export async function handleCardCommand(interaction: DiscordInteraction, _event: H3Event) {
   const subCommand = interaction.data?.options?.[0]?.name
   const subOptions = interaction.data?.options?.[0]?.options || []
 
-  const getSubOption = (name: string) => subOptions.find((o: any) => o.name === name)?.value
-  const callerId = interaction.member?.user?.id || interaction.user?.id
+  const getSubOption = (name: string) => subOptions.find(o => o.name === name)?.value
+  const getSubString = (name: string) => {
+    const v = getSubOption(name)
+    return typeof v === 'string' ? v : undefined
+  }
+  const callerId = callerIdOf(interaction)
   const userDiscordAvatar = interaction.member?.user?.avatar
     ? `https://cdn.discordapp.com/avatars/${callerId}/${interaction.member.user.avatar}.png`
     : undefined
@@ -340,12 +360,12 @@ export async function handleCardCommand(interaction: any, _event: H3Event) {
   // 子指令 3: /card view
   // -------------------------------------------------------------
   if (subCommand === 'view') {
-    const targetName = getSubOption('name')?.trim()
-    const targetUserId = getSubOption('user') || callerId
+    const targetName = getSubString('name')?.trim()
+    const targetUserId = getSubString('user') || callerId
 
     const fullBio = getSubOption('full') === true
 
-    let query = supabase.schema('trpg').from('characters').select('*').eq('discord_id', targetUserId)
+    let query = supabase.schema('trpg').from('characters').select('*').eq('discord_id', dbId(targetUserId))
     if (targetName) {
       query = query.ilike('name', `%${targetName}%`)
     } else {
@@ -378,7 +398,7 @@ export async function handleCardCommand(interaction: any, _event: H3Event) {
       .schema('trpg')
       .from('characters')
       .select('name, is_active, hp, san, created_at')
-      .eq('discord_id', callerId)
+      .eq('discord_id', dbId(callerId))
       .order('created_at', { ascending: true })
 
     if (!list || list.length === 0) {
@@ -414,13 +434,13 @@ export async function handleCardCommand(interaction: any, _event: H3Event) {
   // 子指令 5: /card switch
   // -------------------------------------------------------------
   if (subCommand === 'switch') {
-    const name = getSubOption('name')?.trim()
+    const name = getSubString('name')?.trim()
     if (!name) {
       return { type: 4, data: { content: '⚠️ 請指定要切換的角色名稱！', flags: 64 } }
     }
 
     const { error } = await supabase.schema('trpg').rpc('activate_character', {
-      p_discord_id: callerId,
+      p_discord_id: dbId(callerId),
       p_character_name: name
     })
 
@@ -440,7 +460,7 @@ export async function handleCardCommand(interaction: any, _event: H3Event) {
   // 子指令 6: /card delete
   // -------------------------------------------------------------
   if (subCommand === 'delete') {
-    const name = getSubOption('name')?.trim()
+    const name = getSubString('name')?.trim()
     if (!name) {
       return { type: 4, data: { content: '⚠️ 請指定要刪除的角色名稱！', flags: 64 } }
     }
@@ -449,7 +469,7 @@ export async function handleCardCommand(interaction: any, _event: H3Event) {
       .schema('trpg')
       .from('characters')
       .delete()
-      .eq('discord_id', callerId)
+      .eq('discord_id', dbId(callerId))
       .eq('name', name)
       .select()
 
@@ -477,14 +497,14 @@ export async function handleCardCommand(interaction: any, _event: H3Event) {
   // 子指令 7: /card edit (狀態、屬性、技能；bio / avatar 開啟檔案彈窗)
   // -------------------------------------------------------------
   if (subCommand === 'edit') {
-    const targetName = getSubOption('name')?.trim()
+    const targetName = getSubString('name')?.trim()
     const inputHp = getSubOption('hp')
     const inputSan = getSubOption('san')
     const inputMp = getSubOption('mp')
-    const inputSkill = getSubOption('skill')?.trim()
-    const inputAttr = getSubOption('attr')?.trim()
+    const inputSkill = getSubString('skill')?.trim()
+    const inputAttr = getSubString('attr')?.trim()
     const inputValue = getSubOption('value')
-    const inputInsanity = getSubOption('insanity')?.trim()
+    const inputInsanity = getSubString('insanity')?.trim()
     const wantBio = getSubOption('bio') === true
     const wantAvatar = getSubOption('avatar') === true
 
@@ -495,7 +515,7 @@ export async function handleCardCommand(interaction: any, _event: H3Event) {
     // 1. 查出目標角色卡 (姓名完全相符；name 由自動完成提供)
     const { data: char, error: fetchErr } = await supabase
       .schema('trpg').from('characters').select('*')
-      .eq('discord_id', callerId).eq('name', targetName)
+      .eq('discord_id', dbId(callerId)).eq('name', targetName)
       .maybeSingle()
     if (fetchErr || !char) {
       return {
@@ -517,7 +537,7 @@ export async function handleCardCommand(interaction: any, _event: H3Event) {
     }
 
     const changes: string[] = []
-    const updatePayload: Record<string, any> = {}
+    const updatePayload: TablesUpdate<{ schema: 'trpg' }, 'characters'> = {}
 
     // 2. 處理核心狀態標量增減 (HP, SAN, MP)
     if (inputHp !== undefined) {
@@ -559,7 +579,7 @@ export async function handleCardCommand(interaction: any, _event: H3Event) {
 
     // 3. 處理特定技能修改
     if (inputSkill && inputValue !== undefined) {
-      const skills = { ...(char.skills || {}) }
+      const skills = { ...asNumberMap(char.skills) }
       const oldVal = skills[inputSkill] || 0
       skills[inputSkill] = Math.max(0, Number(inputValue))
       updatePayload.skills = skills
@@ -589,7 +609,7 @@ export async function handleCardCommand(interaction: any, _event: H3Event) {
                         ? 'LUK'
                         : inputAttr.toUpperCase()
 
-      const attrs = { ...(char.attributes || {}) }
+      const attrs = { ...asNumberMap(char.attributes) }
       const oldVal = attrs[canonical] || 0
       attrs[canonical] = Math.max(0, Number(inputValue))
       updatePayload.attributes = attrs
@@ -636,8 +656,8 @@ export async function handleCardCommand(interaction: any, _event: H3Event) {
 }
 
 // 4. 处理 Modal 提交 (MODAL_SUBMIT)
-export async function handleCardCreateModal(interaction: any, _event: H3Event) {
-  const callerId = interaction.member?.user?.id || interaction.user?.id
+export async function handleCardCreateModal(interaction: DiscordInteraction, _event: H3Event) {
+  const callerId = callerIdOf(interaction)
   const userDiscordAvatar = interaction.member?.user?.avatar
     ? `https://cdn.discordapp.com/avatars/${callerId}/${interaction.member.user.avatar}.png`
     : undefined
@@ -665,8 +685,8 @@ export async function handleCardCreateModal(interaction: any, _event: H3Event) {
   const parsed = parseCharacterCard(combinedRawStats)
   const supabase = getSupabase()
 
-  const payload = {
-    discord_id: callerId,
+  const payload: TablesInsert<{ schema: 'trpg' }, 'characters'> = {
+    discord_id: dbId(callerId),
     name: charName,
     is_active: true,
     hp: parsed.hp,
@@ -676,7 +696,7 @@ export async function handleCardCreateModal(interaction: any, _event: H3Event) {
     skills: parsed.skills
   }
 
-  await supabase.schema('trpg').from('characters').update({ is_active: false }).eq('discord_id', callerId)
+  await supabase.schema('trpg').from('characters').update({ is_active: false }).eq('discord_id', dbId(callerId))
 
   const { data: saved, error } = await supabase
     .schema('trpg')
@@ -702,7 +722,9 @@ export async function handleCardCreateModal(interaction: any, _event: H3Event) {
 }
 
 // 收集彈窗欄位：同時支援 Label (component) 與舊的 Action Row (components)
-function collectModalValues(nodes: any[], out: Record<string, any> = {}): Record<string, any> {
+type ModalValues = Record<string, string | string[] | undefined>
+
+function collectModalValues(nodes: DiscordComponent[] | undefined, out: ModalValues = {}): ModalValues {
   for (const node of nodes || []) {
     if (node.component) collectModalValues([node.component], out)
     if (node.components) collectModalValues(node.components, out)
@@ -714,11 +736,11 @@ function collectModalValues(nodes: any[], out: Record<string, any> = {}): Record
 /**
  * 處理檔案彈窗提交 (WL17)：生平與立繪
  */
-export async function handleCardProfileModal(interaction: any, _event: H3Event) {
-  const callerId = interaction.member?.user?.id || interaction.user?.id
+export async function handleCardProfileModal(interaction: DiscordInteraction, _event: H3Event) {
+  const callerId = callerIdOf(interaction)
   const charId = (interaction.data?.custom_id || '').slice(PROFILE_MODAL_PREFIX.length)
   const fields = collectModalValues(interaction.data?.components)
-  const update: Record<string, any> = {}
+  const update: TablesUpdate<{ schema: 'trpg' }, 'characters'> = {}
   const changes: string[] = []
 
   // 生平：欄位存在才更新 (空白即清除)
@@ -754,7 +776,7 @@ export async function handleCardProfileModal(interaction: any, _event: H3Event) 
   const { data: updated, error } = await getSupabase()
     .schema('trpg').from('characters')
     .update(update)
-    .eq('id', charId).eq('discord_id', callerId)
+    .eq('id', charId).eq('discord_id', dbId(callerId))
     .select().maybeSingle()
 
   if (error || !updated) {
@@ -773,15 +795,15 @@ export async function handleCardProfileModal(interaction: any, _event: H3Event) 
 /**
  * 角色姓名自動完成 (/card edit name)：列出呼叫者自己的角色，出戰角色優先
  */
-export async function handleCardAutocomplete(interaction: any) {
-  const callerId = interaction.member?.user?.id || interaction.user?.id
+export async function handleCardAutocomplete(interaction: DiscordInteraction) {
+  const callerId = callerIdOf(interaction)
   const options = interaction.data?.options?.[0]?.options || []
-  const typed = String(options.find((o: any) => o.focused)?.value || '').trim().toLowerCase()
+  const typed = String(options.find(o => o.focused)?.value || '').trim().toLowerCase()
 
   const { data } = await getSupabase()
     .schema('trpg').from('characters')
     .select('name, is_active')
-    .eq('discord_id', callerId)
+    .eq('discord_id', dbId(callerId))
     .order('is_active', { ascending: false })
     .order('created_at', { ascending: true })
 

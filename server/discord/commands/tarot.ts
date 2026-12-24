@@ -1,7 +1,7 @@
 // server/discord/commands/tarot.ts
 import crypto from 'node:crypto'
 import type { H3Event } from 'h3'
-import { getInteractionOption } from '../utils'
+import { getInteractionOption, type DiscordInteraction } from '../utils'
 import { TAROT_DECK, TAROT_SPREADS, DEFAULT_SPREAD, type TarotCard } from '../assets/tarot-deck'
 
 const ASSET_BASE_URL = 'https://forestwork.vercel.app/tarot'
@@ -22,7 +22,7 @@ function drawUniqueCards(deck: readonly TarotCard[], count: number): TarotCard[]
   return drawn
 }
 
-export async function handleTarot(interaction: any, _event: H3Event) {
+export async function handleTarot(interaction: DiscordInteraction, _event: H3Event) {
   const question = getInteractionOption<string>(interaction, 'question')?.trim()
   const spreadKey = getInteractionOption<string>(interaction, 'spread') || 'holy_triangle'
 

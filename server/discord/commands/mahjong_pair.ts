@@ -1,7 +1,7 @@
 // server/discord/commands/mahjong-pair.ts
 import type { H3Event } from 'h3'
 import { getSupabase } from '../../utils/supabase'
-import { getInteractionOption, tokenizeChoices } from '../utils'
+import { getInteractionOption, tokenizeChoices, type DiscordInteraction } from '../utils'
 
 // 位運算常數 (100% 對齊原 Python 邏輯)
 const OFFSET = 10000000
@@ -70,7 +70,7 @@ function getPermutations3<T>(triplet: [T, T, T]): [T, T, T][] {
   ]
 }
 
-export async function handleMahjongPair(interaction: any, _event: H3Event) {
+export async function handleMahjongPair(interaction: DiscordInteraction, _event: H3Event) {
   const rawInput = getInteractionOption<string>(interaction, 'players') || ''
   const idType = getInteractionOption<string>(interaction, 'id_type') || 'friend'
   const isAccountMode = idType === 'account'
@@ -99,8 +99,8 @@ export async function handleMahjongPair(interaction: any, _event: H3Event) {
   // ★★★ 改造點 1：並行拉取「歷史牌譜頻次」、「座位頻次」以及「本頻道過去 4 小時內的前 3 輪分桌」★★★
   const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString()
   const [meetupRes, seatRes, recentRoundsRes, participantsRes] = await Promise.all([
-    supabase.schema('mahjong').rpc('get_player_meetup_frequency' as any),
-    supabase.schema('mahjong').rpc('get_seat_frequency' as any),
+    supabase.schema('mahjong').rpc('get_player_meetup_frequency'),
+    supabase.schema('mahjong').rpc('get_seat_frequency'),
     supabase.schema('mahjong')
       .from('recent_pairings')
       .select('triplets')
@@ -115,10 +115,10 @@ export async function handleMahjongPair(interaction: any, _event: H3Event) {
       .in('account_id', accountIds)
   ])
 
-  const meetupData = (meetupRes.data || []) as any[]
-  const seatData = (seatRes.data || []) as any[]
-  const recentRounds = (recentRoundsRes.data || []) as any[]
-  const participants = (participantsRes.data || []) as any[]
+  const meetupData = meetupRes.data || []
+  const seatData = seatRes.data || []
+  const recentRounds = recentRoundsRes.data || []
+  const participants = participantsRes.data || []
 
   // Real meet-ups from match history (shown to people)
   const meetups = new Map<string, number>()

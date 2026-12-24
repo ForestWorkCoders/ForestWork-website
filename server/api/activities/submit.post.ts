@@ -1,5 +1,6 @@
 // server/api/activities/submit.post.ts
 import { serverSupabaseServiceRole } from '#supabase/server'
+import type { Database, Json } from '~/types/database.types'
 import { unsealSessionData } from '../../utils/session'
 
 interface SubmitBody {
@@ -43,7 +44,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // 4. ★ 核心加固：使用 ServiceRole 执行特权写入，彻底免疫任何 RLS 意外拦截！
-  const supabase = serverSupabaseServiceRole(event)
+  const supabase = serverSupabaseServiceRole<Database>(event)
 
   const { data, error } = await supabase
     .schema('trpg')
@@ -53,7 +54,7 @@ export default defineEventHandler(async (event) => {
       module_id: moduleId,
       score,
       rating,
-      metrics: metrics as any
+      metrics: metrics as Json[]
     })
     .select('id, created_at')
     .single()

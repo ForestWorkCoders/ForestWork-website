@@ -29,7 +29,7 @@ interface FrequentOpponent {
 }
 
 interface MajorHandRecord {
-  paipuId: string
+  paipuId?: string
   date: string
   score: number
   totalHan: number
@@ -198,11 +198,11 @@ const tileGroups = computed<TileGroup[]>(() => [
 const majorHandMode = ref<'win' | 'dealIn'>('win')
 
 const biggestWin = computed<MajorHandRecord | null>(() => {
-  return (statsData.value as any)?.majorHands?.biggestWin || null
+  return statsData.value?.majorHands?.biggestWin || null
 })
 
 const biggestDealIn = computed<MajorHandRecord | null>(() => {
-  return (statsData.value as any)?.majorHands?.biggestDealIn || null
+  return statsData.value?.majorHands?.biggestDealIn || null
 })
 
 const currentMajorHand = computed(() => {
@@ -295,13 +295,13 @@ const lineOption = computed(() => {
 
 // 6.2 提取最常同桌名冊 (好品味兜底：若無資料則為空陣列，保證 length 永遠安全)
 const frequentOpponents = computed<FrequentOpponent[]>(() => {
-  return (statsData.value as any)?.frequentOpponents || []
+  return statsData.value?.frequentOpponents || []
 })
 
 // 榮譽與成就 (WL5：生涯全期，無資料時整張卡片隱藏)：由頁面透過 slot 呈現
 interface Achievement { title: string, tournamentId: string, tournamentTitle: string, date: string, iconUrl: string | null }
 const achievements = computed<Achievement[]>(() => {
-  return (statsData.value as any)?.achievements || []
+  return statsData.value?.achievements || []
 })
 
 // ==========================================

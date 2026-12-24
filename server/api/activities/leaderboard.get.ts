@@ -1,5 +1,6 @@
 // server/api/activities/leaderboard.get.ts
 import { serverSupabaseServiceRole } from '#supabase/server'
+import type { Database } from '~/types/database.types'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -11,7 +12,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // ★ 1. 使用 ServiceRole 客户端执行提权查询，彻底消灭 RLS 阻断！
-  const supabase = serverSupabaseServiceRole(event)
+  const supabase = serverSupabaseServiceRole<Database>(event)
 
   // 1. 抓取该模块全球排名前 50 强
   const leaderboardPromise = supabase
@@ -23,14 +24,13 @@ export default defineEventHandler(async (event) => {
     .limit(50)
 
   // 2. 顺手捞出该选手在全部 10 个槽位的个人最佳分 (PB)
-  let pbPromise: PromiseLike<any> = Promise.resolve({ data: [] })
-  if (rawDiscordId && /^\d+$/.test(rawDiscordId)) {
-    pbPromise = supabase
-      .schema('trpg')
-      .from('v_skill_personal_bests')
-      .select('module_id, best_score')
-      .eq('discord_id', rawDiscordId)
-  }
+  const pbPromise = rawDiscordId && /^\d+$/.test(rawDiscordId)
+    ? supabase
+        .schema('trpg')
+        .from('v_skill_personal_bests')
+        .select('module_id, best_score')
+        .eq('discord_id', rawDiscordId)
+    : Promise.resolve({ data: [], error: null })
 
   const [leaderboardRes, pbRes] = await Promise.all([leaderboardPromise, pbPromise])
 
@@ -46,10 +46,8 @@ export default defineEventHandler(async (event) => {
 
   // 格式化输出 PB 字典: { 1: 12430, 2: 11915, ... }
   const personalBests: Record<number, number> = {}
-  if (Array.isArray(pbRes.data)) {
-    for (const row of pbRes.data) {
-      personalBests[row.module_id] = Number(row.best_score)
-    }
+  for (const row of pbRes.data ?? []) {
+    if (row.module_id !== null) personalBests[row.module_id] = Number(row.best_score)
   }
 
   return {

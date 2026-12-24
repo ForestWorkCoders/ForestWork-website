@@ -17,10 +17,11 @@ export default defineEventHandler(async (event) => {
   }
 
   // 準備三個空陣列來裝分類好的資料
-  const result = {
-    upcoming: [] as any[],
-    ongoing: [] as any[],
-    past: [] as any[]
+  type Listed = { id: string, title: string, icon: string | null, tier: string, region: string | null, start_date: string, end_date: string }
+  const result: Record<'upcoming' | 'ongoing' | 'past', Listed[]> = {
+    upcoming: [],
+    ongoing: [],
+    past: []
   }
 
   const now = new Date()

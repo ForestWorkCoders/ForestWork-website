@@ -1,7 +1,7 @@
 // server/api/mahjong/players/[id]/sanma.get.ts
 import { serverSupabaseClient } from '#supabase/server'
 import { getQuery, getRouterParam, createError } from 'h3'
-import type { Database } from '~/types/database.types'
+import type { Database, Json, Tables } from '~/types/database.types'
 import { seatRanks } from '~~/server/utils/mahjongTieBreak'
 import { fetchAchievements, type Achievement } from '~~/server/utils/mahjongAchievements'
 import { fetchDiscordIdsOrEmpty } from '~~/server/utils/mahjongPlayer'
@@ -30,9 +30,16 @@ interface YakuItem {
   label: string
 }
 
-function parseWonYaku(rawYaku: any, yakuMap: Map<number, string>): YakuItem[] {
+type RoundRow = Pick<Tables<{ schema: 'mahjong' }, 'paipu_rounds'>, 'id' | 'paipu_id' | 'won_seat' | 'won_type' | 'win_turn' | 'won_yaku' | 'ron_seat' | 'delta_scores' | 'riichi_status' | 'fulo_status' | 'draw_tenpai'>
+type JsonObject = { [key: string]: Json | undefined }
+
+const jsonArray = (v: Json | null): Json[] => Array.isArray(v) ? v : []
+// delta_scores may come back as an unparsed JSON string
+const deltaScoresOf = (v: Json | null): Json[] => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v || '[]') : [])
+
+function parseWonYaku(rawYaku: Json | null, yakuMap: Map<number, string>): YakuItem[] {
   if (!rawYaku) return []
-  let parsed = rawYaku
+  let parsed: Json = rawYaku
 
   // 防禦性解析：若資料庫吐出未反序列化的 JSON 字串
   if (typeof rawYaku === 'string') {
@@ -49,12 +56,13 @@ function parseWonYaku(rawYaku: any, yakuMap: Map<number, string>): YakuItem[] {
   if (Array.isArray(parsed)) {
     parsed.forEach((y) => {
       if (typeof y === 'object' && y !== null) {
-        const id = Number(y.id || y.yaku_id)
-        const name = yakuMap.get(id) || y.name || `役種_${id}`
+        const o = y as JsonObject // an array entry has none of these keys: same as before
+        const id = Number(o.id || o.yaku_id)
+        const name = yakuMap.get(id) || (typeof o.name === 'string' && o.name) || `役種_${id}`
         const isYakuman = YAKUMAN_IDS.has(id) || name.includes('役滿') || name === '四暗刻' || name === '大三元' || name === '國士無雙'
         const isDouble = DOUBLE_YAKUMAN_IDS.has(id) || name.includes('雙倍') || name.includes('單騎') || name.includes('十三面')
 
-        const rawVal = Number(y.val || y.han || y.count || 1)
+        const rawVal = Number(o.val || o.han || o.count || 1)
         const han = isYakuman ? (isDouble ? 26 : 13) : rawVal
         const label = isYakuman ? (isDouble ? '雙倍役滿' : '役滿') : `${han} 番`
 
@@ -133,7 +141,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, statusMessage: matchErr.message })
   }
 
-  const matches = (allSanmaMatches || []) as any[]
+  const matches = allSanmaMatches || []
 
   // ==========================================
   // 1.1 批次查詢賽事字典與役種繁體中文維度表 (Promise.all 併發)
@@ -255,7 +263,7 @@ export default defineEventHandler(async (event) => {
   const recentUuids = eligibleMatches.slice(0, 25).map(m => m.uuid).filter(Boolean) as string[]
   const allTargetUuids = Array.from(new Set([...scopedUuidSet, ...recentUuids]))
 
-  const allRounds: any[] = []
+  const allRounds: RoundRow[] = []
   if (allTargetUuids.length > 0) {
     const batches = chunkArray(allTargetUuids, 40)
     const results = await Promise.all(
@@ -307,22 +315,20 @@ export default defineEventHandler(async (event) => {
   let dealInToDama = 0
 
   // ★ 移至外層：高光大牌與痛銃追蹤指針
-  let maxWinRound: any = null
+  let maxWinRound = null as RoundRow | null
   let maxWinScore = -1
 
-  let maxDealInRound: any = null
+  let maxDealInRound = null as RoundRow | null
   let maxDealInScore = -1
 
   scopedPlayerRounds.forEach((r) => {
     const mySeat = uuidSeatMap.get(r.paipu_id)
     if (mySeat === undefined) return
 
-    const deltaScores = Array.isArray(r.delta_scores)
-      ? r.delta_scores
-      : (typeof r.delta_scores === 'string' ? JSON.parse(r.delta_scores || '[]') : [])
-    const riichiStatus = Array.isArray(r.riichi_status) ? r.riichi_status : []
-    const fuloStatus = Array.isArray(r.fulo_status) ? r.fulo_status : []
-    const drawTenpai = Array.isArray(r.draw_tenpai) ? r.draw_tenpai : []
+    const deltaScores = deltaScoresOf(r.delta_scores)
+    const riichiStatus = jsonArray(r.riichi_status)
+    const fuloStatus = jsonArray(r.fulo_status)
+    const drawTenpai = jsonArray(r.draw_tenpai)
 
     const isMyRiichi = riichiStatus[mySeat] === 1
     const isMyFulo = fuloStatus[mySeat] === 1
@@ -404,12 +410,10 @@ export default defineEventHandler(async (event) => {
   `)
 
   // 格式化大牌資料包
-  const formatMajorHand = (targetRound: any, isDealIn: boolean) => {
+  const formatMajorHand = (targetRound: RoundRow | null, isDealIn: boolean) => {
     if (!targetRound) return null
     const mySeat = uuidSeatMap.get(targetRound.paipu_id)!
-    const deltaScores = Array.isArray(targetRound.delta_scores)
-      ? targetRound.delta_scores
-      : (typeof targetRound.delta_scores === 'string' ? JSON.parse(targetRound.delta_scores || '[]') : [])
+    const deltaScores = deltaScoresOf(targetRound.delta_scores)
 
     // 和牌看自己得點，痛銃看擊中自己的贏家得點 (若有總失點可取 Math.abs(deltaScores[mySeat]))
     const winnerSeat = targetRound.won_seat
@@ -498,7 +502,7 @@ export default defineEventHandler(async (event) => {
 
   recentPlayerRounds.forEach((r) => {
     const mySeat = uuidSeatMap.get(r.paipu_id)!
-    const deltaScores = Array.isArray(r.delta_scores) ? r.delta_scores : []
+    const deltaScores = jsonArray(r.delta_scores)
 
     if (r.won_type === 'ron' && r.ron_seat === mySeat) rollingDealInCount++
     if (r.won_seat === mySeat) {
