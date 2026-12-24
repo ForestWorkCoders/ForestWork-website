@@ -28,6 +28,9 @@ const props = defineProps<{
 const route = useRoute()
 const router = useRouter()
 
+// The background is a CSS image, which the browser finds late: preload it so it is the first image on the wire
+useHead({ link: [{ rel: 'preload', as: 'image', href: props.game.background, fetchpriority: 'high' }] })
+
 const allTabs = computed<TournamentTab[]>(() => [
   { label: '賽事資訊 · Information', slot: 'info', hidden: !props.tournament?.content_url },
   ...props.tabs

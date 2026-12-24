@@ -3,7 +3,7 @@
     <div class="relative min-h-[35vh] sm:min-h-[50vh] flex items-center justify-center overflow-hidden">
       <div
         class="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat transition-transform duration-1000 hover:scale-105"
-        style="background-image: url('/images/hero-bg.jpg'); filter: brightness(0.4);"
+        style="background-image: url('/images/hero-bg.webp'); filter: brightness(0.4);"
       />
 
       <div class="relative z-10 flex flex-col items-center px-4 text-center">
@@ -105,6 +105,8 @@ const searchQuery = ref('')
 // Discord SDK needs (a full reload breaks its handshake). The CTF Activity page unhides
 // on mount, and the timer unhides anyway so a failure never leaves a blank page.
 useHead({
+  // The hero is a CSS background, which the browser finds late: preload it
+  link: [{ rel: 'preload', as: 'image', href: '/images/hero-bg.webp', fetchpriority: 'high' }],
   style: [{
     key: 'discord-activity-launch-style',
     tagPriority: 'critical',

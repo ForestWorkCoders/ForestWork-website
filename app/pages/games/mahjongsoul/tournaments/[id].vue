@@ -20,7 +20,7 @@ const GAME = {
   name: '雀魂麻將 · Mahjong Soul',
   icon: 'i-lucide-trophy',
   to: '/games/mahjongsoul',
-  background: '/images/mahjongSoul/bg.png',
+  background: '/images/mahjongSoul/bg.webp',
   rules: '/games/mahjongsoul/rules'
 }
 
