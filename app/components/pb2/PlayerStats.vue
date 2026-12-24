@@ -184,7 +184,7 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
     </div>
 
     <template v-else-if="players && players.length > 0">
-      <TournamentPodium
+      <LazyTournamentPodium
         :entries="podiumEntries"
         value-label="SCORE"
         sub-icon="i-lucide-crosshair"
@@ -247,7 +247,8 @@ const podiumEntries = computed(() => (players.value ?? []).slice(0, 3).map(p => 
             <template #player-cell="{ row }">
               <div class="flex items-center gap-1.5 w-full min-w-0">
                 <UAvatar
-                  :src="row.original.avatar"
+                  :src="discordAvatarSized(row.original.avatar)"
+                  loading="lazy"
                   :alt="row.original.player"
                   size="xs"
                   class="shrink-0 ring-1 ring-gray-200 dark:ring-default bg-gray-100 dark:bg-accented text-gray-700 dark:text-gray-300 font-bold"

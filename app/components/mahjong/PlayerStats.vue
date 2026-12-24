@@ -197,7 +197,7 @@ const playPercentStyles = [
       :class="pending || playstylePending || yakumanPending ? 'opacity-60' : ''"
     >
       <!-- Early in a cup nobody has enough games yet; the podium says so instead of showing nothing -->
-      <TournamentPodium
+      <LazyTournamentPodium
         :entries="podiumEntries"
         value-label="AVG RANK"
         sub-icon="i-lucide-swords"
@@ -232,7 +232,8 @@ const playPercentStyles = [
                 <template #nickname-cell="{ row }">
                   <div class="flex items-center gap-3">
                     <UAvatar
-                      :src="row.original.avatar"
+                      :src="discordAvatarSized(row.original.avatar)"
+                      loading="lazy"
                       :alt="row.original.nickname"
                       size="sm"
                     />
@@ -296,7 +297,8 @@ const playPercentStyles = [
                 <template #nickname-cell="{ row }">
                   <div class="flex items-center gap-3">
                     <UAvatar
-                      :src="row.original.avatar"
+                      :src="discordAvatarSized(row.original.avatar)"
+                      loading="lazy"
                       :alt="row.original.nickname"
                       size="sm"
                     />
@@ -370,7 +372,8 @@ const playPercentStyles = [
             </div>
             <div class="flex items-center gap-3 sm:w-48 shrink-0">
               <UAvatar
-                :src="r.avatar"
+                :src="discordAvatarSized(r.avatar)"
+                loading="lazy"
                 :alt="r.nickname"
                 size="sm"
               />
