@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Owner-only panel: link, show/hide and unlink Twitch / YouTube accounts. Not wired into a page yet (follow-up after #496).
+// Owner-only panel: link, show/hide and unlink Twitch / YouTube accounts. Lives in the owner's "Linked accounts" tab on the profile page.
 // Links come from the member's Discord connections (login with ?link=1); the id of an account never reaches the browser.
 interface OwnLink {
   provider: 'twitch' | 'youtube'
@@ -19,16 +19,26 @@ const loading = ref(true)
 const busy = ref<string | null>(null)
 const errorText = ref('')
 
-const linkOf = (provider: string) => links.value.find(l => l.provider === provider)
-const loginUrl = (refresh = false) => `/api/auth/discord/login?link=1${refresh ? '&refresh=1' : ''}&redirect=${encodeURIComponent(route.path)}`
+// Nuxt UI's subtle alert text is the 500 shade (2.1:1 on its tint for success/warning, 4.2:1 for error in light mode): darken it in light mode, keep the dark-mode default
+const ALERT_TEXT = {
+  error: 'text-error-800 dark:text-error',
+  warning: 'text-warning-800 dark:text-warning',
+  success: 'text-success-800 dark:text-success',
+  neutral: ''
+}
 
-// The callback redirects back here with ?linked=twitch,youtube | none, or ?link=taken | error
+const linkOf = (provider: string) => links.value.find(l => l.provider === provider)
+const loginUrl = (refresh = false) => `/api/auth/discord/login?link=1${refresh ? '&refresh=1' : ''}&redirect=${encodeURIComponent(`${route.path}?tab=links`)}`
+
+// The callback comes back with ?linked=… / ?link=…; the page reads the flags once, clears them from the URL and passes the result in
+const props = defineProps<{ flags?: { linked?: string, link?: string } }>()
 const status = computed(() => {
-  const { linked, link } = route.query
+  const { linked, link } = props.flags ?? {}
   if (link === 'error') return { color: 'error' as const, text: '無法讀取 Discord 連結的帳號 · Could not read your linked accounts from Discord. Try again.' }
+  if (link === 'noprofile') return { color: 'warning' as const, text: '你的成員檔案尚未建立 · Your member profile isn\'t set up yet. Try again after the next sync.' }
   if (link === 'taken') return { color: 'warning' as const, text: '該帳號已連結到其他成員 · That account is already linked to another member.' }
   if (linked === 'none') return { color: 'neutral' as const, text: '沒有找到已驗證的 Twitch 或 YouTube 帳號 · No verified Twitch or YouTube account found on Discord.' }
-  if (typeof linked === 'string') return { color: 'success' as const, text: `已連結 · Linked: ${linked.split(',').join(', ')}` }
+  if (linked) return { color: 'success' as const, text: `已連結 · Linked: ${linked.split(',').join(', ')}` }
   return null
 })
 
@@ -66,25 +76,24 @@ onMounted(load)
 </script>
 
 <template>
-  <section
-    class="space-y-4"
+  <UCard
+    as="section"
+    :ui="{ root: 'rounded-xl shadow-sm', body: 'space-y-4' }"
     aria-labelledby="linked-accounts-title"
     data-testid="linked-accounts"
   >
-    <div class="space-y-1">
-      <h3
+    <template #header>
+      <h2
         id="linked-accounts-title"
         class="text-lg font-bold"
       >
         連結帳號 · Linked accounts
-      </h3>
-      <p class="text-sm text-muted">
-        ForestWork reads your linked Twitch and YouTube accounts from Discord. Accounts hidden in Discord are never shown to anyone unless you turn on Show on my profile.
-      </p>
-      <p class="text-sm text-muted">
-        ForestWork 會從 Discord 讀取你連結的 Twitch 與 YouTube 帳號。在 Discord 隱藏的帳號不會顯示給任何人，除非你開啟「顯示在我的個人檔案」。
-      </p>
-    </div>
+      </h2>
+    </template>
+
+    <p class="text-sm text-muted">
+      ForestWork 會從 Discord 讀取你連結的 Twitch 與 YouTube · Read from your Discord connections. Hidden ones stay private unless you turn on Show on profile.
+    </p>
 
     <div
       role="status"
@@ -94,6 +103,7 @@ onMounted(load)
         v-if="status"
         :color="status.color"
         variant="subtle"
+        :class="ALERT_TEXT[status.color]"
         :title="status.text"
       />
     </div>
@@ -136,13 +146,15 @@ onMounted(load)
         </div>
 
         <template v-if="linkOf(p.id)">
-          <USwitch
-            :model-value="linkOf(p.id)!.show_on_profile"
-            :disabled="busy === p.id"
-            :label="`顯示在我的個人檔案 · Show on my profile`"
-            :aria-label="`${p.label}: 顯示在我的個人檔案 · Show on my profile`"
-            @update:model-value="toggle(p.id, $event)"
-          />
+          <div class="flex min-h-11 items-center">
+            <USwitch
+              :model-value="linkOf(p.id)!.show_on_profile"
+              :disabled="busy === p.id"
+              label="顯示在個人檔案 · Show on profile"
+              :aria-label="`${p.label}: 顯示在個人檔案 · Show on profile`"
+              @update:model-value="toggle(p.id, $event)"
+            />
+          </div>
           <UButton
             color="neutral"
             variant="outline"
@@ -173,5 +185,5 @@ onMounted(load)
       external
       label="重新整理 · Refresh"
     />
-  </section>
+  </UCard>
 </template>

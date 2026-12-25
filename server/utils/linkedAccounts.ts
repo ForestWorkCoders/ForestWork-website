@@ -60,38 +60,48 @@ export async function listLinks(db: MemberDb, discordId: string): Promise<OwnLin
   return data ?? []
 }
 
+const UNIQUE_VIOLATION = '23505'
+const FK_VIOLATION = '23503'
+
 /**
- * Saves the links, one row per provider; show_on_profile is kept while the account stays the same. An account that already belongs to another member is
- * never taken over: it is skipped and returned in `taken`.
+ * Saves the links, one row per (member, provider). show_on_profile is kept while the account stays the same and reset
+ * when the member's account of that provider changes. An account that already belongs to another member is never taken
+ * over: it is skipped and returned in `taken`.
+ *
+ * Every write is one statement that the database's two unique constraints guard: (provider, provider_account_id) keeps
+ * an account with one member, (discord_id, provider) keeps one account per provider per member. So there is no
+ * check-then-write window: if member B gets the account first, A's write fails with 23505 and A's old row is untouched.
  */
-export async function upsertLinks(db: MemberDb, discordId: string, links: Link[]): Promise<{ linked: Provider[], taken: Provider[] }> {
-  const linked: Provider[] = []
-  const taken: Provider[] = []
-  for (const l of links) {
-    // A conflict must never change discord_id: insert only if the account is new (DO NOTHING), refresh the name only
-    // on a row that is already this member's, then read the owner back. Keyed on the account id; the name is display
-    // text only and may change or be non-ASCII.
-    const now = new Date().toISOString()
-    const ins = await db.from(TABLE).upsert(
-      { discord_id: discordId, provider: l.provider, provider_account_id: l.id, name: l.name, last_checked_at: now },
-      { onConflict: 'provider,provider_account_id', ignoreDuplicates: true }
-    )
-    if (ins.error) throw new Error(ins.error.message)
-    const upd = await db.from(TABLE).update({ name: l.name, last_checked_at: now })
-      .eq('provider', l.provider).eq('provider_account_id', l.id).eq('discord_id', discordId)
-    if (upd.error) throw new Error(upd.error.message)
-    const owner = await db.from(TABLE).select('owner:discord_id::text').eq('provider', l.provider).eq('provider_account_id', l.id).maybeSingle()
-    if (owner.error) throw new Error(owner.error.message)
-    if (owner.data?.owner !== discordId) {
-      taken.push(l.provider)
-      continue
-    }
-    // Ownership confirmed. The member's account of this provider changed: the new row replaces the old one
-    const stale = await db.from(TABLE).delete().eq('discord_id', discordId).eq('provider', l.provider).neq('provider_account_id', l.id)
-    if (stale.error) throw new Error(stale.error.message)
-    linked.push(l.provider)
-  }
-  return { linked, taken }
+export async function upsertLinks(db: MemberDb, discordId: string, links: Link[]): Promise<Record<Outcome, Provider[]>> {
+  const out: Record<Outcome, Provider[]> = { linked: [], taken: [], noprofile: [] }
+  for (const l of links) out[await saveLink(db, discordId, l)].push(l.provider)
+  return out
+}
+
+/** linked = saved, taken = the account belongs to another member, noprofile = the member has no member_profiles row yet (FK). */
+type Outcome = 'linked' | 'taken' | 'noprofile'
+
+async function saveLink(db: MemberDb, discordId: string, l: Link): Promise<Outcome> {
+  const now = new Date().toISOString()
+  const where = (q: any) => q.eq('discord_id', discordId).eq('provider', l.provider) // eslint-disable-line @typescript-eslint/no-explicit-any
+  // 1. The same account again: refresh the name (display text only, it may change or be non-ASCII); the id is the key
+  const same = await where(db.from(TABLE).update({ name: l.name, last_checked_at: now })).eq('provider_account_id', l.id).select('id')
+  if (same.error) throw new Error(same.error.message)
+  if (same.data.length) return 'linked'
+  // 2. The member's account of this provider changed: the row moves to the new one, hidden until they opt in again
+  const moved = await where(db.from(TABLE).update({ provider_account_id: l.id, name: l.name, show_on_profile: false, is_active: null, last_active_at: null, last_checked_at: now })).select('id')
+  if (moved.error) return failed(moved.error)
+  if (moved.data.length) return 'linked'
+  // 3. First link of this provider
+  const ins = await db.from(TABLE).insert({ discord_id: discordId, provider: l.provider, provider_account_id: l.id, name: l.name, last_checked_at: now })
+  return ins.error ? failed(ins.error) : 'linked'
+}
+
+/** A unique violation means another member holds the account, a foreign-key violation a member without a profile row; anything else is a real error. */
+function failed(error: { code?: string, message: string }): 'taken' | 'noprofile' {
+  if (error.code === UNIQUE_VIOLATION) return 'taken'
+  if (error.code === FK_VIOLATION) return 'noprofile'
+  throw new Error(error.message)
 }
 
 /** True when a row was removed. */

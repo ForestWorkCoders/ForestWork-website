@@ -6,6 +6,8 @@ import {
   fetchPublicProfile,
   isMemberId,
   levelFromXp,
+  publicLinkUrl,
+  toPublicLinks,
   toOwnKey,
   toPublicProfile,
   KEY_COLUMNS,
@@ -83,7 +85,8 @@ test('toPublicProfile: maps every public field and keeps the ID a string', () =>
     bond_status: 'with you',
     intro: 'hi',
     mahjong: null,
-    cards_count: 0
+    cards_count: 0,
+    links: []
   })
 })
 
@@ -220,4 +223,49 @@ test('fetchPublicProfile: cards_count counts the member\'s awards; a failed coun
   const tables = { discord_users: [{ ...user, discord_id: ID }], card_awards: [{ discord_id: ID }, { discord_id: ID }, { discord_id: '1' }] }
   assert.equal((await fetchPublicProfile(fakeDb(tables).db, ID, GUILD))?.cards_count, 2)
   assert.equal((await fetchPublicProfile(fakeDb(tables, 'card_awards').db, ID, GUILD))?.cards_count, 0)
+})
+
+// --- linked accounts on the public profile (#498 PR B) ---
+const YT = 'UC' + 'b'.repeat(22)
+
+test('publicLinkUrl: Twitch by name, YouTube by channel id, anything else nothing', () => {
+  assert.equal(publicLinkUrl('twitch', 'some_streamer', '123'), 'https://twitch.tv/some_streamer')
+  assert.equal(publicLinkUrl('twitch', 'a b/c?', '123'), 'https://twitch.tv/a%20b%2Fc%3F')
+  assert.equal(publicLinkUrl('youtube', 'Channel Name', YT), `https://www.youtube.com/channel/${YT}`)
+  assert.equal(publicLinkUrl('steam', 'x', '1'), null)
+})
+
+test('toPublicLinks: only the shown rows, only provider + name + url; the Twitch id never appears', () => {
+  const rows = [
+    { provider: 'twitch', name: 'shown', show_on_profile: true, provider_account_id: '987654321' },
+    { provider: 'youtube', name: 'hidden', show_on_profile: false, provider_account_id: YT },
+    { provider: 'steam', name: 'odd', show_on_profile: true, provider_account_id: '1' }
+  ]
+  const links = toPublicLinks(rows)
+  assert.deepEqual(links, [{ provider: 'twitch', name: 'shown', url: 'https://twitch.tv/shown' }])
+  assert.ok(!JSON.stringify(links).includes('987654321'))
+  assert.ok(!JSON.stringify(links).includes(YT))
+})
+
+test('fetchPublicProfile: asks only for show_on_profile = true rows of this member; hidden rows never leave', async () => {
+  const tables = {
+    discord_users: [{ ...user }],
+    member_linked_accounts: [
+      { discord_id: ID, provider: 'twitch', name: 'shown', show_on_profile: true, provider_account_id: '111' },
+      { discord_id: ID, provider: 'youtube', name: 'secret', show_on_profile: false, provider_account_id: YT },
+      { discord_id: '999', provider: 'twitch', name: 'other', show_on_profile: true, provider_account_id: '222' }
+    ]
+  }
+  const { db, calls } = fakeDb(tables)
+  const p = await fetchPublicProfile(db, ID, GUILD)
+  assert.deepEqual(p?.links, [{ provider: 'twitch', name: 'shown', url: 'https://twitch.tv/shown' }])
+  const q = calls.find(c => c.table === 'member_linked_accounts')!
+  assert.deepEqual(q.eq, [['discord_id', ID], ['show_on_profile', true]])
+  const json = JSON.stringify(p)
+  for (const leak of ['secret', YT, '111', '222', 'other']) assert.ok(!json.includes(leak), leak)
+})
+
+test('fetchPublicProfile: a failed links query gives no links, not a failed profile', async () => {
+  const p = await fetchPublicProfile(fakeDb({ discord_users: [{ ...user }] }, 'member_linked_accounts').db, ID, GUILD)
+  assert.deepEqual(p?.links, [])
 })
