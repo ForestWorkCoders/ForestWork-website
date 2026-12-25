@@ -81,6 +81,9 @@ export async function upsertLinks(db: MemberDb, discordId: string, links: Link[]
 /** linked = saved, taken = the account belongs to another member, noprofile = the member has no member_profiles row yet (FK). */
 type Outcome = 'linked' | 'taken' | 'noprofile'
 
+/** Everything that describes one provider account (creatorActivity.ts): a new account must not inherit it. */
+const UNCHECKED = { is_active: null, last_active_at: null, creator_override: 'auto', creator_since: null, live_days: [], channel: null, activity_checked_at: null }
+
 async function saveLink(db: MemberDb, discordId: string, l: Link): Promise<Outcome> {
   const now = new Date().toISOString()
   const where = (q: any) => q.eq('discord_id', discordId).eq('provider', l.provider) // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -89,7 +92,7 @@ async function saveLink(db: MemberDb, discordId: string, l: Link): Promise<Outco
   if (same.error) throw new Error(same.error.message)
   if (same.data.length) return 'linked'
   // 2. The member's account of this provider changed: the row moves to the new one, hidden until they opt in again
-  const moved = await where(db.from(TABLE).update({ provider_account_id: l.id, name: l.name, show_on_profile: false, is_active: null, last_active_at: null, last_checked_at: now })).select('id')
+  const moved = await where(db.from(TABLE).update({ provider_account_id: l.id, name: l.name, show_on_profile: false, last_checked_at: now, ...UNCHECKED })).select('id')
   if (moved.error) return failed(moved.error)
   if (moved.data.length) return 'linked'
   // 3. First link of this provider

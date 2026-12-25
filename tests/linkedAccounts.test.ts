@@ -140,6 +140,9 @@ test('upsertLinks: a changed account replaces the member\'s old row for that pro
   const { db, rows } = fakeTable([mine('twitch', '5', { show_on_profile: true }), mine('youtube', YT_ID)])
   assert.deepEqual(await upsertLinks(db, '1', [{ provider: 'twitch', id: '6', name: 'next' }]), { linked: ['twitch'], taken: [], noprofile: [] })
   assert.deepEqual(rows.map(r => [r.provider, r.provider_account_id, r.show_on_profile]), [['twitch', '6', false], ['youtube', YT_ID, false]])
+  // Nothing that described the old account survives (the creator check's columns, #500)
+  const moved = rows[0] as unknown as Record<string, unknown>
+  assert.deepEqual([moved.creator_override, moved.creator_since, moved.live_days, moved.channel, moved.activity_checked_at], ['auto', null, [], null, null])
 })
 
 test('upsertLinks: an account owned by member B stays B\'s; A is told it is taken and keeps A\'s old row', async () => {
