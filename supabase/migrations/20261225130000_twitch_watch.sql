@@ -31,7 +31,7 @@
 --   - Credit: minutes = least(30, minutes + p_minutes); coins = floor(minutes * 0.5) - coins_paid. A row with 0 new coins
 --     still counts the minutes and writes no ledger row (the ledger forbids delta 0).
 --
--- PRE-CHECK (read-only). The first three must return 0 rows / NULL; the last two must show the current state:
+-- PRE-CHECK (read-only). The first two must return NULL / 0 rows, the third shows the current CHECK, the last must be 0:
 --   SELECT to_regclass('public.twitch_partners'), to_regclass('public.twitch_watch_days'),
 --          to_regclass('public.twitch_watch_credits'), to_regclass('public.twitch_moderator');       -- all NULL
 --   SELECT 1 FROM pg_proc WHERE proname = 'record_twitch_watch';                                      -- 0 rows

@@ -175,7 +175,7 @@ describe('record_twitch_watch', { skip }, () => {
 
   test('anon cannot call the function or read the tables', async () => {
     const publishable = spawnSync('docker', ['exec', 'supabase_kong_forestwork', 'cat', '/home/kong/kong.yml'], { encoding: 'utf8', env: { ...process.env, MSYS_NO_PATHCONV: '1' } }).stdout?.match(/sb_publishable_[A-Za-z0-9_-]+/)?.[0] ?? ''
-    const anon = { apikey: publishable, authorization: `Bearer ${publishable}`, 'content-type': 'application/json' }
+    const anon = { 'apikey': publishable, 'authorization': `Bearer ${publishable}`, 'content-type': 'application/json' }
     const call = await fetch(`${API}/rest/v1/rpc/record_twitch_watch`, { method: 'POST', headers: anon, body: JSON.stringify({ p_run_id: 1, p_minutes: 5, p_broadcaster_id: '1', p_twitch_ids: [TW.a] }) })
     assert.ok([401, 403, 404].includes(call.status), `rpc status ${call.status}`)
     for (const t of ['twitch_partners', 'twitch_moderator', 'twitch_watch_days', 'twitch_watch_credits']) {

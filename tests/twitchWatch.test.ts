@@ -1,9 +1,8 @@
 // Twitch watch (#515, WL42): the poll logic with Twitch and the database stubbed. Run with: pnpm test
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chatterIds, createTwitchApi, liveBroadcasters, pollPartners, runSlot, POLL_MINUTES } from '../server/utils/twitchWatch.ts'
-import type { Partner, TwitchApi, WatchDb } from '../server/utils/twitchWatch.ts'
-import { twitchRedirectUri } from '../server/utils/twitchWatch.ts'
+import { chatterIds, createTwitchApi, liveBroadcasters, pollPartners, runSlot, twitchRedirectUri, POLL_MINUTES } from '../server/utils/twitchWatch.ts'
+import type { Partner, WatchDb } from '../server/utils/twitchWatch.ts'
 
 type Reply = { status?: number, body?: unknown, headers?: Record<string, string> }
 const json = (r: Reply) => new Response(JSON.stringify(r.body ?? {}), { status: r.status ?? 200, headers: r.headers })
@@ -131,7 +130,10 @@ describe('pollPartners', () => {
     const db: WatchDb = {
       listPartners: async () => partners,
       moderatorId: async () => '99',
-      record: async (...args) => { recorded.push(args); return { members: args[3].length, coins: 2 } },
+      record: async (...args) => {
+        recorded.push(args)
+        return { members: args[3].length, coins: 2 }
+      },
       ...over
     }
     return { db, recorded }
@@ -199,7 +201,11 @@ describe('pollPartners', () => {
   test('a database failure on one partner does not stop the next', async () => {
     const s = stubFetch(route(['1', '2'], { 1: { body: { data: [{ user_id: 'u' }] } }, 2: { body: { data: [{ user_id: 'v' }] } } }))
     const done: string[] = []
-    const db = fakeDb({ record: async (_r, _m, b) => { if (b === '1') throw new Error('boom'); done.push(b); return { members: 1, coins: 1 } } }).db
+    const db = fakeDb({ record: async (_r, _m, b) => {
+      if (b === '1') throw new Error('boom')
+      done.push(b)
+      return { members: 1, coins: 1 }
+    } }).db
     const sum = await pollPartners(api(s.fn), db, NOW)
     assert.deepEqual(done, ['2'])
     assert.deepEqual(sum.skipped, ['alpha:db'])

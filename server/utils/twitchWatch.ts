@@ -1,3 +1,5 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+
 // Earn 林間幣 by being in a live partner's Twitch chat (#515, WL42).
 // Pure logic over injected pieces (fetch, clock, database), so the tests run with Twitch stubbed and no Supabase.
 // Twitch: an APP access token (client credentials) is enough for GET /helix/chat/chatters when the moderator in
@@ -145,7 +147,6 @@ export async function pollPartners(api: TwitchApi, db: WatchDb, nowMs: number, l
 }
 
 // --- the Supabase side ---
-import type { SupabaseClient } from '@supabase/supabase-js'
 
 export function supabaseWatchDb(db: SupabaseClient): WatchDb {
   return {
