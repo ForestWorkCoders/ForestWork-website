@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // Owner-only tile in the Details card: claim the old StreamElements coins once (#499, WL39c).
 // The server reads the member's linked Twitch account itself; the browser sends nothing and never learns the name or id.
-// Nothing is shown unless there is something to claim (or was claimed): no link or no match renders no markup at all.
-interface Claim { status: 'claimable' | 'claimed' | 'already_claimed' | 'no_link' | 'no_match', coins: number | null, balance: number | null }
+// Nothing is shown unless there is something to claim (or was claimed, or needs an admin): no link or no match renders no markup at all.
+interface Claim { status: 'claimable' | 'claimed' | 'already_claimed' | 'no_link' | 'no_match' | 'conflict', coins: number | null, balance: number | null }
 
 const emit = defineEmits<{ claimed: [balance: number] }>()
 
 const claim = ref<Claim | null>(null)
+const resultEl = ref<HTMLElement | null>(null)
 const busy = ref(false)
 const errorText = ref('')
 const fmt = (n: number | null) => (n ?? 0).toLocaleString('en-US')
@@ -27,9 +28,13 @@ async function submit() {
     const res = await $fetch<Claim>('/api/members/me/streamelements-claim', { method: 'POST' })
     claim.value = res
     if (res.status === 'claimed' && res.balance !== null) emit('claimed', res.balance)
+    if (res.status === 'claimed') {
+      await nextTick() // the button is gone: keep keyboard focus on the result instead of losing it to BODY
+      resultEl.value?.focus()
+    }
   } catch (err) {
     const code = (err as { statusCode?: number }).statusCode
-    if (code === 403 || code === 404) return void (await load()) // the state changed under us: show what is true now
+    if (code === 403 || code === 404 || code === 409) return void (await load()) // the state changed under us: show what is true now
     errorText.value = '領取失敗，請稍後再試 · That did not work, try again'
   } finally {
     busy.value = false
@@ -37,7 +42,7 @@ async function submit() {
 }
 
 onMounted(load)
-const shown = computed(() => ['claimable', 'claimed', 'already_claimed'].includes(claim.value?.status ?? ''))
+const shown = computed(() => ['claimable', 'claimed', 'already_claimed', 'conflict'].includes(claim.value?.status ?? ''))
 </script>
 
 <template>
@@ -72,6 +77,8 @@ const shown = computed(() => ['claimable', 'claimed', 'already_claimed'].include
 
     <div
       v-else
+      ref="resultEl"
+      tabindex="-1"
       role="status"
       aria-live="polite"
       data-testid="se-claim-result"
@@ -84,6 +91,12 @@ const shown = computed(() => ['claimable', 'claimed', 'already_claimed'].include
         class="mt-1 text-sm"
       >
         已領取 · Claimed <span class="font-mono">+{{ fmt(claim.coins) }}</span> 林間幣
+      </p>
+      <p
+        v-else-if="claim.status === 'conflict'"
+        class="mt-1 text-sm"
+      >
+        找不到可領取的點數，請聯絡 EaglePB2 · We could not match your old points automatically, please ask EaglePB2
       </p>
       <p
         v-else

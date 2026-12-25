@@ -5,7 +5,7 @@
 //   200 already_claimed; SEC-03 no matching row: no tile, POST 404, nothing written; SEC-04 no linked Twitch: no tile, POST 403;
 //   SEC-05 guests 401, cross-site POST 403, every answer private + no-store, nobody else's page shows the tile and the answer
 //   never carries the Twitch name or id; SEC-06 axe on the tile (light + dark, desktop + phone) and on the claimed state;
-//   SEC-07 no sideways scroll on a 375px phone; SEC-08 screenshots (SHOTS=1 only).
+//   SEC-07 no sideways scroll on a 375px phone; SEC-09 keyboard Tab+Enter, double-click on a slow POST; SEC-10 failed POST then retry; SEC-11 conflict (Twitch id held by another row); SEC-08 screenshots (SHOTS=1 only).
 // Each test owns its member (900000000000000{81..89}) and its row (e2e_se_N), so the file passes in any order. Invented data only.
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -210,6 +210,89 @@ test.describe('claim old StreamElements coins (writes)', () => {
       await expect.poll(() => fits(page)).toBe(true)
     } finally {
       await teardown(91)
+    }
+  })
+
+  test('SEC-09 keyboard-only Tab + Enter claims once; a double-click on a slow POST sends one request and credits once', async ({ page, context, baseURL }) => {
+    const [kb, dbl] = [await setup({ n: 93 }), await setup({ n: 94 })]
+    try {
+      await signInAs(context, baseURL, kb)
+      await page.goto(`/profiles/${kb.id}`)
+      const button = page.getByTestId('se-claim-button')
+      await expect(button).toBeVisible()
+      for (let i = 0; i < 60 && !(await button.evaluate(e => e === document.activeElement)); i++) await page.keyboard.press('Tab')
+      await expect(button).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(page.getByTestId('se-claim-result')).toContainText('+150')
+      await expect(page.getByTestId('se-claim-result')).toBeFocused() // focus moves to the result, not to BODY
+      expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('se-claim-result')
+      expect(await coinsOf(93)).toBe(160)
+
+      await signInAs(context, baseURL, dbl)
+      let posts = 0
+      await page.route(`**${API}`, async (route) => {
+        if (route.request().method() === 'POST') {
+          posts++
+          await new Promise(done => setTimeout(done, 1200))
+        }
+        await route.continue()
+      })
+      await page.goto(`/profiles/${dbl.id}`)
+      await expect(button).toBeVisible()
+      await button.dblclick()
+      await expect(page.getByTestId('se-claim-result')).toContainText('+150')
+      expect(posts).toBe(1)
+      expect(await coinsOf(94)).toBe(160)
+      expect(await ledgerOf(94)).toHaveLength(1)
+    } finally {
+      await teardown(93)
+      await teardown(94)
+    }
+  })
+
+  test('SEC-10 a failed claim shows an alert, keeps the button, and the retry then claims', async ({ page, context, baseURL }) => {
+    const m = await setup({ n: 95 })
+    try {
+      await signInAs(context, baseURL, m)
+      let fail = true
+      await page.route(`**${API}`, async (route) => {
+        if (route.request().method() === 'POST' && fail) {
+          fail = false
+          return route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+        }
+        await route.continue()
+      })
+      await page.goto(`/profiles/${m.id}`)
+      await page.getByTestId('se-claim-button').click()
+      await expect(page.getByRole('alert')).toContainText('領取失敗')
+      expect(await coinsOf(95)).toBe(10)
+      await page.getByTestId('se-claim-button').click()
+      await expect(page.getByTestId('se-claim-result')).toContainText('+150')
+      await expect(page.getByRole('alert')).toHaveCount(0)
+      expect(await coinsOf(95)).toBe(160)
+    } finally {
+      await teardown(95)
+    }
+  })
+
+  test('SEC-11 Twitch id held by another row: tile says to ask EaglePB2, GET 200 conflict, POST 409, nothing written', async ({ page, context, baseURL }) => {
+    const [victim, holder] = [await setup({ n: 96 }), await setup({ n: 97, link: null, coins: null })]
+    try {
+      // The holder's row already carries the victim's Twitch id, so the victim's name-matched row cannot take it
+      await put('streamelements_points', [{ twitch_username: rowName(97), raw_points: 400, standardized_coins: 40, twitch_user_id: twitchOf(96), claimed_by: holder.id, claimed_at: new Date().toISOString() }])
+      await signInAs(context, baseURL, victim)
+      expect(await (await context.request.get(API)).json()).toEqual({ status: 'conflict', coins: null, balance: 10 })
+      expect((await context.request.post(API, { headers: same(baseURL) })).status()).toBe(409)
+      await page.goto(`/profiles/${victim.id}`)
+      await expect(page.getByTestId('se-claim-result')).toContainText('請聯絡 EaglePB2')
+      await expect(page.getByTestId('se-claim-result')).toContainText('please ask EaglePB2')
+      await expect(page.getByTestId('se-claim-button')).toHaveCount(0)
+      expect(await serious(page)).toEqual([])
+      expect(await coinsOf(96)).toBe(10)
+      expect(await ledgerOf(96)).toHaveLength(0)
+    } finally {
+      await teardown(96)
+      await teardown(97)
     }
   })
 

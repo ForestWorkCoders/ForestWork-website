@@ -1,5 +1,5 @@
 // POST /api/members/me/streamelements-claim : the signed-in member claims their old StreamElements coins, once. Owner only, no body.
-// 200 {status: claimed | already_claimed, coins, balance}; 403 no linked Twitch account; 404 nothing to claim.
+// 200 {status: claimed | already_claimed, coins, balance}; 403 no linked Twitch account; 404 nothing to claim; 409 conflict (the Twitch id is held by another row).
 // A second call is 200 already_claimed and credits nothing (the database decides, in one transaction).
 import { serverSupabaseServiceRole } from '#supabase/server'
 import { isMemberId } from '../../../utils/memberProfile'
@@ -24,5 +24,6 @@ export default defineEventHandler(async (event) => {
   }
   const code = claimHttpStatus(result.status)
   if (code === 200) return result
-  throw createError({ statusCode: code, statusMessage: result.status === 'no_link' ? 'Link a Twitch account first' : 'No old points found', data: result })
+  const messages: Record<string, string> = { no_link: 'Link a Twitch account first', conflict: 'Old points could not be matched automatically' }
+  throw createError({ statusCode: code, statusMessage: messages[result.status] ?? 'No old points found', data: result })
 })

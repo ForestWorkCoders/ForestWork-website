@@ -3,7 +3,7 @@
 // The browser sends nothing: the member id comes from the signed session, the Twitch link is read by the database.
 // Pure mapping plus two calls over an injected service-role client, so tests run without Supabase.
 
-export const CLAIM_STATUSES = ['claimable', 'claimed', 'already_claimed', 'no_link', 'no_match'] as const
+export const CLAIM_STATUSES = ['claimable', 'claimed', 'already_claimed', 'no_link', 'no_match', 'conflict'] as const
 export type ClaimStatus = typeof CLAIM_STATUSES[number]
 
 /** The only fields a client ever sees: no row id, no Twitch name or id. */
@@ -27,11 +27,13 @@ export function toClaimView(data: unknown): ClaimView {
 
 /**
  * HTTP status of a POST. A repeat claim is 200 (idempotent: the member sees "already claimed", never a second credit);
- * no linked Twitch account is 403, nothing to claim is 404. `claimable` never comes back from the claim function.
+ * no linked Twitch account is 403, nothing to claim is 404, a Twitch id already held by another row is 409.
+ * `claimable` never comes back from the claim function.
  */
 export function claimHttpStatus(status: ClaimStatus): number {
   if (status === 'no_link') return 403
   if (status === 'no_match') return 404
+  if (status === 'conflict') return 409
   return 200
 }
 

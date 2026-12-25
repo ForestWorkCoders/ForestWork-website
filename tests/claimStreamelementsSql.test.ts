@@ -113,6 +113,30 @@ describe('claim_streamelements_points', { skip }, () => {
   })
 })
 
+describe('claim_streamelements_points: Twitch id already held by another row', { skip }, () => {
+  before(async () => {
+    await clean()
+    await insert('discord_users', ids.map(id => ({ discord_id: id, username: `sql_claim_${id.slice(-3)}` })))
+    await insert('member_profiles', ids.map(id => ({ discord_id: id, forest_coins: 10 })))
+  })
+  after(clean)
+
+  test('a name match whose Twitch id sits on another row is a conflict: no credit, no ledger row, no error', async () => {
+    // R1 holds B's Twitch id (claimed earlier by A); R2 is unclaimed and carries B's link name, so copying the id onto R2 would hit the unique index
+    await insert('streamelements_points', [{ ...seRow('sql_claim_holder', 40, '7201'), claimed_by: M.a, claimed_at: new Date().toISOString() }])
+    await insert('streamelements_points', [seRow('sql_claim_victim', 90)])
+    await insert('member_linked_accounts', [link(M.b, '7201', 'sql_claim_victim')])
+    const peek = await status(M.b)
+    assert.deepEqual([peek.status, peek.row_id, peek.coins, peek.balance], ['conflict', null, null, 10])
+    const res = await claim(M.b)
+    assert.deepEqual([res.status, res.coins, res.balance], ['conflict', null, 10])
+    assert.equal(await balance(M.b), 10)
+    assert.deepEqual(await ledger(M.b), [])
+    const [victim] = await select('streamelements_points?twitch_username=eq.sql_claim_victim')
+    assert.deepEqual([victim!.claimed_by, victim!.twitch_user_id], [null, null])
+  })
+})
+
 describe('claim_streamelements_points: parallel requests', { skip }, () => {
   before(async () => {
     await clean()

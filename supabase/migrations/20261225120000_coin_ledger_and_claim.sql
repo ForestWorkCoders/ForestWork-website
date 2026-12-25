@@ -9,27 +9,34 @@
 --      adds the coins to member_profiles.forest_coins, writes the ledger row, returns the result.
 --
 -- Both functions return one row: (status, row_id, coins, balance).
---   status: claimable (status only) | claimed (claim only) | already_claimed | no_link | no_match
---   coins:   the row's coins (null for no_link / no_match);  balance: the member's forest_coins now.
+--   status: claimable (status only) | claimed (claim only) | already_claimed | no_link | no_match | conflict
+--     conflict: the name matches a row without a stored Twitch id, but another row already holds the member's Twitch id,
+--     so copying it would break the unique index. Nothing is written; the member is told to ask an admin.
+--   coins:   the row's coins (null for no_link / no_match / conflict);  balance: the member's forest_coins now.
 --
 -- Matching, in the member's verified Twitch link:
 --   - a row with twitch_user_id set matches on provider_account_id (names change, ids do not);
 --   - otherwise a row matches case-insensitively on twitch_username = lower(link name).
+--   Name-only matching for rows without a stored Twitch id is accepted as designed: the SE export has no Twitch ids.
+--   claimed_by + the ledger row make a wrong claim traceable (and reversible by hand).
 --   A row with 0 coins is never offered. A row claimed by another member reads as no_match (nothing leaks).
 --   A member who already holds a claimed row gets already_claimed (one row per member, unique index).
 --   Two parallel claims: the second waits on the row lock, then sees the row claimed by the same member
 --   and returns already_claimed. One credit, one ledger row.
 --
--- PRE-CHECK (read-only; the first two must return 0 rows, the last two must show only these names missing):
+-- PRE-CHECK (read-only). The first two queries must return 0 rows / NULL (nothing of this migration exists yet);
+-- the last two are informational counts only:
 --   SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
---     WHERE n.nspname = 'public' AND p.proname IN ('claim_streamelements_points', 'streamelements_claim_status');
---   SELECT to_regclass('public.forest_coin_ledger');  -- must be NULL
---   SELECT count(*) FROM public.streamelements_points WHERE claimed_by IS NOT NULL;  -- how many are claimed before the feature
---   SELECT count(*) FROM public.streamelements_points WHERE standardized_coins = 0;  -- these rows are never offered
+--     WHERE n.nspname = 'public' AND p.proname IN ('claim_streamelements_points', 'streamelements_claim_status');  -- 0 rows
+--   SELECT to_regclass('public.forest_coin_ledger');  -- NULL
+--   SELECT count(*) FROM public.streamelements_points WHERE claimed_by IS NOT NULL;  -- info: rows claimed before the feature
+--   SELECT count(*) FROM public.streamelements_points WHERE standardized_coins = 0;  -- info: rows that are never offered
 --
 -- Purely additive (one table, two functions). Existing claimed_* rows get no ledger row (none was credited by this code).
 --
--- ROLLBACK (coins already credited stay in member_profiles.forest_coins; the ledger is the only record of them, export it first):
+-- ROLLBACK: the claimed rows (claimed_by / claimed_at / twitch_user_id) and their ledger rows stay as they are, and coins
+-- already credited stay in member_profiles.forest_coins (dropping the table does not take them back).
+-- The ledger is the only record of who got what: export it first (COPY / pg_dump of forest_coin_ledger), then:
 --   DROP FUNCTION public.claim_streamelements_points(bigint);
 --   DROP FUNCTION public.streamelements_claim_status(bigint);
 --   DROP TABLE public.forest_coin_ledger;
@@ -100,6 +107,14 @@ BEGIN
     RETURN;
   END IF;
 
+  -- A name match would copy the link's Twitch id onto the row; if another row already holds that id the unique index would refuse it.
+  IF v_row.twitch_user_id IS NULL AND EXISTS (
+    SELECT 1 FROM public.streamelements_points r WHERE r.twitch_user_id = v_link.provider_account_id AND r.id <> v_row.id
+  ) THEN
+    RETURN QUERY SELECT 'conflict'::text, NULL::bigint, NULL::integer, v_balance;
+    RETURN;
+  END IF;
+
   RETURN QUERY SELECT 'claimable'::text, v_row.id, v_row.standardized_coins, v_balance;
 END;
 $$;
@@ -145,7 +160,7 @@ BEGIN
 END;
 $$;
 
-COMMENT ON FUNCTION public.streamelements_claim_status(bigint) IS 'Read-only: can this member claim old StreamElements coins? status = claimable | already_claimed | no_link | no_match. service_role only.';
+COMMENT ON FUNCTION public.streamelements_claim_status(bigint) IS 'Read-only: can this member claim old StreamElements coins? status = claimable | already_claimed | no_link | no_match | conflict. service_role only.';
 COMMENT ON FUNCTION public.claim_streamelements_points(bigint) IS 'Claims the member''s old StreamElements row once: sets claimed_*, adds the coins to forest_coins, writes the ledger row. Same result shape as streamelements_claim_status, with status claimed. service_role only.';
 
 REVOKE ALL ON FUNCTION public.streamelements_claim_status(bigint) FROM PUBLIC, anon, authenticated;

@@ -25,7 +25,7 @@ test('toClaimView: a non-integer number is dropped, not forwarded', () => {
 
 test('claimHttpStatus: every state has one answer; a repeat claim is 200, not an error', () => {
   const codes = Object.fromEntries(CLAIM_STATUSES.map(s => [s, claimHttpStatus(s)]))
-  assert.deepEqual(codes, { claimable: 200, claimed: 200, already_claimed: 200, no_link: 403, no_match: 404 })
+  assert.deepEqual(codes, { claimable: 200, claimed: 200, already_claimed: 200, no_link: 403, no_match: 404, conflict: 409 })
 })
 
 test('claimPoints and getClaimStatus: call the right function with only the member id', async () => {

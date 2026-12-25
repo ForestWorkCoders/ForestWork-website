@@ -1,5 +1,5 @@
 // GET /api/members/me/streamelements-claim : can the signed-in member claim old StreamElements coins, and how many? Owner only.
-// Always 200 for a signed-in member: {status: claimable | already_claimed | no_link | no_match, coins, balance}. Nothing is written.
+// Always 200 for a signed-in member: {status: claimable | already_claimed | no_link | no_match | conflict, coins, balance}. Nothing is written.
 import { serverSupabaseServiceRole } from '#supabase/server'
 import { isMemberId } from '../../../utils/memberProfile'
 import { getSessionUser } from '../../../utils/session'
