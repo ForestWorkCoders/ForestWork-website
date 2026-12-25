@@ -55,7 +55,8 @@ async function inBatches(api: TwitchApi, path: string, key: string, ids: string[
  */
 export function judge(link: TrackedLink, user: Row | undefined, liveSince: string | null, videos: Row[], nowMs: number): ActivityPatch {
   const now = new Date(nowMs).toISOString()
-  const videoTimes = videos.map(v => Date.parse(str(v.created_at))).filter(t => !Number.isNaN(t))
+  // A highlight is a new cut of an old stream, not activity. It still counts towards the 10 videos below
+  const videoTimes = videos.filter(v => v.type !== 'highlight').map(v => Date.parse(str(v.created_at))).filter(t => !Number.isNaN(t))
   // Only moves forward: a deleted or expired VOD does not erase what was already seen
   const seen = [link.lastActiveAt ? Date.parse(link.lastActiveAt) : 0, liveSince ? nowMs : 0, ...videoTimes]
   const last = Math.max(...seen)

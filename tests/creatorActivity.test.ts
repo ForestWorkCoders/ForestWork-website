@@ -47,11 +47,18 @@ function fakeDb(links: TrackedLink[], failFor: number[] = []) {
 describe('judge', () => {
   const at = (l: TrackedLink, videos: Record<string, unknown>[] = [], liveSince: string | null = null) => judge(l, user(l.twitchId), liveSince, videos, NOW)
 
-  test('active: live now, or any kind of video in the last 30 days', () => {
+  test('active: live now, or a stream VOD or upload in the last 30 days', () => {
     assert.equal(at(link(1)).is_active, false)
     assert.equal(at(link(1), [], ago(0)).is_active, true)
     assert.equal(at(link(1), [video(29, 'upload')]).is_active, true)
     assert.equal(at(link(1), [video(31)]).is_active, false)
+  })
+
+  test('a highlight is not activity: a quiet channel stays quiet and last_active_at does not move', () => {
+    const p = at(link(1, { lastActiveAt: ago(40) }), [video(0, 'highlight')])
+    assert.deepEqual([p.is_active, p.last_active_at], [false, ago(40)])
+    assert.equal(at(link(1), [video(0, 'highlight')]).last_active_at, null)
+    assert.ok(at(link(1), Array.from({ length: 10 }, () => video(40, 'highlight'))).creator_since) // the 10 videos count every type
   })
 
   test('last_active_at only moves forward: an expired VOD does not make a recently seen channel quiet', () => {
