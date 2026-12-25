@@ -95,6 +95,13 @@ onMounted(load)
       ForestWork 會從 Discord 讀取你連結的 Twitch 與 YouTube · Read from your Discord connections. Hidden ones stay private unless you turn on Show on profile.
     </p>
 
+    <p
+      class="text-sm text-muted"
+      data-testid="twitch-watch-notice"
+    >
+      連結 Twitch 後，在合作實況主開台時待在其聊天室可獲得林間幣（每天最多 15）；我們只讀取聊天室的在線名單，不讀取訊息 · With Twitch linked, being in a live partner's chat earns 林間幣 (up to 15 a day). We only read who is connected, never the messages.
+    </p>
+
     <div
       role="status"
       aria-live="polite"
