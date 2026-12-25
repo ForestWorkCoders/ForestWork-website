@@ -10,7 +10,7 @@
 //   LNK-12 a callback member with no member_profiles row gets link=noprofile and nothing is written;
 //   LNK-13 on a 375px phone neither the public chips (long Latin and CJK names) nor the owner's panel make the page scroll sideways.
 // Each test owns its members, so the file passes in any order. Rows are inserted and removed through the local REST API with the
-// local secret key (the table has no grants for anyone else). Callback members 9000000000000000{51,52,53} are not in the seed.
+// local secret key (the table has no grants for anyone else). Members 9000000000000000{51,52,53,54} are not in the seed.
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { APIRequestContext, Page } from '@playwright/test'
@@ -170,9 +170,9 @@ test.describe('linked accounts (writes)', () => {
   })
 
   test('LNK-05 an account another member already linked is not taken over', async ({ playwright, baseURL }) => {
-    const [id, owner] = ['900000000000000053', MEMBERS.pine.id]
+    const [id, owner] = ['900000000000000053', '900000000000000054']
     await remove([id, owner])
-    await ensureProfile(owner)
+    await addProfile(owner)
     await insert([{ discord_id: owner, provider: 'twitch', provider_account_id: '123456789', name: 'original_owner' }])
     await addProfile(id)
     const request = await playwright.request.newContext({ baseURL: baseURL! })
@@ -186,6 +186,7 @@ test.describe('linked accounts (writes)', () => {
       await request.dispose()
       await remove([id, owner])
       await dropProfile(id)
+      await dropProfile(owner)
     }
   })
 
