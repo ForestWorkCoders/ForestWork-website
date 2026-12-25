@@ -52,6 +52,10 @@ const editButton = ref<{ $el: HTMLElement } | null>(null)
 watch(editOpen, (o) => {
   if (!o) nextTick(() => editButton.value?.$el.focus())
 })
+/** The claim button credited the old StreamElements coins: show the new balance without reloading the page */
+function onClaimed(balance: number) {
+  if (profile.value) profile.value = { ...profile.value, wallet: { ...profile.value.wallet, forest_coins: balance } }
+}
 function onSaved(texts: { bond_status: string | null, intro: string | null }) {
   if (profile.value) profile.value = { ...profile.value, ...texts }
 }
@@ -425,7 +429,10 @@ const levelPct = computed(() => {
               <p class="text-xs font-semibold text-muted">
                 林間幣
               </p>
-              <p class="mt-1 font-mono text-sm">
+              <p
+                class="mt-1 font-mono text-sm"
+                data-testid="wallet-forest-coins"
+              >
                 {{ profile.wallet.forest_coins.toLocaleString('en-US') }}
               </p>
             </div>
@@ -437,6 +444,11 @@ const levelPct = computed(() => {
                 {{ profile.wallet.nitro_crystals.toLocaleString('en-US') }}
               </p>
             </div>
+            <ProfileStreamelementsClaim
+              v-if="isOwner"
+              class="sm:col-span-2"
+              @claimed="onClaimed"
+            />
           </div>
         </UCard>
 
