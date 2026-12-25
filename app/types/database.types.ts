@@ -1482,6 +1482,41 @@ export type Database = {
         }
         Relationships: []
       }
+      forest_coin_ledger: {
+        Row: {
+          created_at: string
+          delta: number
+          discord_id: number
+          id: number
+          reason: string
+          ref: number
+        }
+        Insert: {
+          created_at?: string
+          delta: number
+          discord_id: number
+          id?: never
+          reason: string
+          ref: number
+        }
+        Update: {
+          created_at?: string
+          delta?: number
+          discord_id?: number
+          id?: never
+          reason?: string
+          ref?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forest_coin_ledger_discord_id_fkey"
+            columns: ["discord_id"]
+            isOneToOne: false
+            referencedRelation: "member_profiles"
+            referencedColumns: ["discord_id"]
+          },
+        ]
+      }
       member_key_redemptions: {
         Row: {
           created_at: string
@@ -1669,6 +1704,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_streamelements_points: {
+        Args: { p_discord_id: number }
+        Returns: {
+          balance: number
+          coins: number
+          row_id: number
+          status: string
+        }[]
+      }
       discord_avatar_url: {
         Args: { p_avatar: string; p_discord_id: number }
         Returns: string
@@ -1688,6 +1732,15 @@ export type Database = {
       }
       member_xp_awards_after_change: { Args: never; Returns: undefined }
       recompute_member_xp: { Args: { p_discord_id: number }; Returns: undefined }
+      streamelements_claim_status: {
+        Args: { p_discord_id: number }
+        Returns: {
+          balance: number
+          coins: number
+          row_id: number
+          status: string
+        }[]
+      }
       sync_xp_awards: { Args: never; Returns: Json }
     }
     Enums: {
