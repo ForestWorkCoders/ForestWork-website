@@ -446,7 +446,10 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | CHN-05 | 375px owner view, six tabs: row scrolls, no cut labels, page does not scroll sideways, active tab, indicator and focus ring in view | automated (profile-channels.write.spec.ts) |
 | CHN-06 | Unlink and re-link keeps a card hidden by an `off` override | automated (profile-channels.write.spec.ts) |
 | CHN-07 | Channels tab axe, light and dark, desktop and phone | automated (profile-channels.write.spec.ts) |
-| CHN-08 | Screenshots of the card states and the six-tab row (`SHOTS=1`) | automated (profile-channels.write.spec.ts) |
+| CHN-08 | Screenshots of the card states, two channels and the six-tab row (`SHOTS=1`) | automated (profile-channels.write.spec.ts) |
+| CHN-09 | A single card spans the tab; from 640px up the button sits beside the name, badge and date under the handle, no overlap or sideways scroll | automated (profile-channels.write.spec.ts) |
+| CHN-10 | 375px: a single card stays stacked, button full card width | automated (profile-channels.write.spec.ts) |
+| CHN-11 | Two channels: two equal columns from 640px with the button at the card bottom, stacked at 375px; axe | automated (profile-channels.write.spec.ts) |
 
 ## Read-only guarantee
 

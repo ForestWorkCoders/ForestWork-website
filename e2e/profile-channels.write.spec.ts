@@ -3,10 +3,12 @@
 // Scenarios: CHN-01 tab present / absent per creator state; CHN-02 card content and channel link; CHN-03 ?tab=channels deep link
 //   and URL; CHN-04 public API carries no private fields; CHN-05 375px owner row with all six tabs (scroll, labels, indicator,
 //   focus ring); CHN-06 unlink + re-link keeps an 'off' override hidden; CHN-07 axe (light + dark, desktop + phone);
-//   CHN-08 screenshots (SHOTS=1 only).
+//   CHN-08 screenshots (SHOTS=1 only); CHN-09 one card spans the tab as a header row at 1280px and 640px; CHN-10 one card
+//   stays stacked at 375px; CHN-11 two channels: two equal columns at 1280px and 640px, stacked at 375px, axe.
 // Preconditions: supabase/seed/70_creator_channels.sql (members ...041-046, read only here), the docker container
 // supabase_db_forestwork (mahjong.participants is SELECT-only for the API, so the 6-tab owner gets its row through psql).
-// Own members, one per test (+10 per --repeat-each run), none in the seed: 900000000000000201 (CHN-05), ...203 (CHN-06), ...204 (CHN-08).
+// Own members, one per test (+10 per --repeat-each run), none in the seed: 900000000000000201 (CHN-05), ...203 (CHN-06),
+// ...204 and ...206 (CHN-08), ...205 (CHN-11).
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -30,6 +32,8 @@ const seed = (nn: number) => `9000000000000000${nn}`
 const [ACTIVE, INACTIVE, UNCHECKED, GONE, OFF, HIDDEN] = [41, 42, 43, 44, 45, 46].map(seed) as [string, string, string, string, string, string]
 const PHONE = { width: 375, height: 812 }
 const DESKTOP = { width: 1280, height: 800 }
+/** Tailwind's sm breakpoint, the narrowest width with the wide layout. */
+const SM = { width: 640, height: 800 }
 const TABS = ['總覽 · Overview', '雀魂 · Mahjong', '卡片 · Cards', '頻道 · Channels', '連結 · Links', '我的金鑰 · My keys']
 const CHANNELS = '頻道 · Channels'
 /** ?tab= value per TABS index; '' = Overview, which keeps no param. */
@@ -63,6 +67,75 @@ async function addSixTabOwner(o: Owner) {
   await insert('card_awards', { discord_id: o.id, card_id: 'e2e-moss', finish: 'plain', reason: 'e2e' })
   const n = o.id.slice(-3)
   psql(`insert into mahjong.participants (discord_id, nickname, account_id) values (${o.id}, 'E2EChn${n}', 29000${n})`)
+}
+
+/** A member with two channels: the Twitch one has everything, the YouTube one only a name (never checked). */
+async function addTwoChannelOwner(o: Owner) {
+  await addOwner(o)
+  const n = o.id.slice(-3)
+  const login = `e2e_moss_live_${n}`
+  expect((await rest(`member_linked_accounts?discord_id=eq.${o.id}&provider=eq.twitch`, 'PATCH', {
+    name: login, is_active: true, last_active_at: new Date(Date.now() - 2 * 86_400_000).toISOString(), activity_checked_at: new Date().toISOString(),
+    channel: { login, display_name: 'MossLive', avatar_url: '/android-chrome-192x192.png', broadcaster_type: 'affiliate', live_since: null }
+  })).ok).toBe(true)
+  await insert('member_linked_accounts', {
+    discord_id: o.id, provider: 'youtube', provider_account_id: `UCe2e_channel_0000000${n}`, name: 'Moss Workshop',
+    show_on_profile: true, creator_since: new Date().toISOString()
+  })
+}
+
+/** Page boxes of one card and its parts; null for a part the card does not have. textCut: text wider than its own box. */
+const cardBoxes = (page: Page, provider: 'twitch' | 'youtube') => page.getByTestId(`channel-card-${provider}`).evaluate((card) => {
+  const name = card.querySelector('h2')!
+  const text = name.parentElement!
+  const parts = {
+    avatar: text.previousElementSibling,
+    name,
+    handle: name.nextElementSibling,
+    badge: card.querySelector('[data-testid="channel-inactive"]'),
+    date: card.querySelector('[data-testid="channel-last-active"]'),
+    button: card.querySelector('[data-testid="channel-link"]'),
+    platform: text.nextElementSibling
+  }
+  const box = (e: Element) => {
+    const { left, right, top, bottom, width, height } = e.getBoundingClientRect()
+    return { left, right, top, bottom, width, height }
+  }
+  return {
+    card: box(card),
+    parts: Object.fromEntries(Object.entries(parts).map(([k, e]) => [k, e && box(e)])) as Record<keyof typeof parts, ReturnType<typeof box> | null>,
+    textCut: Object.entries(parts).filter(([k, e]) => ['name', 'handle', 'date', 'button'].includes(k) && e && e.scrollWidth > e.clientWidth + 1).map(([k]) => k)
+  }
+})
+type CardBoxes = Awaited<ReturnType<typeof cardBoxes>>
+
+/** Every part is inside the card, no two parts overlap and no text spills out of its box. */
+function expectTidy({ card, parts, textCut }: CardBoxes, label: string) {
+  const present = Object.entries(parts).flatMap(([k, b]) => b ? [[k, b] as const] : [])
+  for (const [i, [k, a]] of present.entries()) {
+    expect(a.width * a.height, `${label}: ${k} has a size`).toBeGreaterThan(0)
+    expect(a.left >= card.left && a.right <= card.right + 0.5 && a.top >= card.top && a.bottom <= card.bottom + 0.5, `${label}: ${k} inside the card`).toBe(true)
+    for (const [other, b] of present.slice(i + 1)) {
+      const overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5
+      expect(overlap, `${label}: ${k} overlaps ${other}`).toBe(false)
+    }
+  }
+  expect(textCut, `${label}: text cut off`).toEqual([])
+}
+
+/** The phone layout inside a card: badge and date under the header at the card's left edge, a full-width button under them. */
+function expectStacked({ card, parts }: CardBoxes, label: string) {
+  const { avatar, name, handle, badge, date, button } = parts
+  const inset = avatar!.left - card.left
+  const headerBottom = Math.max(avatar!.bottom, (handle ?? name)!.bottom)
+  for (const [k, b] of [['badge', badge], ['date', date]] as const) {
+    if (!b) continue
+    expect(b.top, `${label}: ${k} below the header`).toBeGreaterThanOrEqual(headerBottom)
+    expect(Math.abs(b.left - avatar!.left), `${label}: ${k} at the card's left edge`).toBeLessThanOrEqual(1)
+  }
+  expect(button!.top, `${label}: button below everything`).toBeGreaterThanOrEqual(Math.max(headerBottom, badge?.bottom ?? 0, date?.bottom ?? 0))
+  expect(Math.abs(button!.left - avatar!.left), `${label}: button starts at the left edge`).toBeLessThanOrEqual(1)
+  expect(Math.abs(button!.width - (card.width - 2 * inset)), `${label}: button is full card width`).toBeLessThanOrEqual(1)
 }
 
 /** Nuxt Icon fetches some icons after hydration: a shot taken early shows empty boxes (same wait as link-accounts.write.spec.ts). */
@@ -327,6 +400,117 @@ test.describe('profile Channels tab', () => {
     expect(errors).toEqual([])
   })
 
+  const oneCard = [
+    ['active', ACTIVE, 'twitch'], ['inactive, long names', INACTIVE, 'twitch'], ['no data', UNCHECKED, 'youtube']
+  ] as const
+
+  test('CHN-09 a single card spans the tab and reads as a header row from 640px up', async ({ page }) => {
+    const errors = watchErrors(page)
+    for (const [device, size] of [['1280px', DESKTOP], ['640px', SM]] as const) {
+      for (const [state, id, provider] of oneCard) {
+        await test.step(`${state}, ${device}: full width, button beside the name, badge and date under the handle`, async () => {
+          const label = `${state} ${device}`
+          await page.setViewportSize(size)
+          await openChannels(page, id)
+          await expect(page.getByTestId(`channel-card-${provider}`)).toBeVisible()
+          await iconsLoaded(page)
+          const boxes = await cardBoxes(page, provider)
+          const list = (await page.getByTestId('channels-tab').boundingBox())!
+          const panel = (await page.getByRole('tabpanel', { name: CHANNELS }).boundingBox())!
+          expect(Math.abs(list.width - panel.width), `${label}: list fills the tab`).toBeLessThanOrEqual(1)
+          expect(Math.abs(boxes.card.width - list.width), `${label}: card as wide as the list`).toBeLessThanOrEqual(1)
+          const { name, handle, badge, date, button, platform } = boxes.parts
+          expect(button!.left, `${label}: button right of the name`).toBeGreaterThanOrEqual(name!.right)
+          expect(button!.top < name!.bottom && button!.bottom > name!.top, `${label}: button in line with the name`).toBe(true)
+          expect(platform!.left, `${label}: platform icon at the far right`).toBeGreaterThanOrEqual(button!.right)
+          for (const [k, b] of [['badge', badge], ['date', date]] as const) {
+            if (!b) continue
+            expect(Math.abs(b.left - name!.left), `${label}: ${k} left-aligned with the name`).toBeLessThanOrEqual(1)
+            expect(b.top, `${label}: ${k} below the handle`).toBeGreaterThanOrEqual((handle ?? name)!.bottom)
+          }
+          expect(!!badge, `${label}: badge`).toBe(id === INACTIVE)
+          expect(!!date, `${label}: date`).toBe(id !== UNCHECKED)
+          expectTidy(boxes, label)
+          await noHScroll(page)
+        })
+      }
+    }
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-10 on a 375px phone a single card stays stacked with a full-width button', async ({ page }) => {
+    const errors = watchErrors(page)
+    await page.setViewportSize(PHONE)
+    for (const [state, id, provider] of oneCard) {
+      await test.step(`${state}: badge, date and button under the header`, async () => {
+        await openChannels(page, id)
+        await expect(page.getByTestId(`channel-card-${provider}`)).toBeVisible()
+        await iconsLoaded(page)
+        const boxes = await cardBoxes(page, provider)
+        const list = (await page.getByTestId('channels-tab').boundingBox())!
+        expect(Math.abs(boxes.card.width - list.width), `${state}: card as wide as the list`).toBeLessThanOrEqual(1)
+        expectStacked(boxes, state)
+        expectTidy(boxes, state)
+        await noHScroll(page)
+      })
+    }
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-11 two channels sit in two equal columns on desktop and stack on a phone', async ({ page }) => {
+    const o = owner(205)
+    const errors = watchErrors(page)
+    await addTwoChannelOwner(o)
+    const open = async (size: typeof PHONE) => {
+      await page.setViewportSize(size)
+      await openChannels(page, o.id)
+      await expect(page.getByTestId('channel-link')).toHaveCount(2)
+      await iconsLoaded(page)
+      const [twitch, youtube] = [await cardBoxes(page, 'twitch'), await cardBoxes(page, 'youtube')]
+      const list = (await page.getByTestId('channels-tab').boundingBox())!
+      return { twitch, youtube, list }
+    }
+    const axe = async (label: string) => {
+      const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+      expect(res.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id} ${v.nodes[0]!.target.join(' ')}`), label).toEqual([])
+    }
+    try {
+      for (const [device, size] of [['1280px', DESKTOP], ['640px', SM]] as const) {
+        await test.step(`${device}: side by side, equal width and height, both buttons at the card bottom`, async () => {
+          const { twitch, youtube, list } = await open(size)
+          expect(Math.abs(twitch.card.top - youtube.card.top), 'same row').toBeLessThanOrEqual(1)
+          expect(youtube.card.left, 'second column').toBeGreaterThan(twitch.card.right)
+          expect(Math.abs(twitch.card.width - youtube.card.width), 'equal width').toBeLessThanOrEqual(1)
+          expect(Math.abs(twitch.card.height - youtube.card.height), 'equal height').toBeLessThanOrEqual(1)
+          expect(Math.abs(twitch.card.left - list.x) + Math.abs(youtube.card.right - (list.x + list.width)), 'the two fill the list').toBeLessThanOrEqual(1)
+          for (const [label, { card, parts }] of [['twitch', twitch], ['youtube', youtube]] as const) {
+            // The padding below the button equals the padding left of it
+            expect(Math.abs((card.bottom - parts.button!.bottom) - (parts.button!.left - card.left)), `${label}: button at the card bottom`).toBeLessThanOrEqual(2)
+            expect(parts.button!.top, `${label}: button below the header`).toBeGreaterThanOrEqual(parts.avatar!.bottom)
+          }
+          expectTidy(twitch, `twitch ${device}`)
+          expectTidy(youtube, `youtube ${device}`)
+          await noHScroll(page)
+          await axe(`axe ${device}`)
+        })
+      }
+      await test.step('375px: one column, each card stacked inside, no sideways scroll', async () => {
+        const { twitch, youtube, list } = await open(PHONE)
+        expect(youtube.card.top, 'second card below the first').toBeGreaterThan(twitch.card.bottom)
+        for (const [label, boxes] of [['twitch', twitch], ['youtube', youtube]] as const) {
+          expect(Math.abs(boxes.card.width - list.width), `${label}: full width`).toBeLessThanOrEqual(1)
+          expectStacked(boxes, label)
+          expectTidy(boxes, label)
+        }
+        await noHScroll(page)
+        await axe('axe 375px')
+      })
+      expect(errors).toEqual([])
+    } finally {
+      await dropOwner(o)
+    }
+  })
+
   // Screenshots: SHOTS=1 only. Written outside the repo, so a normal run never touches the disk. Seeded fake names only.
   test('CHN-08 screenshots of each card state and the six-tab phone row (SHOTS=1)', async ({ page, context, baseURL }) => {
     test.skip(!process.env.SHOTS, 'set SHOTS=1 to write screenshots')
@@ -340,6 +524,17 @@ test.describe('profile Channels tab', () => {
         await iconsLoaded(page)
         await page.screenshot({ path: join(dir, `channels-tab-${state}-${device}.png`), fullPage: true, animations: 'disabled' })
       }
+    }
+    const two = owner(206)
+    await addTwoChannelOwner(two)
+    try {
+      await page.setViewportSize(DESKTOP)
+      await openChannels(page, two.id)
+      await expect(page.getByTestId('channel-link')).toHaveCount(2)
+      await iconsLoaded(page)
+      await page.screenshot({ path: join(dir, 'channels-tab-two-channels-desktop.png'), fullPage: true, animations: 'disabled' })
+    } finally {
+      await dropOwner(two)
     }
     const o = owner(204)
     await addSixTabOwner(o)
