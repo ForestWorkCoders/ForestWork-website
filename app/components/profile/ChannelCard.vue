@@ -44,9 +44,9 @@ onMounted(() => {
       >
     </div>
 
-    <div class="flex flex-1 flex-col items-start gap-3 p-4">
-      <!-- -mt-10: half the avatar sits on the banner. The platform icon stays below it, readable on any picture -->
-      <div class="-mt-10 flex w-full items-end justify-between">
+    <div class="flex flex-1 flex-col items-start gap-3 p-4 sm:p-6">
+      <!-- Negative margin = padding + 24px: half the avatar sits on the banner. The platform icon stays below it, readable on any picture -->
+      <div class="-mt-10 sm:-mt-12 flex w-full items-end justify-between">
         <UAvatar
           :src="channel.avatar_url ?? undefined"
           :icon="platform.icon"
