@@ -84,6 +84,13 @@ export default defineNuxtConfig({
     ...(isVercelPreview && { '/**': { headers: { 'X-Robots-Tag': 'noindex' } } })
   },
 
+  experimental: {
+    // Keep off: with it, a chunk imports the entry as "#entry" but its preload list still names entry.<hash>.css, which is
+    // added to the file after it is hashed. A stylesheet-only change then left the chunk under its old name, cached for a
+    // year as immutable (nuxt/nuxt#36136). CI checks this: scripts/check-chunk-names.mjs.
+    entryImportMap: false
+  },
+
   compatibilityDate: '2026-06-30',
 
   // Vercel's runtime refuses require(esm): bundle these, or CommonJS sanitize-html cannot load ESM-only htmlparser2

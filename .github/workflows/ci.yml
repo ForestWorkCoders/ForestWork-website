@@ -73,3 +73,5 @@ jobs:
           # Prerendering "/" reads Supabase. Anon key only, never the service key.
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      # A chunk whose contents change must change its name: /_nuxt/* is cached as immutable
+      - run: node scripts/check-chunk-names.mjs
