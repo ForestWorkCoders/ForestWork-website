@@ -6,7 +6,8 @@
 //   CHN-08 screenshots (SHOTS=1 only); CHN-09 one card spans the tab as a header row at 1280px and 640px; CHN-10 one card
 //   stays stacked at 375px; CHN-11 two channels: two equal columns at 1280px and 640px, stacked at 375px, axe.
 //   CHN-12 recent streams: 0 / 1 / 6 cards, badges, new-tab links, hidden videos; CHN-13 long title and broken thumbnail
-//   fallback; CHN-14 375px keyboard reach, focus ring, no page sideways scroll; CHN-15 axe on the row, light and dark.
+//   fallback; CHN-14 375px keyboard reach, focus ring, no page sideways scroll; CHN-15 axe on the row, light and dark;
+//   CHN-16 no thumbnail request while the tab is hidden, thumbnails (not the fallback) once it is opened.
 // The Twitch image host is stubbed in every test: the seed's thumbnail paths are invented.
 // Preconditions: supabase/seed/70_creator_channels.sql (members ...041-046, read only here), the docker container
 // supabase_db_forestwork (mahjong.participants is SELECT-only for the API, so the 6-tab owner gets its row through psql).
@@ -40,8 +41,8 @@ const SM = { width: 640, height: 800 }
 const TABS = ['總覽 · Overview', '雀魂 · Mahjong', '卡片 · Cards', '頻道 · Channels', '連結 · Links', '我的金鑰 · My keys']
 const CHANNELS = '頻道 · Channels'
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkaPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
-/** The seeded broken thumbnail logs one console error in the browser; nothing else is forgiven. */
-const unexpected = (errors: string[]) => errors.filter(e => !/status of 404/.test(e))
+/** The one seeded thumbnail that answers 404 on purpose; its console error is the only one a test forgives. */
+const BROKEN = 'https://static-cdn.jtvnw.net/seed/missing.jpg'
 /** ?tab= value per TABS index; '' = Overview, which keeps no param. */
 const TAB_VALUES = ['', 'mahjong', 'cards', 'channels', 'links', 'keys']
 
@@ -180,13 +181,13 @@ test.describe('profile Channels tab', () => {
   })
 
   test.beforeEach(async ({ page }) => {
-    await page.route('https://static-cdn.jtvnw.net/**', route => route.request().url().endsWith('missing.jpg')
+    await page.route('https://static-cdn.jtvnw.net/**', route => route.request().url() === BROKEN
       ? route.fulfill({ status: 404 })
       : route.fulfill({ contentType: 'image/png', body: PIXEL }))
   })
 
   test('CHN-01 the tab shows for active, inactive and forced-on creators and for nobody else', async ({ page }) => {
-    const errors = watchErrors(page)
+    const errors = watchErrors(page, BROKEN)
     for (const [id, state] of [[ACTIVE, 'active'], [INACTIVE, 'inactive'], [UNCHECKED, 'override on, never checked']] as const) {
       await test.step(`member with state "${state}" has the Channels tab`, async () => {
         await page.goto(`/profiles/${id}`)
@@ -203,11 +204,11 @@ test.describe('profile Channels tab', () => {
         await expect(page.getByTestId('level-card')).toBeVisible()
       })
     }
-    expect(unexpected(errors)).toEqual([])
+    expect(errors).toEqual([])
   })
 
   test('CHN-02 each card shows what is known and links to the channel in a new tab', async ({ page }) => {
-    const errors = watchErrors(page)
+    const errors = watchErrors(page, BROKEN)
     const link = page.getByTestId('channel-link')
     const newTab = async (href: string) => {
       await expect(link).toHaveAttribute('href', href)
@@ -241,7 +242,7 @@ test.describe('profile Channels tab', () => {
       await expect(card.getByTestId('channel-inactive')).toHaveCount(0)
       await newTab('https://www.youtube.com/channel/UCseed_channel_0000000043')
     })
-    expect(unexpected(errors)).toEqual([])
+    expect(errors).toEqual([])
   })
 
   test('CHN-03 ?tab=channels opens the tab and the URL follows the tab', async ({ page }) => {
@@ -390,7 +391,7 @@ test.describe('profile Channels tab', () => {
 
   test('CHN-07 the Channels tab passes axe in light and dark, desktop and phone', async ({ page }) => {
     test.setTimeout(120_000) // 12 page loads, each with an axe scan
-    const errors = watchErrors(page)
+    const errors = watchErrors(page, BROKEN)
     const found: object[] = []
     for (const scheme of ['light', 'dark'] as const) {
       for (const [device, size] of [['desktop', DESKTOP], ['phone', PHONE]] as const) {
@@ -409,7 +410,7 @@ test.describe('profile Channels tab', () => {
     }
     if (found.length) writeFileSync(test.info().outputPath('a11y-violations.json'), JSON.stringify(found, null, 2))
     expect((found as { impact: string }[]).filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
-    expect(unexpected(errors)).toEqual([])
+    expect(errors).toEqual([])
   })
 
   const oneCard = [
@@ -417,7 +418,7 @@ test.describe('profile Channels tab', () => {
   ] as const
 
   test('CHN-09 a single card spans the tab and reads as a header row from 640px up', async ({ page }) => {
-    const errors = watchErrors(page)
+    const errors = watchErrors(page, BROKEN)
     for (const [device, size] of [['1280px', DESKTOP], ['640px', SM]] as const) {
       for (const [state, id, provider] of oneCard) {
         await test.step(`${state}, ${device}: full width, button beside the name, badge and date under the handle`, async () => {
@@ -447,11 +448,11 @@ test.describe('profile Channels tab', () => {
         })
       }
     }
-    expect(unexpected(errors)).toEqual([])
+    expect(errors).toEqual([])
   })
 
   test('CHN-10 on a 375px phone a single card stays stacked with a full-width button', async ({ page }) => {
-    const errors = watchErrors(page)
+    const errors = watchErrors(page, BROKEN)
     await page.setViewportSize(PHONE)
     for (const [state, id, provider] of oneCard) {
       await test.step(`${state}: badge, date and button under the header`, async () => {
@@ -466,7 +467,7 @@ test.describe('profile Channels tab', () => {
         await noHScroll(page)
       })
     }
-    expect(unexpected(errors)).toEqual([])
+    expect(errors).toEqual([])
   })
 
   test('CHN-11 two channels sit in two equal columns on desktop and stack on a phone', async ({ page }) => {
@@ -527,7 +528,7 @@ test.describe('profile Channels tab', () => {
   const HEADING = { name: '最近直播 · Recent streams' }
 
   test('CHN-12 recent streams: none, one or the six newest, each opening Twitch in a new tab', async ({ page }) => {
-    const errors = watchErrors(page)
+    const errors = watchErrors(page, BROKEN)
     await test.step('a channel without videos has no heading and no row', async () => {
       await openChannels(page, UNCHECKED)
       await expect(page.getByRole('heading', HEADING)).toHaveCount(0)
@@ -552,7 +553,16 @@ test.describe('profile Channels tab', () => {
       await expect(videos(page).nth(1).getByTestId('video-fallback')).toBeVisible()
       await noHScroll(page)
     })
-    expect(unexpected(errors)).toEqual([])
+    await test.step('all six run newest first, each showing its UTC date', async () => {
+      const res = await page.request.get(`/api/members/${ACTIVE}/profile`)
+      const { channels } = await res.json() as { channels: { videos: { started_at: string }[] }[] }
+      for (const [i, { started_at }] of channels[0]!.videos.entries()) {
+        const at = new Date(started_at)
+        await expect(videos(page).nth(i)).toHaveAttribute('href', `https://www.twitch.tv/videos/881000410${i + 1}`)
+        await expect(videos(page).nth(i)).toContainText(`${at.getUTCFullYear()}年${at.getUTCMonth() + 1}月${at.getUTCDate()}日`)
+      }
+    })
+    expect(errors).toEqual([])
   })
 
   test('CHN-13 a long title is clamped to two lines and a broken thumbnail shows the Twitch icon', async ({ page }) => {
@@ -595,6 +605,32 @@ test.describe('profile Channels tab', () => {
       const res = await new AxeBuilder({ page }).include('[data-testid="recent-streams"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
       expect(res.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => v.id), scheme).toEqual([])
     }
+  })
+
+  test('CHN-16 thumbnails wait for the Channels tab, then show', async ({ page }) => {
+    const errors = watchErrors(page)
+    const requested: string[] = []
+    page.on('request', (r) => {
+      if (r.url().startsWith('https://static-cdn.jtvnw.net/')) requested.push(r.url())
+    })
+    await test.step('on Overview the hidden row asks for no thumbnail', async () => {
+      await page.goto(`/profiles/${ACTIVE}`)
+      await hydrated(page)
+      await page.waitForLoadState('networkidle')
+      await expect(videos(page)).toHaveCount(0) // hidden: out of the accessibility tree
+      await expect(page.getByTestId('recent-streams').locator('img')).toHaveCount(5)
+      expect(requested).toEqual([])
+    })
+    await test.step('open the tab: all five images load, only the null one shows the icon', async () => {
+      await page.getByRole('tab', { name: CHANNELS }).click()
+      for (const img of await page.getByTestId('recent-streams').locator('img').all()) {
+        await img.scrollIntoViewIfNeeded()
+        await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true)
+      }
+      await expect(page.getByTestId('video-fallback')).toHaveCount(1)
+      expect(requested.length).toBeGreaterThan(0)
+    })
+    expect(errors).toEqual([])
   })
 
   // Screenshots: SHOTS=1 only. Written outside the repo, so a normal run never touches the disk. Seeded fake names only.

@@ -24,6 +24,7 @@ onMounted(() => {
         ref="img"
         :src="thumbnail"
         alt=""
+        loading="lazy"
         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         @error="broken = true"
       >

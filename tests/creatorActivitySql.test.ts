@@ -71,6 +71,13 @@ const stored = async (account: string) =>
 const insertVideo = (account: string, id: string) =>
   `insert into public.creator_videos (provider, provider_account_id, video_id, title, started_at, duration_seconds, kind) values ('twitch', '${account}', '${id}', 't', now(), 1, 'archive')`
 
+/** The job's upsert as one statement over a stored and a new video, pausing between the two rows. */
+const upsertStoredAndNew = (account: string, seconds: number) => `
+  insert into public.creator_videos (provider, provider_account_id, video_id, title, started_at, duration_seconds, kind)
+  select 'twitch', '${account}', v.id, case when v.id = '2' then coalesce(pg_sleep(${seconds})::text, 't') else 't' end, now(), 1, 'archive'
+    from (values ('1'), ('2')) as v(id)
+  on conflict (provider, video_id) do update set title = excluded.title`
+
 /** One psql session. ON_ERROR_STOP: a failed statement ends it with a non-zero code and the SQLSTATE on stderr. */
 function psql(name: string, sql: string) {
   const child = spawn('docker', ['exec', '-e', `PGAPPNAME=${name}`, 'supabase_db_forestwork', 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose', '-c', sql])
@@ -162,11 +169,29 @@ describe('creator_videos table', { skip: videoSkip }, () => {
     assert.deepEqual([await stored(OLD), await stored(NEXT)], [[], []])
   })
 
-  test('two sessions: the job\'s insert waits for an uncommitted switch, then fails with 23503', async () => {
+  // Lock order: every path takes the link row before any video row, or these two deadlock (40P01)
+  for (const [action, sql] of [
+    ['unlink', `delete from public.member_linked_accounts where discord_id = ${members[0]}`],
+    ['switch', change]
+  ] as const) {
+    test(`two sessions: ${action} while the job's upsert holds a stored and a new video; both succeed`, async () => {
+      await relink(OLD)
+      await store.saveVideos(OLD, listOf([vrow('1')]))
+      const job = psql(`fw_videos_${action}_job`, upsertStoredAndNew(OLD, 2))
+      await sleeping(`fw_videos_${action}_job`)
+      const member = await psql(`fw_videos_${action}_member`, sql)
+      const done = await job
+      assert.deepEqual([done.code, member.code], [0, 0], done.err + member.err)
+      assert.deepEqual([await stored(OLD), await stored(NEXT)], [[], []])
+    })
+  }
+
+  test('two sessions: the job\'s upsert waits for an uncommitted switch, then fails with 23503', async () => {
     await relink(OLD)
+    await store.saveVideos(OLD, listOf([vrow('1')]))
     const member = psql('fw_videos_switch', `begin; ${change}; select pg_sleep(2); commit;`)
     await sleeping('fw_videos_switch')
-    const job = await psql('fw_videos_late', insertVideo(OLD, '8'))
+    const job = await psql('fw_videos_late', upsertStoredAndNew(OLD, 0))
     assert.equal((await member).code, 0)
     assert.match(job.err, /23503/)
     assert.deepEqual([await stored(OLD), await stored(NEXT)], [[], []])

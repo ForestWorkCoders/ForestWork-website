@@ -454,6 +454,7 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | CHN-13 | A long title is clamped to two lines; a broken thumbnail shows the Twitch icon | automated (profile-channels.write.spec.ts) |
 | CHN-14 | 375px: the video row scrolls inside itself, every video is reachable by keyboard with an unclipped focus ring, no sideways page scroll | automated (profile-channels.write.spec.ts) |
 | CHN-15 | Recent streams row axe, light and dark | automated (profile-channels.write.spec.ts) |
+| CHN-16 | No thumbnail request while the Channels tab is hidden; thumbnails, not the fallback, after opening it | automated (profile-channels.write.spec.ts) |
 
 ## Read-only guarantee
 

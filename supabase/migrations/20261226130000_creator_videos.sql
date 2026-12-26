@@ -5,7 +5,12 @@
 -- account's rows (trigger), and a job that saves after either gets 23503, so nothing is ever attached to the new account.
 -- ON UPDATE stays NO ACTION on purpose: a cascade would hand the old account's videos to the new one.
 --
--- Additive (new table and one trigger on member_linked_accounts). Server-only: RLS on, no policy, nothing for
+-- LOCK ORDER: every path that touches both tables locks the member_linked_accounts row before any creator_videos row.
+-- Unlink and switch do so by nature. The job's upsert would not (the foreign key is checked after the statement has
+-- already locked the stored rows: deadlock), so a BEFORE INSERT trigger takes FOR KEY SHARE on the link row first. It fires
+-- for every proposed row, conflicting ones too, before the conflict check. No link row = no lock, and the FK raises 23503.
+--
+-- Additive (new table, one trigger on it and one on member_linked_accounts). Server-only: RLS on, no policy, nothing for
 -- anon/authenticated.
 --
 -- DEPLOY: apply BEFORE the merge / the app version that ships with it. While the table is missing that app shows the
@@ -13,12 +18,13 @@
 --
 -- PRE-CHECK (read-only; must return NULL and 0 rows):
 --   SELECT to_regclass('public.creator_videos');
---   SELECT tgname FROM pg_trigger WHERE tgname = 'member_linked_accounts_drop_old_videos';
+--   SELECT tgname FROM pg_trigger WHERE tgname IN ('member_linked_accounts_drop_old_videos', 'creator_videos_lock_account');
 --
 -- ROLLBACK (roll the app back first; the daily job fills the table again, only videos Twitch has since dropped are lost):
 --   DROP TRIGGER member_linked_accounts_drop_old_videos ON public.member_linked_accounts;
 --   DROP FUNCTION public.drop_old_creator_videos();
---   DROP TABLE public.creator_videos;
+--   DROP TABLE public.creator_videos;   -- takes creator_videos_lock_account with it
+--   DROP FUNCTION public.lock_creator_video_account();
 
 BEGIN;
 
@@ -64,6 +70,21 @@ CREATE TRIGGER member_linked_accounts_drop_old_videos
   FOR EACH ROW
   WHEN (OLD.provider IS DISTINCT FROM NEW.provider OR OLD.provider_account_id IS DISTINCT FROM NEW.provider_account_id)
   EXECUTE FUNCTION public.drop_old_creator_videos();
+
+CREATE FUNCTION public.lock_creator_video_account() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  PERFORM 1 FROM public.member_linked_accounts
+   WHERE provider = NEW.provider AND provider_account_id = NEW.provider_account_id
+     FOR KEY SHARE;
+  RETURN NEW;
+END $$;
+
+REVOKE ALL ON FUNCTION public.lock_creator_video_account() FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER creator_videos_lock_account
+  BEFORE INSERT ON public.creator_videos
+  FOR EACH ROW EXECUTE FUNCTION public.lock_creator_video_account();
 
 ALTER TABLE public.creator_videos ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.creator_videos FROM PUBLIC, anon, authenticated;
