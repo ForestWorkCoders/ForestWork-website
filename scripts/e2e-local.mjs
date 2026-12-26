@@ -1,4 +1,4 @@
-// pnpm e2e:local [playwright args...]
+// pnpm e2e:local [playwright args...]   (--serve: no playwright; the same stack, build and server on port 3100 until Ctrl+C)
 // Runs the e2e suite against a throwaway local Supabase stack and a local production build.
 // Never touches production: it refuses to start if the environment looks like it, and never reads .env.
 //
@@ -74,13 +74,15 @@ const supabaseEnv = {
 // 2. Build. An explicit value for every name the Supabase module reads means a stray .env cannot win (dotenv never overrides).
 run(process.execPath, [require.resolve('nuxt/package.json').replace('package.json', 'bin/nuxt.mjs'), 'build'], { ...base, ...supabaseEnv, SUPABASE_PUBLISHABLE_KEY: publishable, SUPABASE_ANON_KEY: publishable }, 'build')
 
-// 3. Server on a free port.
-const port = await new Promise((res) => {
+// 3. Server on a free port (--serve: a fixed one, for a browser).
+const serve = process.argv.includes('--serve')
+const freePort = () => new Promise((res) => {
   const s = createServer().listen(0, '127.0.0.1', () => {
     const p = s.address().port
     s.close(() => res(p))
   })
 })
+const port = serve ? 3100 : await freePort()
 const baseUrl = `http://127.0.0.1:${port}`
 // The write specs sign their own sessions: this secret goes to the server and, as E2E_SESSION_SECRET, to Playwright.
 const sessionSecret = randomBytes(32).toString('hex')
@@ -129,6 +131,11 @@ try {
     const up = await fetch(`${baseUrl}/`, { signal: AbortSignal.timeout(2000) }).then(r => r.ok, () => false)
     if (up) break
     await new Promise(r => setTimeout(r, 200))
+  }
+  if (serve) {
+    log(`serving the local stack on ${baseUrl} (Ctrl+C to stop)`)
+    await new Promise(r => server.on('exit', r)) // Ctrl+C is handled above
+    die('the server exited')
   }
   log(`server up on ${baseUrl} (${secs(t)}), running playwright`)
   const tt = Date.now()

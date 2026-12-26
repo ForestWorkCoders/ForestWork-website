@@ -104,14 +104,13 @@ describe('judge', () => {
 })
 
 describe('syncActivity', () => {
-  test('caches the channel, records live now, and never writes creator_override', async () => {
+  test('caches the channel and records live now', async () => {
     const t = twitch({ streams: () => ({ data: [{ user_id: '1001', type: 'live', started_at: ago(0) }] }) })
     const d = fakeDb([link(1)])
     const s = await syncActivity(t.api, d.db, NOW)
     assert.deepEqual([s.checked, s.active, s.failed, s.gone], [1, 1, 0, 0])
     const p = d.saved.get(1)!
     assert.deepEqual(p.channel, { login: 'u1001', display_name: 'U1001', avatar_url: 'https://example.invalid/1001.png', broadcaster_type: '', live_since: ago(0) })
-    assert.equal('creator_override' in p, false)
   })
 
   test('more than 100 accounts: /users and /streams in batches of 100, /videos one by one', async () => {

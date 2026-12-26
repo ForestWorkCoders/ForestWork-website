@@ -32,29 +32,26 @@ describe('creator activity columns', { skip }, () => {
   })
   after(clean)
 
-  test('defaults: override auto, no live days; the override accepts only auto / on / off', async () => {
+  test('defaults: no live days, not a creator, nothing cached', async () => {
     const r = await row()
-    assert.deepEqual([r.creator_override, r.live_days, r.creator_since, r.channel], ['auto', [], null, null])
-    const bad = await db.from('member_linked_accounts').update({ creator_override: 'maybe' }).eq('discord_id', ids[0]!)
-    assert.equal(bad.error?.code, '23514')
+    assert.deepEqual([r.live_days, r.creator_since, r.channel], [[], null, null])
   })
 
-  test('the job\'s list and save work against the real table and leave the override alone; a moved row is not written', async () => {
-    await db.from('member_linked_accounts').update({ creator_override: 'on' }).eq('discord_id', ids[0]!)
+  test('the job\'s list and save work against the real table; a moved row is not written', async () => {
     const store = supabaseActivityDb(db)
     const mine = (await store.listLinks()).find(l => l.twitchId === '9200001')!
     const patch = { is_active: true, last_active_at: '2027-01-02T03:04:05Z', creator_since: '2027-01-02T03:04:05Z', live_days: ['2027-01-02'], channel: null, activity_checked_at: '2027-01-02T03:04:05Z' }
     assert.equal(await store.save(mine.id, '9200001', patch), true)
     assert.equal(await store.save(mine.id, '9200002', patch), false)
     const r = await row()
-    assert.deepEqual([r.creator_override, r.live_days, r.is_active], ['on', ['2027-01-02'], true])
+    assert.deepEqual([r.live_days, r.is_active], [['2027-01-02'], true])
   })
 
   test('switching to another account resets everything that described the old one', async () => {
     await upsertLinks(db, ids[0]!, [{ provider: 'twitch', id: '9200003', name: 'sql_activity_next' }])
     const r = await row()
     assert.deepEqual(
-      [r.provider_account_id, r.creator_override, r.creator_since, r.live_days, r.channel, r.is_active, r.last_active_at, r.activity_checked_at],
-      ['9200003', 'auto', null, [], null, null, null, null])
+      [r.provider_account_id, r.creator_since, r.live_days, r.channel, r.is_active, r.last_active_at, r.activity_checked_at],
+      ['9200003', null, [], null, null, null, null])
   })
 })

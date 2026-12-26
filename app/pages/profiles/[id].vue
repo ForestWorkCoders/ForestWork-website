@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Public member profile. Shown Twitch / YouTube links sit under the intro; the owner also gets a Linked accounts tab (LinkedAccountsPanel). The Mahjong tab shows for members with a linked Mahjong Soul account, the Cards tab for members who own cards; the keys tab only for the signed-in owner and loads lazily (KeysPanel).
+// Public member profile. Shown Twitch / YouTube links sit under the intro; the owner also gets a Linked accounts tab (LinkedAccountsPanel). The Mahjong tab shows for members with a linked Mahjong Soul account, the Cards tab for members who own cards, the Channels tab for creators with a channel to show; the keys tab only for the signed-in owner and loads lazily (KeysPanel).
+import type { Channel } from '~/types/channel'
 import type { Achievement } from '~/types/mahjong'
 
 interface Profile {
@@ -21,6 +22,8 @@ interface Profile {
   cards_count: number
   /** Missing from an older API response */
   links?: { provider: 'twitch' | 'youtube', name: string, url: string }[]
+  /** Missing from an older API response */
+  channels?: Channel[]
 }
 
 const route = useRoute()
@@ -30,9 +33,7 @@ const { user, isPending } = useAuth()
 const { data: profile, error, status, refresh } = await useFetch<Profile>(() => `/api/members/${encodeURIComponent(id.value)}/profile`)
 const notFound = computed(() => [400, 404].includes(error.value?.statusCode ?? 0))
 
-// UTC, so the server and the browser print the same text
-const dateFormat = new Intl.DateTimeFormat('zh-Hant-TW', { dateStyle: 'medium', timeZone: 'UTC' })
-const date = (iso: string | null | undefined) => (iso && !Number.isNaN(Date.parse(iso)) ? dateFormat.format(new Date(iso)) : null)
+const date = formatUtcDate
 
 const title = computed(() => profile.value?.server_nick || profile.value?.global_name || profile.value?.username || '')
 const subtitle = computed(() => {
@@ -72,11 +73,21 @@ const tabs = computed(() => [
   { label: '總覽 · Overview', value: 'overview', icon: 'i-lucide-layout-grid' },
   ...(profile.value?.mahjong ? [{ label: '雀魂 · Mahjong', value: 'mahjong', icon: 'i-lucide-trophy' }] : []),
   ...(profile.value?.cards_count ? [{ label: '卡片 · Cards', value: 'cards', icon: 'i-lucide-layers' }] : []),
+  ...(profile.value?.channels?.length ? [{ label: '頻道 · Channels', value: 'channels', icon: 'i-lucide-tv' }] : []),
   ...(isOwner.value ? [{ label: '連結 · Links', value: 'links', icon: 'i-lucide-link' }, { label: '我的金鑰 · My keys', value: 'keys', icon: 'i-lucide-key-round' }] : [])
 ])
 // The tab named by ?tab= (a link from a player's name, back/forward, a shared URL); a tab that does not exist here means the Overview
 const queryTab = () => String(tabs.value.find(t => t.value === route.query.tab)?.value ?? 'overview')
 const tab = ref(queryTab())
+// On a phone the tab row scrolls sideways: keep the active tab in view. Only the row's scrollLeft moves, never the page
+const tabsRef = ref<{ $el: HTMLElement } | null>(null)
+function showActiveTab() {
+  const list = tabsRef.value?.$el.querySelector<HTMLElement>('[role="tablist"]')
+  const active = list?.querySelector<HTMLElement>('[data-state="active"]')
+  if (list && active) list.scrollLeft = active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2
+}
+onMounted(showActiveTab)
+watch([tab, () => tabs.value.length], showActiveTab, { flush: 'post' })
 // The sanma stats (and the charts library behind them) load when the Mahjong tab is first opened, never before
 const mahjongOpened = ref(tab.value === 'mahjong')
 // The cards load the same way: nothing is fetched until the Cards tab is first opened
@@ -351,9 +362,11 @@ const levelPct = computed(() => {
       <!-- 3. Tabs: only when there is more than Overview -->
       <UTabs
         v-if="tabs.length > 1"
+        ref="tabsRef"
         v-model="tab"
         :items="tabs"
         :content="false"
+        :ui="{ list: 'overflow-x-auto scroll-px-1', trigger: 'shrink-0' }"
         class="w-full"
       />
 
@@ -545,7 +558,17 @@ const levelPct = computed(() => {
         />
       </div>
 
-      <!-- 7. Linked accounts (owner only, loaded on first view) -->
+      <!-- 7. Channels (public, already in the profile response) -->
+      <div
+        v-if="profile.channels?.length"
+        v-show="tab === 'channels'"
+        role="tabpanel"
+        aria-label="連結頻道 · Channels"
+      >
+        <ProfileChannelsTab :channels="profile.channels" />
+      </div>
+
+      <!-- 8. Linked accounts (owner only, loaded on first view) -->
       <div
         v-if="isOwner && linksOpened"
         v-show="tab === 'links'"
@@ -555,7 +578,7 @@ const levelPct = computed(() => {
         <ProfileLinkedAccountsPanel :flags="linkFlags" />
       </div>
 
-      <!-- 8. Keys (owner only, loaded on first view) -->
+      <!-- 9. Keys (owner only, loaded on first view) -->
       <ProfileKeysPanel
         v-if="isOwner && keysOpened"
         v-show="tab === 'keys'"
