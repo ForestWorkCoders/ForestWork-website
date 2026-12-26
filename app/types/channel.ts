@@ -7,4 +7,13 @@ export interface Channel {
   url: string
   last_active_at: string | null
   inactive: boolean
+  videos: ChannelVideo[]
+}
+
+export interface ChannelVideo {
+  url: string
+  title: string
+  thumbnail_url: string | null
+  duration_seconds: number
+  started_at: string
 }

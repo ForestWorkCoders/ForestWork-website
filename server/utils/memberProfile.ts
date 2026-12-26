@@ -123,6 +123,50 @@ export interface PublicChannel {
   last_active_at: string | null
   /** The daily job's verdict (creatorActivity.ts), which owns the 30-day rule */
   inactive: boolean
+  /** Newest listed videos the daily job stored, Twitch only (at most 6) */
+  videos: PublicVideo[]
+}
+
+/** Mirrors app/types/channel.ts */
+export interface PublicVideo { url: string, title: string, thumbnail_url: string | null, duration_seconds: number, started_at: string }
+
+const RECENT_VIDEOS = 6
+
+/** Only https images from Twitch's own hosts: anything else in the column never reaches a browser */
+function twitchImage(v: unknown): string | null {
+  const url = str(v)
+  if (!url || !URL.canParse(url)) return null
+  const { protocol, hostname } = new URL(url)
+  const ours = hostname === 'twitch.tv' || hostname.endsWith('.twitch.tv') || hostname.endsWith('.jtvnw.net')
+  return protocol === 'https:' && ours ? url : null
+}
+
+/** A creator_videos row -> what the page may see, or null when its id cannot make a video URL. Built field by field. */
+export function toPublicVideo(r: Record<string, unknown>): PublicVideo | null {
+  const id = str(r.video_id)
+  if (!id || !/^\d+$/.test(id)) return null
+  return {
+    url: `https://www.twitch.tv/videos/${id}`,
+    title: str(r.title) ?? '',
+    thumbnail_url: twitchImage(r.thumbnail_url),
+    duration_seconds: num(r.duration_seconds),
+    started_at: str(r.started_at) ?? ''
+  }
+}
+
+/** Only asked for a link that has a card, so a hidden or switched-off one is never queried. A failed query keeps the card. */
+async function videosOrEmpty(db: MemberDb, r: Record<string, unknown>): Promise<PublicVideo[]> {
+  if (r.provider !== 'twitch') return []
+  const { data, error } = await db.from('creator_videos')
+    .select('video_id, title, thumbnail_url, duration_seconds, started_at')
+    .eq('provider', 'twitch').eq('provider_account_id', r.provider_account_id).eq('listed', true)
+    .order('started_at', { ascending: false }).limit(RECENT_VIDEOS)
+  if (error) {
+    console.error('[Member Profile] creator videos query failed:', error.message)
+    return []
+  }
+  const rows: Record<string, unknown>[] = data ?? []
+  return rows.map(toPublicVideo).filter(v => v !== null)
 }
 
 /** A non-empty string, else null: `channel` is jsonb, so nothing in it is taken on trust */
@@ -148,7 +192,8 @@ export function toPublicChannel(r: Record<string, unknown>, setting: unknown): P
     avatar_url: str(c.avatar_url),
     url,
     last_active_at: checked ? str(r.last_active_at) : null,
-    inactive: checked && r.is_active === false
+    inactive: checked && r.is_active === false,
+    videos: [] // filled by channelsOrEmpty
   }
 }
 
@@ -166,7 +211,11 @@ async function channelsOrEmpty(db: MemberDb, rows: Record<string, unknown>[]): P
   }
   const overrides: Record<string, unknown>[] = data ?? []
   const settings = new Map(overrides.map(o => [accountKey(o), o.setting]))
-  return rows.map(r => toPublicChannel(r, settings.get(accountKey(r)))).filter(c => c !== null)
+  const cards = await Promise.all(rows.map(async (r) => {
+    const card = toPublicChannel(r, settings.get(accountKey(r)))
+    return card && { ...card, videos: await videosOrEmpty(db, r) }
+  }))
+  return cards.filter(c => c !== null)
 }
 
 type Linked = Pick<PublicProfile, 'links' | 'channels'>
