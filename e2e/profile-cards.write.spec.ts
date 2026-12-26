@@ -342,8 +342,14 @@ test.describe('profile Cards tab (writes: bucket upload)', () => {
     await test.step('Retry against a 500 keeps the error', async () => {
       await page.unroute(pattern)
       await page.route(pattern, route => route.fulfill({ status: 500, contentType: 'application/json', body: '{"statusMessage":"boom"}' }))
+      // ofetch retries a failed GET once by itself, so one click is two requests, and the old error stays on screen
+      // meanwhile. Wait for the second 500 before asserting, and before the next step removes the fake.
+      let failed = 0
+      const secondFailure = page.waitForResponse(r => r.url().endsWith('/cards') && r.status() === 500 && ++failed === 2)
       await page.getByTestId('cards-retry').click()
+      await (await secondFailure).finished()
       await expect(page.getByTestId('cards-error')).toBeVisible()
+      await expect(page.getByTestId('card-tile')).toHaveCount(0)
     })
     await test.step('Retry once the API is back loads the cards and removes the error', async () => {
       await page.unroute(pattern)
