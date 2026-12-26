@@ -2,8 +2,8 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createTwitchApi } from '../server/utils/twitchWatch.ts'
-import { judge, syncActivity, LIVE_DAYS_FROM } from '../server/utils/creatorActivity.ts'
-import type { ActivityDb, ActivityPatch, TrackedLink } from '../server/utils/creatorActivity.ts'
+import { judge, syncActivity, videoList, LIVE_DAYS_FROM } from '../server/utils/creatorActivity.ts'
+import type { ActivityDb, ActivityPatch, TrackedLink, VideoList } from '../server/utils/creatorActivity.ts'
 
 const NOW = Date.parse('2027-03-01T13:33:00Z')
 const DAY = 86_400_000
@@ -31,17 +31,22 @@ function twitch(route: { users?: (ids: string[]) => Reply, streams?: (ids: strin
   return { api: createTwitchApi({ clientId: 'c', clientSecret: 's', fetchFn, now: () => 0 }), calls }
 }
 
-function fakeDb(links: TrackedLink[], failFor: number[] = []) {
+function fakeDb(links: TrackedLink[], failFor: number[] = [], videoError?: Error) {
   const saved = new Map<number, ActivityPatch>()
+  const lists = new Map<string, VideoList>()
   const db: ActivityDb = {
     listLinks: async () => links,
     save: async (id, _twitchId, patch) => {
       if (failFor.includes(id)) throw new Error('db down')
       saved.set(id, patch)
       return true
+    },
+    saveVideos: async (twitchId, list) => {
+      if (videoError) throw videoError
+      lists.set(twitchId, list)
     }
   }
-  return { db, saved }
+  return { db, saved, lists }
 }
 
 describe('judge', () => {
@@ -169,5 +174,76 @@ describe('syncActivity', () => {
     const none = twitch()
     await syncActivity(none.api, fakeDb([]).db, NOW)
     assert.equal(none.calls.length, 0)
+  })
+})
+
+const vod = (id: string, over: Record<string, unknown> = {}) => ({
+  id, type: 'archive', stream_id: `s${id}`, title: `T${id}`, created_at: ago(1), duration: '1h', thumbnail_url: `https://static-cdn.jtvnw.net/${id}-%{width}x%{height}.jpg`, ...over
+})
+
+describe('videoList', () => {
+  test('keeps past streams and uploads; a highlight is not stored but still counts as present', () => {
+    const list = videoList([vod('1'), vod('2', { type: 'upload', stream_id: null }), vod('3', { type: 'highlight' })], undefined)
+    assert.deepEqual(list.rows.map(r => [r.video_id, r.kind]), [['1', 'archive'], ['2', 'upload']])
+    assert.deepEqual([list.ids, list.since], [['1', '2', '3'], null])
+    assert.deepEqual(list.rows[0], { video_id: '1', title: 'T1', started_at: ago(1), duration_seconds: 3600, kind: 'archive', thumbnail_url: 'https://static-cdn.jtvnw.net/1-320x180.jpg' })
+  })
+
+  test('the running stream\'s archive is skipped but not unlisted', () => {
+    const list = videoList([vod('1'), vod('2')], 's2')
+    assert.deepEqual(list.rows.map(r => r.video_id), ['1'])
+    assert.deepEqual(list.ids, ['1', '2'])
+  })
+
+  test('durations in seconds; unreadable is 0', () => {
+    const of = (duration: unknown) => videoList([vod('1', { duration })], undefined).rows[0]!.duration_seconds
+    assert.deepEqual(['3h8m33s', '3m21s', '45s', '2h5s', '', 'soon', undefined].map(of), [11313, 201, 45, 7205, 0, 0, 0])
+  })
+
+  test('a non-digit id or unreadable date is dropped; no thumbnail is null', () => {
+    const list = videoList([vod('1),or(1'), vod('2', { created_at: 'x' }), vod('3', { thumbnail_url: '' })], undefined)
+    assert.deepEqual(list.rows.map(r => [r.video_id, r.thumbnail_url]), [['3', null]])
+    assert.deepEqual(list.ids, ['2', '3'])
+  })
+
+  test('a full page of 100 marks the oldest date, so older stored videos stay listed', () => {
+    const page = (n: number) => Array.from({ length: n }, (_, i) => vod(String(i + 1), { created_at: ago(i) }))
+    assert.equal(videoList(page(99), undefined).since, null)
+    assert.equal(videoList(page(100), undefined).since, ago(99))
+  })
+})
+
+describe('syncActivity: video lists', () => {
+  test('saves each account\'s list, without the stream running now', async () => {
+    const t = twitch({ streams: () => ({ data: [{ id: 's2', user_id: '1001', type: 'live', started_at: ago(0) }] }), videos: () => ({ data: [vod('1'), vod('2')] }) })
+    const d = fakeDb([link(1)])
+    await syncActivity(t.api, d.db, NOW)
+    assert.deepEqual(d.lists.get('1001')!.rows.map(r => r.video_id), ['1'])
+  })
+
+  test('an account Twitch no longer lists gets an empty list, which unlists everything', async () => {
+    const d = fakeDb([link(1)])
+    await syncActivity(twitch({ users: () => ({ data: [] }) }).api, d.db, NOW)
+    assert.deepEqual(d.lists.get('1001'), { rows: [], ids: [], since: null })
+  })
+
+  test('a failed or refused /videos fetch, or a result that was not saved, touches no list', async () => {
+    for (const status of [500, 429]) {
+      const d = fakeDb([link(1)])
+      await syncActivity(twitch({ videos: () => ({ status }) }).api, d.db, NOW)
+      assert.equal(d.lists.size, 0)
+    }
+    const moved = fakeDb([link(1)])
+    moved.db.save = async () => false
+    await syncActivity(twitch().api, moved.db, NOW)
+    assert.equal(moved.lists.size, 0)
+  })
+
+  test('a video save error keeps the activity result and logs the code only', async () => {
+    const logs: string[] = []
+    const d = fakeDb([link(1), link(2)], [], Object.assign(new Error('secret name 1001'), { code: '57014' }))
+    const s = await syncActivity(twitch().api, d.db, NOW, m => logs.push(m))
+    assert.deepEqual([s.checked, s.failed, d.saved.size], [2, 2, 2])
+    assert.deepEqual(logs, ['link 1: videos not saved (57014)', 'link 2: videos not saved (57014)'])
   })
 })

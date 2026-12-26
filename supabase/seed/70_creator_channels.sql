@@ -1,13 +1,15 @@
--- Invented members and channels for the profile Channels tab (#500, item 2). Local stack only.
+-- Invented members, channels and videos for the profile Channels tab (#500, items 2 and 3). Local stack only.
 -- Dates are relative to now() so "last active" stays believable. Avatars are a file of this site, so no network is needed.
 --
---   member              state                                                             Channels tab
---   900000000000000041  Twitch, active                                                    card
---   900000000000000042  Twitch, gone quiet (long names)                                   card, 暫停更新 · Inactive
---   900000000000000043  YouTube, override 'on', never checked (no cached data)            card, name and button only
---   900000000000000044  Twitch, checked and no longer listed by Twitch (account gone)     none
---   900000000000000045  Twitch, active creator, override 'off'                            none
---   900000000000000046  Twitch, active creator, show_on_profile false                     none
+-- Thumbnails are invented paths on Twitch's image host; the e2e spec answers them itself (missing.jpg = 404).
+--
+--   member              state                                                             Channels tab             videos
+--   900000000000000041  Twitch, active                                                    card                     7 listed (6 show, one without a thumbnail) + 1 unlisted
+--   900000000000000042  Twitch, gone quiet (long names)                                   card, 暫停更新 · Inactive  1, long title, broken thumbnail
+--   900000000000000043  YouTube, override 'on', never checked (no cached data)            card, name and button only  none
+--   900000000000000044  Twitch, checked and no longer listed by Twitch (account gone)     none                     none
+--   900000000000000045  Twitch, active creator, override 'off'                            none                     2, must not leak
+--   900000000000000046  Twitch, active creator, show_on_profile false                     none                     2, must not leak
 insert into public.discord_users (discord_id, username, global_name, server_nick, in_guild, synced_at, avatar, joined_at)
 values
   (900000000000000041, 'seed_stream_fern',   'Fern Live',    null, true, '2026-12-01 00:00+00', null, '2024-04-01 00:00+00'),
@@ -37,3 +39,22 @@ insert into public.creator_overrides (provider, provider_account_id, setting)
 values
   ('youtube', 'UCseed_channel_0000000043', 'on'),
   ('twitch', '99100045', 'off');
+
+insert into public.creator_videos (provider, provider_account_id, video_id, title, started_at, duration_seconds, kind, thumbnail_url, listed)
+select 'twitch', v.account, v.id, v.title, now() - v.age, v.seconds, v.kind,
+  case when v.thumb is not null then 'https://static-cdn.jtvnw.net/seed/' || v.thumb end, v.listed
+from (values
+  ('99100041', '8810004108', 'Seed stream: removed from Twitch', interval '2 hours', 600,   'archive', 'ok.png',      false),
+  ('99100041', '8810004101', 'Seed stream: building the fern bridge', interval '1 day', 11313, 'archive', 'ok.png',   true),
+  ('99100041', '8810004102', 'Seed stream: no picture yet',     interval '2 days', 201,   'archive', null,           true),
+  ('99100041', '8810004103', 'Seed upload: short clip',         interval '3 days', 45,    'upload',  'ok.png',       true),
+  ('99100041', '8810004104', 'Seed stream: unknown length',     interval '4 days', 0,     'archive', 'ok.png',       true),
+  ('99100041', '8810004105', 'Seed stream: fifth newest',       interval '5 days', 3600,  'archive', 'ok.png',       true),
+  ('99100041', '8810004106', 'Seed stream: sixth newest',       interval '6 days', 3600,  'archive', 'ok.png',       true),
+  ('99100041', '8810004107', 'Seed stream: seventh, not shown', interval '7 days', 3600,  'archive', 'ok.png',       true),
+  ('99100042', '8810004201', '很久以前的一次超長實況：在遙遠北方的雪松林裡慢慢蓋一座小鎮，順便聊聊天和回顧整個賽季 A very long seed stream title about building a little town among the far northern cedars', interval '75 days', 7322, 'archive', 'missing.jpg', true),
+  ('99100045', '8810004501', 'Seed stream: switched off one',   interval '3 days', 900,   'archive', 'ok.png',       true),
+  ('99100045', '8810004502', 'Seed stream: switched off two',   interval '4 days', 900,   'archive', 'ok.png',       true),
+  ('99100046', '8810004601', 'Seed stream: hidden link one',    interval '3 days', 900,   'archive', 'ok.png',       true),
+  ('99100046', '8810004602', 'Seed stream: hidden link two',    interval '4 days', 900,   'archive', 'ok.png',       true)
+) as v(account, id, title, age, seconds, kind, thumb, listed);

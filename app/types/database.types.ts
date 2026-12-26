@@ -1454,6 +1454,50 @@ export type Database = {
         }
         Relationships: []
       }
+      creator_videos: {
+        Row: {
+          duration_seconds: number
+          kind: string
+          listed: boolean
+          provider: string
+          provider_account_id: string
+          started_at: string
+          thumbnail_url: string | null
+          title: string
+          video_id: string
+        }
+        Insert: {
+          duration_seconds: number
+          kind: string
+          listed?: boolean
+          provider: string
+          provider_account_id: string
+          started_at: string
+          thumbnail_url?: string | null
+          title: string
+          video_id: string
+        }
+        Update: {
+          duration_seconds?: number
+          kind?: string
+          listed?: boolean
+          provider?: string
+          provider_account_id?: string
+          started_at?: string
+          thumbnail_url?: string | null
+          title?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_videos_account_fk"
+            columns: ["provider", "provider_account_id"]
+            isOneToOne: false
+            referencedRelation: "member_linked_accounts"
+            referencedColumns: ["provider", "provider_account_id"]
+          },
+        ]
+      }
       discord_users: {
         Row: {
           avatar: string | null

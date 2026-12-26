@@ -450,6 +450,10 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | CHN-09 | A single card spans the tab; from 640px up the button sits beside the name, badge and date under the handle, no overlap or sideways scroll | automated (profile-channels.write.spec.ts) |
 | CHN-10 | 375px: a single card stays stacked, button full card width | automated (profile-channels.write.spec.ts) |
 | CHN-11 | Two channels: two equal columns from 640px with the button at the card bottom, stacked at 375px; axe | automated (profile-channels.write.spec.ts) |
+| CHN-12 | Recent streams: no heading without videos, one card, the six newest listed; length badge; link to Twitch in a new tab with an accessible name saying so | automated (profile-channels.write.spec.ts) |
+| CHN-13 | A long title is clamped to two lines; a broken thumbnail shows the Twitch icon | automated (profile-channels.write.spec.ts) |
+| CHN-14 | 375px: the video row scrolls inside itself, every video is reachable by keyboard with an unclipped focus ring, no sideways page scroll | automated (profile-channels.write.spec.ts) |
+| CHN-15 | Recent streams row axe, light and dark | automated (profile-channels.write.spec.ts) |
 
 ## Read-only guarantee
 
