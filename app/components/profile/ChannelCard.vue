@@ -83,7 +83,7 @@ onMounted(() => {
         <UBadge
           v-if="channel.partner"
           color="primary"
-          variant="subtle"
+          variant="outline"
           label="Twitch Partner"
           data-testid="channel-partner"
         />
