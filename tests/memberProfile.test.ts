@@ -7,6 +7,7 @@ import {
   isMemberId,
   levelFromXp,
   publicLinkUrl,
+  toPublicChannel,
   toPublicLinks,
   toOwnKey,
   toPublicProfile,
@@ -28,7 +29,7 @@ const user: UserRow = {
 
 // Fake client: records every query, answers from `tables` filtered by the .eq() value.
 type Row = Record<string, unknown>
-interface Call { table: string, select?: string, eq: [string, unknown][], order?: unknown }
+interface Call { table: string, select?: string, eq: [string, unknown][], in?: [string, unknown[]], order?: unknown }
 
 function fakeDb(tables: Record<string, Row[]>, fail?: string) {
   const calls: Call[] = []
@@ -38,7 +39,7 @@ function fakeDb(tables: Record<string, Row[]>, fail?: string) {
       const call: Call = { table, eq: [] }
       calls.push(call)
       const result = <T>(data: T) => fail === table ? { data: null, error: new Error('boom') } : { data, error: null, count: rows().length }
-      const rows = () => (tables[table] ?? []).filter(r => call.eq.every(([c, v]) => r[c] === v))
+      const rows = () => (tables[table] ?? []).filter(r => call.eq.every(([c, v]) => r[c] === v) && (!call.in || call.in[1].includes(r[call.in[0]])))
       const q = {
         select(cols: string) {
           call.select = cols
@@ -46,6 +47,10 @@ function fakeDb(tables: Record<string, Row[]>, fail?: string) {
         },
         eq(c: string, v: unknown) {
           call.eq.push([c, v])
+          return q
+        },
+        in(c: string, v: unknown[]) {
+          call.in = [c, v]
           return q
         },
         order(c: string, o: unknown) {
@@ -86,7 +91,8 @@ test('toPublicProfile: maps every public field and keeps the ID a string', () =>
     intro: 'hi',
     mahjong: null,
     cards_count: 0,
-    links: []
+    links: [],
+    channels: []
   })
 })
 
@@ -268,4 +274,75 @@ test('fetchPublicProfile: asks only for show_on_profile = true rows of this memb
 test('fetchPublicProfile: a failed links query gives no links, not a failed profile', async () => {
   const p = await fetchPublicProfile(fakeDb({ discord_users: [{ ...user }] }, 'member_linked_accounts').db, ID, GUILD)
   assert.deepEqual(p?.links, [])
+})
+
+// --- channel cards (#500 item 2) ---
+const linkRow = (over: Row = {}): Row => ({
+  discord_id: ID, provider: 'twitch', provider_account_id: '987654321', name: 'old_name', show_on_profile: true,
+  creator_since: '2026-01-01T00:00:00Z', is_active: true, last_active_at: '2026-12-20T00:00:00Z', activity_checked_at: '2026-12-26T00:00:00Z',
+  channel: { login: 'new_login', display_name: 'New Name', avatar_url: 'https://example.invalid/a.png', broadcaster_type: 'partner', live_since: '2026-12-26T01:00:00Z' },
+  ...over
+})
+const card = {
+  provider: 'twitch', name: 'New Name', login: 'new_login', avatar_url: 'https://example.invalid/a.png',
+  url: 'https://twitch.tv/new_login', last_active_at: '2026-12-20T00:00:00Z', inactive: false
+}
+const channelsOf = async (rows: Row[], overrides: Row[] = []) =>
+  (await fetchPublicProfile(fakeDb({ discord_users: [{ ...user }], member_linked_accounts: rows, creator_overrides: overrides }).db, ID, GUILD))!.channels
+const override = (setting: string, over: Row = {}): Row => ({ provider: 'twitch', provider_account_id: '987654321', setting, ...over })
+
+test('channels: a creator gets a card built from the cached channel; the url follows a rename', async () => {
+  assert.deepEqual(await channelsOf([linkRow()]), [card])
+})
+
+test('channels: who gets a card', async () => {
+  const notCreator = linkRow({ creator_since: null })
+  assert.deepEqual(await channelsOf([notCreator]), [])
+  assert.deepEqual(await channelsOf([notCreator], [override('on')]), [card])
+  assert.deepEqual(await channelsOf([linkRow()], [override('off')]), [])
+  assert.deepEqual(await channelsOf([linkRow({ channel: null })]), [], 'account gone')
+  assert.deepEqual(await channelsOf([linkRow({ channel: null })], [override('on')]), [], 'account gone beats on')
+  assert.deepEqual(await channelsOf([linkRow({ show_on_profile: false })], [override('on')]), [], 'not public')
+})
+
+test('channels: an override counts only for its own (provider, account id) pair', async () => {
+  assert.deepEqual(await channelsOf([linkRow()], [override('off', { provider: 'youtube' })]), [card])
+})
+
+test('channels: never checked shows the link name and channel URL only', async () => {
+  const row = linkRow({ provider: 'youtube', provider_account_id: YT, name: 'Birch', creator_since: null, activity_checked_at: null, channel: null, is_active: null, last_active_at: null })
+  assert.deepEqual(await channelsOf([row], [override('on', { provider: 'youtube', provider_account_id: YT })]), [
+    { provider: 'youtube', name: 'Birch', login: null, avatar_url: null, url: `https://www.youtube.com/channel/${YT}`, last_active_at: null, inactive: false }
+  ])
+})
+
+test('channels: inactive is the job\'s stored verdict; odd jsonb becomes null and the link name', () => {
+  assert.equal(toPublicChannel(linkRow({ is_active: false }), undefined)?.inactive, true)
+  assert.equal(toPublicChannel(linkRow({ is_active: null }), undefined)?.inactive, false)
+  for (const channel of ['junk', [], { login: 5, display_name: {}, avatar_url: '' }]) {
+    const c = toPublicChannel(linkRow({ channel }), undefined)
+    assert.deepEqual([c?.name, c?.login, c?.avatar_url, c?.url], ['old_name', null, null, 'https://twitch.tv/old_name'])
+  }
+})
+
+test('channels: a failed overrides query gives no cards, the link chips stay', async (t) => {
+  const log = t.mock.method(console, 'error', () => {})
+  const tables = { discord_users: [{ ...user }], member_linked_accounts: [linkRow()] }
+  const p = await fetchPublicProfile(fakeDb(tables, 'creator_overrides').db, ID, GUILD)
+  assert.deepEqual(p?.channels, [])
+  assert.equal(p?.links.length, 1)
+  assert.equal(log.mock.callCount(), 1)
+})
+
+test('channels: exactly these keys, and nothing private reaches the response', async () => {
+  const row = linkRow({
+    creator_since: '2011-11-11T11:11:11Z', live_days: ['2012-12-12'], creator_override: 'SENTINEL_SETTING',
+    channel: { login: 'new_login', display_name: 'New Name', avatar_url: null, broadcaster_type: 'SENTINEL_TYPE', live_since: '2013-03-13T13:13:13Z' }
+  })
+  const p = await fetchPublicProfile(fakeDb({ discord_users: [{ ...user }], member_linked_accounts: [row], creator_overrides: [override('on')] }).db, ID, GUILD)
+  assert.deepEqual(Object.keys(p!.channels[0]!).sort(), ['avatar_url', 'inactive', 'last_active_at', 'login', 'name', 'provider', 'url'])
+  const json = JSON.stringify(p)
+  for (const leak of ['987654321', '2011-11-11', '2012-12-12', '2013-03-13', 'SENTINEL', 'live_days', 'creator', 'live_since', 'broadcaster_type', 'setting', 'provider_account_id']) {
+    assert.ok(!json.includes(leak), leak)
+  }
 })

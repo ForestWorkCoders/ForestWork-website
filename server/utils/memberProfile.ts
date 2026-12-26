@@ -1,5 +1,5 @@
 // Public member profile and the owner-only Steam key archive.
-// Pure mapping plus two small queries over an injected client, so tests can run without Supabase.
+// Pure mapping plus small queries over an injected client, so tests can run without Supabase.
 // The tables are server-only (RLS on, no anon grants): these functions need the service-role client.
 
 import { discordAvatarUrl, discordBannerUrl } from './discordAvatar.ts'
@@ -88,6 +88,8 @@ export interface PublicProfile {
   cards_count: number
   /** Linked Twitch / YouTube accounts the member chose to show (show_on_profile). Hidden ones never get here */
   links: PublicLink[]
+  /** Channel cards of a creator, shown links only (toPublicChannel). Empty = no Channels tab */
+  channels: PublicChannel[]
 }
 
 /** What the browser gets for a shown link: the display name and the channel URL. The account id appears only inside a YouTube URL. */
@@ -111,16 +113,74 @@ export function toPublicLinks(rows: Record<string, unknown>[]): PublicLink[] {
   return out
 }
 
-/** Decoration: a failed query shows no links rather than taking the profile down. */
-async function shownLinksOrEmpty(db: MemberDb, id: string): Promise<PublicLink[]> {
+/** Mirrors app/types/channel.ts */
+export interface PublicChannel {
+  provider: PublicLink['provider']
+  name: string
+  login: string | null
+  avatar_url: string | null
+  url: string
+  last_active_at: string | null
+  /** The daily job's verdict (creatorActivity.ts), which owns the 30-day rule */
+  inactive: boolean
+}
+
+/** A non-empty string, else null: `channel` is jsonb, so nothing in it is taken on trust */
+const str = (v: unknown) => (typeof v === 'string' && v ? v : null)
+
+/** Shown links only; 'off' always wins, else 'on' or an earned creator_since. */
+const hasCard = (r: Record<string, unknown>, setting: unknown) =>
+  r.show_on_profile === true && setting !== 'off' && (setting === 'on' || !!r.creator_since)
+
+/** A link row + its creator_overrides setting -> a channel card, or null for no card. Built field by field. */
+export function toPublicChannel(r: Record<string, unknown>, setting: unknown): PublicChannel | null {
+  if (!hasCard(r, setting) || typeof r.name !== 'string') return null
+  const checked = !!r.activity_checked_at
+  const c = (checked ? r.channel : {}) as Record<string, unknown> | null
+  if (!c) return null // checked, and the provider no longer lists the account
+  const login = str(c.login)
+  const url = publicLinkUrl(String(r.provider), login ?? r.name, String(r.provider_account_id))
+  if (!url) return null
+  return {
+    provider: r.provider as PublicChannel['provider'],
+    name: str(c.display_name) ?? r.name,
+    login,
+    avatar_url: str(c.avatar_url),
+    url,
+    last_active_at: checked ? str(r.last_active_at) : null,
+    inactive: checked && r.is_active === false
+  }
+}
+
+const accountKey = (r: Record<string, unknown>) => `${r.provider} ${r.provider_account_id}`
+
+/** If the overrides cannot be read there are no cards at all: an 'off' must never be bypassed. */
+async function channelsOrEmpty(db: MemberDb, rows: Record<string, unknown>[]): Promise<PublicChannel[]> {
+  if (!rows.length) return []
+  const { data, error } = await db.from('creator_overrides')
+    .select('provider, provider_account_id, setting')
+    .in('provider_account_id', rows.map(r => r.provider_account_id))
+  if (error) {
+    console.error('[Member Profile] creator overrides query failed:', error.message)
+    return []
+  }
+  const overrides: Record<string, unknown>[] = data ?? []
+  const settings = new Map(overrides.map(o => [accountKey(o), o.setting]))
+  return rows.map(r => toPublicChannel(r, settings.get(accountKey(r)))).filter(c => c !== null)
+}
+
+type Linked = Pick<PublicProfile, 'links' | 'channels'>
+
+/** Decoration: a failed query shows no links or channels rather than taking the profile down. */
+async function shownLinksOrEmpty(db: MemberDb, id: string): Promise<Linked> {
   const { data, error } = await db.from('member_linked_accounts')
-    .select('provider, name, show_on_profile, provider_account_id')
+    .select('provider, name, show_on_profile, provider_account_id, creator_since, channel, activity_checked_at, last_active_at, is_active')
     .eq('discord_id', id).eq('show_on_profile', true).order('provider')
   if (error) {
     console.error('[Member Profile] linked accounts query failed:', error.message)
-    return []
+    return { links: [], channels: [] }
   }
-  return toPublicLinks(data ?? [])
+  return { links: toPublicLinks(data ?? []), channels: await channelsOrEmpty(db, data ?? []) }
 }
 
 const num = (v: unknown): number => {
@@ -129,7 +189,7 @@ const num = (v: unknown): number => {
 }
 
 /** user row + optional member_profiles row -> public profile. Built field by field: unknown columns never pass through. */
-export function toPublicProfile(user: UserRow, profile: ProfileRow | null | undefined, guildId: string | undefined, mahjong: PublicProfile['mahjong'] = null, cardsCount = 0, links: PublicLink[] = []): PublicProfile {
+export function toPublicProfile(user: UserRow, profile: ProfileRow | null | undefined, guildId: string | undefined, mahjong: PublicProfile['mahjong'] = null, cardsCount = 0, linked: Linked = { links: [], channels: [] }): PublicProfile {
   const p = profile ?? {}
   return {
     discord_id: user.discord_id,
@@ -155,7 +215,8 @@ export function toPublicProfile(user: UserRow, profile: ProfileRow | null | unde
     intro: p.intro ?? null,
     mahjong,
     cards_count: cardsCount,
-    links
+    links: linked.links,
+    channels: linked.channels
   }
 }
 
@@ -190,7 +251,7 @@ async function achievementsOrEmpty(db: MemberDb, accountId: number): Promise<Ach
 
 /** null = no such member. Left members are still returned (in_guild false). Throws on a database error. */
 export async function fetchPublicProfile(db: MemberDb, id: string, guildId: string | undefined): Promise<PublicProfile | null> {
-  const [user, profile, participant, cards, links] = await Promise.all([
+  const [user, profile, participant, cards, linked] = await Promise.all([
     db.from('discord_users').select(USER_COLUMNS).eq('discord_id', id).maybeSingle(),
     db.from('member_profiles').select(PROFILE_COLUMNS).eq('discord_id', id).maybeSingle(),
     db.schema('mahjong').from('participants').select(PARTICIPANT_COLUMNS).eq('discord_id', id).maybeSingle(),
@@ -206,7 +267,7 @@ export async function fetchPublicProfile(db: MemberDb, id: string, guildId: stri
     ? null
     : { account_id: accountId as number, nickname: (participant.data.nickname as string | null) ?? null, achievements: await achievementsOrEmpty(db, accountId) }
   // The count only hides or shows a tab: a failed query hides it rather than taking the profile down
-  return toPublicProfile(user.data, profile.data, guildId, mahjong, cards.error ? 0 : cards.count ?? 0, links)
+  return toPublicProfile(user.data, profile.data, guildId, mahjong, cards.error ? 0 : cards.count ?? 0, linked)
 }
 
 /** Only ever filters by the ID it is given: the route passes the session's ID and nothing from the request. */

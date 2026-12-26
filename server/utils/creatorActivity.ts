@@ -12,7 +12,7 @@ const IDS_PER_CALL = 100 // Twitch's limit of ids per /users and /streams call
 
 export interface TrackedLink { id: number, twitchId: string, lastActiveAt: string | null, creatorSince: string | null, liveDays: string[] }
 export interface Channel { login: string, display_name: string, avatar_url: string, broadcaster_type: string, live_since: string | null }
-/** Everything the job writes. creator_override is the owner's and is deliberately not here. */
+/** Everything the job writes. The owner's manual switch is its own table (creator_overrides), which the job never touches. */
 export interface ActivityPatch {
   is_active: boolean
   last_active_at: string | null

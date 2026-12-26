@@ -1,7 +1,9 @@
 // Run with: pnpm test  (node's built-in test runner)
-import { test } from 'node:test'
+import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { formatOAuthState, isProvider, parseOAuthState, pickLinkable, upsertLinks, withFlag } from '../server/utils/linkedAccounts.ts'
+import { spawnSync } from 'node:child_process'
+import { createClient } from '@supabase/supabase-js'
+import { deleteLink, formatOAuthState, isProvider, parseOAuthState, pickLinkable, upsertLinks, withFlag } from '../server/utils/linkedAccounts.ts'
 
 const c = (type: string, id: string, name: string, extra: object = {}) => ({ type, id, name, verified: true, visibility: 1, ...extra })
 
@@ -142,7 +144,7 @@ test('upsertLinks: a changed account replaces the member\'s old row for that pro
   assert.deepEqual(rows.map(r => [r.provider, r.provider_account_id, r.show_on_profile]), [['twitch', '6', false], ['youtube', YT_ID, false]])
   // Nothing that described the old account survives (the creator check's columns, #500)
   const moved = rows[0] as unknown as Record<string, unknown>
-  assert.deepEqual([moved.creator_override, moved.creator_since, moved.live_days, moved.channel, moved.activity_checked_at], ['auto', null, [], null, null])
+  assert.deepEqual([moved.creator_since, moved.live_days, moved.channel, moved.activity_checked_at], [null, [], null, null])
 })
 
 test('upsertLinks: an account owned by member B stays B\'s; A is told it is taken and keeps A\'s old row', async () => {
@@ -179,4 +181,56 @@ test('upsertLinks: any other database error throws', async () => {
   const q = { eq: () => q, select: () => ({ data: null, error: { code: '42501', message: 'denied' } }) }
   const db = { schema: () => ({}), from: () => ({ update: () => q }) }
   await assert.rejects(upsertLinks(db, '1', [{ provider: 'twitch', id: '5', name: 'x' }]), /denied/)
+})
+
+// --- SQL level: creator_overrides (#500). Needs the local Supabase stack (pnpm db:start); skips itself when it is not running.
+// Uses the LOCAL keys read from the kong container, never anything else. Invented member 900000000000000621.
+
+const API = 'http://127.0.0.1:54421' // fixed in supabase/config.toml
+const kong = spawnSync('docker', ['exec', 'supabase_kong_forestwork', 'cat', '/home/kong/kong.yml'], { encoding: 'utf8', env: { ...process.env, MSYS_NO_PATHCONV: '1' } })
+const secret = kong.stdout?.match(/sb_secret_[A-Za-z0-9_-]+/)?.[0]
+const publishable = kong.stdout?.match(/sb_publishable_[A-Za-z0-9_-]+/)?.[0]
+const service = createClient(API, secret ?? 'absent', { auth: { persistSession: false } })
+const up = !!secret && !!publishable && !(await service.from('creator_overrides').select('setting').limit(1)).error
+const skip = up ? false : 'the local Supabase stack with the creator_overrides migration is not running'
+
+const MEMBER = '900000000000000621'
+const ACCOUNT = { provider: 'twitch', provider_account_id: '9300001' }
+
+async function clean() {
+  await service.from('creator_overrides').delete().eq('provider_account_id', ACCOUNT.provider_account_id)
+  for (const table of ['member_linked_accounts', 'member_profiles', 'discord_users']) await service.from(table).delete().eq('discord_id', MEMBER)
+}
+
+describe('creator_overrides table', { skip }, () => {
+  before(async () => {
+    await clean()
+    assert.equal((await service.from('discord_users').insert({ discord_id: MEMBER, username: 'sql_override' })).error, null)
+    assert.equal((await service.from('member_profiles').insert({ discord_id: MEMBER })).error, null)
+  })
+  after(clean)
+
+  test('anon can neither read nor write it', async () => {
+    const anon = createClient(API, publishable!, { auth: { persistSession: false } })
+    assert.equal((await anon.from('creator_overrides').select('setting')).error?.code, '42501')
+    assert.equal((await anon.from('creator_overrides').insert({ ...ACCOUNT, setting: 'on' })).error?.code, '42501')
+  })
+
+  test('only on / off and the two providers; one row per account', async () => {
+    const insert = async (row: object) => (await service.from('creator_overrides').insert({ ...ACCOUNT, setting: 'off', ...row })).error?.code
+    assert.equal(await insert({ setting: 'auto' }), '23514')
+    assert.equal(await insert({ setting: null }), '23502')
+    assert.equal(await insert({ provider: 'steam' }), '23514')
+    assert.equal(await insert({}), undefined)
+    assert.equal(await insert({ setting: 'on' }), '23505')
+  })
+
+  test('the override survives an unlink and re-link', async () => {
+    const link = [{ provider: 'twitch' as const, id: ACCOUNT.provider_account_id, name: 'sql_override' }]
+    await upsertLinks(service, MEMBER, link)
+    assert.equal(await deleteLink(service, MEMBER, 'twitch'), true)
+    await upsertLinks(service, MEMBER, link)
+    const { data } = await service.from('creator_overrides').select('setting').match(ACCOUNT)
+    assert.deepEqual(data, [{ setting: 'off' }])
+  })
 })

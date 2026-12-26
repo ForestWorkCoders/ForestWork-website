@@ -82,7 +82,7 @@ export async function upsertLinks(db: MemberDb, discordId: string, links: Link[]
 type Outcome = 'linked' | 'taken' | 'noprofile'
 
 /** Everything that describes one provider account (creatorActivity.ts): a new account must not inherit it. */
-const UNCHECKED = { is_active: null, last_active_at: null, creator_override: 'auto', creator_since: null, live_days: [], channel: null, activity_checked_at: null }
+const UNCHECKED = { is_active: null, last_active_at: null, creator_since: null, live_days: [], channel: null, activity_checked_at: null }
 
 async function saveLink(db: MemberDb, discordId: string, l: Link): Promise<Outcome> {
   const now = new Date().toISOString()

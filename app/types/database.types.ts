@@ -1436,6 +1436,24 @@ export type Database = {
           },
         ]
       }
+      creator_overrides: {
+        Row: {
+          provider: string
+          provider_account_id: string
+          setting: string
+        }
+        Insert: {
+          provider: string
+          provider_account_id: string
+          setting: string
+        }
+        Update: {
+          provider?: string
+          provider_account_id?: string
+          setting?: string
+        }
+        Relationships: []
+      }
       discord_users: {
         Row: {
           avatar: string | null
