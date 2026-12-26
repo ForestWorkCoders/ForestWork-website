@@ -123,6 +123,10 @@ export interface PublicChannel {
   last_active_at: string | null
   /** The daily job's verdict (creatorActivity.ts), which owns the 30-day rule */
   inactive: boolean
+  /** Twitch's offline image, description and Partner status, from the same cached channel */
+  banner_url: string | null
+  description: string | null
+  partner: boolean
   /** Newest listed videos the daily job stored, Twitch only (at most 6) */
   videos: PublicVideo[]
 }
@@ -193,6 +197,9 @@ export function toPublicChannel(r: Record<string, unknown>, setting: unknown): P
     url,
     last_active_at: checked ? str(r.last_active_at) : null,
     inactive: checked && r.is_active === false,
+    banner_url: twitchImage(c.offline_image_url),
+    description: str(c.description),
+    partner: c.broadcaster_type === 'partner',
     videos: [] // filled by channelsOrEmpty
   }
 }

@@ -1,12 +1,14 @@
 -- Invented members, channels and videos for the profile Channels tab (#500, items 2 and 3). Local stack only.
 -- Dates are relative to now() so "last active" stays believable. Avatars are a file of this site, so no network is needed.
 --
--- Thumbnails are invented paths on Twitch's image host; the e2e spec answers them itself (missing.jpg = 404).
+-- Thumbnails and banners are invented paths on Twitch's image host; the e2e spec answers them itself (missing.jpg = 404).
 --
 --   member              state                                                             Channels tab             videos
---   900000000000000041  Twitch, active                                                    card                     7 listed (6 show, one without a thumbnail) + 1 unlisted
---   900000000000000042  Twitch, gone quiet (long names)                                   card, 暫停更新 · Inactive  1, long title, broken thumbnail
---   900000000000000043  YouTube, override 'on', never checked (no cached data)            card, name and button only  none
+--   900000000000000041  Twitch, active, Partner, banner, description                      card                     7 listed (6 show, one without a thumbnail) + 1 unlisted
+--   900000000000000042  Twitch, gone quiet, Partner (long name and description)           card, broken banner,     1, long title, broken thumbnail
+--                                                                                         暫停更新 · Inactive
+--   900000000000000043  YouTube, override 'on', never checked (no cached data)            card, no banner, name    none
+--                                                                                         and button only
 --   900000000000000044  Twitch, checked and no longer listed by Twitch (account gone)     none                     none
 --   900000000000000045  Twitch, active creator, override 'off'                            none                     2, must not leak
 --   900000000000000046  Twitch, active creator, show_on_profile false                     none                     2, must not leak
@@ -25,9 +27,9 @@ values (900000000000000041), (900000000000000042), (900000000000000043), (900000
 insert into public.member_linked_accounts (discord_id, provider, provider_account_id, name, show_on_profile, is_active, last_active_at, creator_since, channel, activity_checked_at)
 values
   (900000000000000041, 'twitch', '99100041', 'seed_fern_live', true, true, now() - interval '2 days', now() - interval '90 days',
-    '{"login": "seed_fern_live", "display_name": "FernLive", "avatar_url": "/android-chrome-192x192.png", "broadcaster_type": "affiliate", "live_since": null}', now() - interval '1 hour'),
+    '{"login": "seed_fern_live", "display_name": "FernLive", "avatar_url": "/android-chrome-192x192.png", "broadcaster_type": "partner", "live_since": null, "offline_image_url": "https://static-cdn.jtvnw.net/seed/banner.png", "description": "Invented channel about building a fern bridge."}', now() - interval '1 hour'),
   (900000000000000042, 'twitch', '99100042', 'seed_quiet_cedar_of_the_far_north', true, false, now() - interval '75 days', now() - interval '200 days',
-    '{"login": "seed_quiet_cedar_of_the_far_north", "display_name": "很久沒有開台的雪松林間小鎮長名字實況主頻道", "avatar_url": "/android-chrome-192x192.png", "broadcaster_type": "", "live_since": null}', now() - interval '1 hour'),
+    '{"login": "seed_quiet_cedar_of_the_far_north", "display_name": "很久沒有開台的雪松林間小鎮長名字實況主頻道", "avatar_url": "/android-chrome-192x192.png", "broadcaster_type": "partner", "live_since": null, "offline_image_url": "https://static-cdn.jtvnw.net/seed/missing.jpg", "description": "虛構的頻道介紹：在遙遠北方的雪松林裡慢慢蓋一座小鎮。 An invented, very long channel description with one unbroken word: cedarcedarcedarcedarcedarcedarcedarcedarcedarcedarcedarcedarcedarcedarcedarcedar, and then more sentences so that it runs well past two lines on a wide card."}', now() - interval '1 hour'),
   (900000000000000043, 'youtube', 'UCseed_channel_0000000043', 'Birch Seed Channel', true, null, null, null, null, null),
   (900000000000000044, 'twitch', '99100044', 'seed_gone_alder', true, false, now() - interval '40 days', now() - interval '200 days', null, now() - interval '1 hour'),
   (900000000000000045, 'twitch', '99100045', 'seed_off_maple', true, true, now() - interval '3 days', now() - interval '90 days',

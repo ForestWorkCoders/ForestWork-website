@@ -291,6 +291,7 @@ const linkRow = (over: Row = {}): Row => ({
 const card = {
   provider: 'twitch', name: 'New Name', login: 'new_login', avatar_url: 'https://example.invalid/a.png',
   url: 'https://twitch.tv/new_login', last_active_at: '2026-12-20T00:00:00Z', inactive: false,
+  banner_url: null, description: null, partner: true,
   videos: []
 }
 const channelsOf = async (rows: Row[], overrides: Row[] = []) =>
@@ -318,7 +319,7 @@ test('channels: an override counts only for its own (provider, account id) pair'
 test('channels: never checked shows the link name and channel URL only', async () => {
   const row = linkRow({ provider: 'youtube', provider_account_id: YT, name: 'Birch', creator_since: null, activity_checked_at: null, channel: null, is_active: null, last_active_at: null })
   assert.deepEqual(await channelsOf([row], [override('on', { provider: 'youtube', provider_account_id: YT })]), [
-    { provider: 'youtube', name: 'Birch', login: null, avatar_url: null, url: `https://www.youtube.com/channel/${YT}`, last_active_at: null, inactive: false, videos: [] }
+    { provider: 'youtube', name: 'Birch', login: null, avatar_url: null, url: `https://www.youtube.com/channel/${YT}`, last_active_at: null, inactive: false, banner_url: null, description: null, partner: false, videos: [] }
   ])
 })
 
@@ -329,6 +330,29 @@ test('channels: inactive is the job\'s stored verdict; odd jsonb becomes null an
     const c = toPublicChannel(linkRow({ channel }), undefined)
     assert.deepEqual([c?.name, c?.login, c?.avatar_url, c?.url], ['old_name', null, null, 'https://twitch.tv/old_name'])
   }
+})
+
+const channelWith = (extra: Row) => toPublicChannel(linkRow({ channel: { login: 'new_login', ...extra } }), undefined)
+
+test('channels: banner and description come from the cached channel; empty or missing is null', () => {
+  const banner = 'https://static-cdn.jtvnw.net/offline.png'
+  const c = channelWith({ offline_image_url: banner, description: 'About me' })
+  assert.deepEqual([c?.banner_url, c?.description], [banner, 'About me'])
+  for (const extra of [{ offline_image_url: '', description: '' }, {}]) { // {} = a row stored before these fields
+    const old = channelWith(extra)
+    assert.deepEqual([old?.banner_url, old?.description, old?.partner], [null, null, false])
+  }
+})
+
+test('channels: the banner must be https on a Twitch host', () => {
+  for (const url of ['http://static-cdn.jtvnw.net/a.png', 'https://example.invalid/a.png', 'https://jtvnw.net.example.invalid/a.png', 'junk', 5]) {
+    assert.equal(channelWith({ offline_image_url: url })?.banner_url, null, String(url))
+  }
+})
+
+test('channels: partner only for broadcaster_type partner', () => {
+  assert.equal(channelWith({ broadcaster_type: 'partner' })?.partner, true)
+  for (const type of ['affiliate', '', 'PARTNER', 5]) assert.equal(channelWith({ broadcaster_type: type })?.partner, false, String(type))
 })
 
 test('channels: a failed overrides query gives no cards, the link chips stay', async (t) => {
@@ -346,7 +370,7 @@ test('channels: exactly these keys, and nothing private reaches the response', a
     channel: { login: 'new_login', display_name: 'New Name', avatar_url: null, broadcaster_type: 'SENTINEL_TYPE', live_since: '2013-03-13T13:13:13Z' }
   })
   const p = await fetchPublicProfile(fakeDb({ discord_users: [{ ...user }], member_linked_accounts: [row], creator_overrides: [override('on')] }).db, ID, GUILD)
-  assert.deepEqual(Object.keys(p!.channels[0]!).sort(), ['avatar_url', 'inactive', 'last_active_at', 'login', 'name', 'provider', 'url', 'videos'])
+  assert.deepEqual(Object.keys(p!.channels[0]!).sort(), ['avatar_url', 'banner_url', 'description', 'inactive', 'last_active_at', 'login', 'name', 'partner', 'provider', 'url', 'videos'])
   const json = JSON.stringify(p)
   for (const leak of ['987654321', '2011-11-11', '2012-12-12', '2013-03-13', 'SENTINEL', 'live_days', 'creator', 'live_since', 'broadcaster_type', 'setting', 'provider_account_id']) {
     assert.ok(!json.includes(leak), leak)

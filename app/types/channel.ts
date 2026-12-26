@@ -7,6 +7,9 @@ export interface Channel {
   url: string
   last_active_at: string | null
   inactive: boolean
+  banner_url: string | null
+  description: string | null
+  partner: boolean
   videos: ChannelVideo[]
 }
 
