@@ -446,15 +446,16 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | CHN-05 | 375px owner view, six tabs: row scrolls, no cut labels, page does not scroll sideways, active tab, indicator and focus ring in view | automated (profile-channels.write.spec.ts) |
 | CHN-06 | Unlink and re-link keeps a card hidden by an `off` override | automated (profile-channels.write.spec.ts) |
 | CHN-07 | Channels tab axe, light and dark, desktop and phone | automated (profile-channels.write.spec.ts) |
-| CHN-08 | Screenshots of the card states, two channels and the six-tab row (`SHOTS=1`) | automated (profile-channels.write.spec.ts) |
-| CHN-09 | A single card spans the tab; from 640px up the button sits beside the name, badge and date under the handle, no overlap or sideways scroll | automated (profile-channels.write.spec.ts) |
-| CHN-10 | 375px: a single card stays stacked, button full card width | automated (profile-channels.write.spec.ts) |
-| CHN-11 | Two channels: two equal columns from 640px with the button at the card bottom, stacked at 375px; axe | automated (profile-channels.write.spec.ts) |
+| CHN-08 | Screenshots of one card, two cards, a card without an image (desktop and phone, light and dark) and the six-tab row (`SHOTS=1`) | automated (profile-channels.write.spec.ts) |
+| CHN-09 | A single card takes half the tab, left aligned, from 640px up; banner flush, avatar across its edge, button bottom right, no overlap or sideways scroll | automated (profile-channels.write.spec.ts) |
+| CHN-10 | 375px: a single card is full width, button at least 44px high | automated (profile-channels.write.spec.ts) |
+| CHN-11 | Two channels: side by side from 640px at equal height with bottom rows level, stacked at 375px; axe | automated (profile-channels.write.spec.ts) |
 | CHN-12 | Recent streams: no heading without videos, one card, the six newest listed; length badge; link to Twitch in a new tab with an accessible name saying so | automated (profile-channels.write.spec.ts) |
 | CHN-13 | A long title is clamped to two lines; a broken thumbnail shows the Twitch icon | automated (profile-channels.write.spec.ts) |
 | CHN-14 | 375px: the video row scrolls inside itself, every video is reachable by keyboard with an unclipped focus ring, no sideways page scroll | automated (profile-channels.write.spec.ts) |
 | CHN-15 | Recent streams row axe, light and dark | automated (profile-channels.write.spec.ts) |
 | CHN-16 | No thumbnail request while the Channels tab is hidden; thumbnails, not the fallback, after opening it | automated (profile-channels.write.spec.ts) |
+| CHN-17 | Banner image, none or broken (fallback); Partner badge, alone and with Inactive; description shown, clamped to two lines or absent | automated (profile-channels.write.spec.ts) |
 
 ## Read-only guarantee
 

@@ -102,6 +102,12 @@ describe('judge', () => {
     assert.equal(at(link(1), Array.from({ length: 15 }, (_, i) => video(i))).live_days.length, 10)
   })
 
+  test('stores the offline image and the description of the Twitch user', () => {
+    const extra = { offline_image_url: 'https://static-cdn.jtvnw.net/o.png', description: 'About me' }
+    const { channel } = judge(link(1), { ...user('1001'), ...extra }, null, [], NOW)
+    assert.deepEqual([channel?.offline_image_url, channel?.description], [extra.offline_image_url, extra.description])
+  })
+
   test('an account Twitch no longer lists goes inactive and keeps what it earned', () => {
     const p = judge(link(1, { lastActiveAt: ago(1), creatorSince: ago(50) }), undefined, null, [], NOW)
     assert.deepEqual([p.is_active, p.channel, p.creator_since, p.last_active_at], [false, null, ago(50), ago(1)])
@@ -115,7 +121,7 @@ describe('syncActivity', () => {
     const s = await syncActivity(t.api, d.db, NOW)
     assert.deepEqual([s.checked, s.active, s.failed, s.gone], [1, 1, 0, 0])
     const p = d.saved.get(1)!
-    assert.deepEqual(p.channel, { login: 'u1001', display_name: 'U1001', avatar_url: 'https://example.invalid/1001.png', broadcaster_type: '', live_since: ago(0) })
+    assert.deepEqual(p.channel, { login: 'u1001', display_name: 'U1001', avatar_url: 'https://example.invalid/1001.png', broadcaster_type: '', live_since: ago(0), offline_image_url: '', description: '' })
   })
 
   test('more than 100 accounts: /users and /streams in batches of 100, /videos one by one', async () => {

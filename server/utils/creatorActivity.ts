@@ -12,7 +12,7 @@ const IDS_PER_CALL = 100 // Twitch's limit of ids per /users and /streams call
 const VIDEOS_PER_CALL = 100 // one page of /videos; no further pages are asked for
 
 export interface TrackedLink { id: number, twitchId: string, lastActiveAt: string | null, creatorSince: string | null, liveDays: string[] }
-export interface Channel { login: string, display_name: string, avatar_url: string, broadcaster_type: string, live_since: string | null }
+export interface Channel { login: string, display_name: string, avatar_url: string, broadcaster_type: string, live_since: string | null, offline_image_url: string, description: string }
 /** Everything the job writes. The owner's manual switch is its own table (creator_overrides), which the job never touches. */
 export interface ActivityPatch {
   is_active: boolean
@@ -121,7 +121,7 @@ export function judge(link: TrackedLink, user: Row | undefined, liveSince: strin
     creator_since: link.creatorSince ?? (qualifies ? now : null),
     live_days: liveDays,
     channel: user
-      ? { login: str(user.login), display_name: str(user.display_name), avatar_url: str(user.profile_image_url), broadcaster_type: type, live_since: liveSince }
+      ? { login: str(user.login), display_name: str(user.display_name), avatar_url: str(user.profile_image_url), broadcaster_type: type, live_since: liveSince, offline_image_url: str(user.offline_image_url), description: str(user.description) }
       : null,
     activity_checked_at: now
   }
