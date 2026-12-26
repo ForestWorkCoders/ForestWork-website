@@ -439,6 +439,14 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | SXP-02 | With the cron secret it writes the XP awards, replaces the invented xp total, and a repeat changes nothing | automated (sync-xp.write.spec.ts) |
 | SES-01 | A minted cookie is a session (`/api/auth/me`) | automated (session-cookie.write.spec.ts) |
 | SES-02 | Expired, tampered, re-signed or garbage cookie is not | automated (session-cookie.write.spec.ts) |
+| CHN-01 | Channels tab for active, inactive and forced-on creators; none for account gone, override off or a hidden link | automated (profile-channels.write.spec.ts) |
+| CHN-02 | Card content per state; the channel link opens in a new tab with `noopener noreferrer` | automated (profile-channels.write.spec.ts) |
+| CHN-03 | `?tab=channels` deep link; the URL follows the tab | automated (profile-channels.write.spec.ts) |
+| CHN-04 | The public profile response carries no private channel fields | automated (profile-channels.write.spec.ts) |
+| CHN-05 | 375px owner view, six tabs: row scrolls, no cut labels, page does not scroll sideways, active tab, indicator and focus ring in view | automated (profile-channels.write.spec.ts) |
+| CHN-06 | Unlink and re-link keeps a card hidden by an `off` override | automated (profile-channels.write.spec.ts) |
+| CHN-07 | Channels tab axe, light and dark, desktop and phone | automated (profile-channels.write.spec.ts) |
+| CHN-08 | Screenshots of the card states and the six-tab row (`SHOTS=1`) | automated (profile-channels.write.spec.ts) |
 
 ## Read-only guarantee
 

@@ -563,7 +563,7 @@ const levelPct = computed(() => {
         v-if="profile.channels?.length"
         v-show="tab === 'channels'"
         role="tabpanel"
-        aria-label="連結頻道 · Channels"
+        aria-label="頻道 · Channels"
       >
         <ProfileChannelsTab :channels="profile.channels" />
       </div>
