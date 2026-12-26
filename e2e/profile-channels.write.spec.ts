@@ -32,6 +32,8 @@ const PHONE = { width: 375, height: 812 }
 const DESKTOP = { width: 1280, height: 800 }
 const TABS = ['總覽 · Overview', '雀魂 · Mahjong', '卡片 · Cards', '頻道 · Channels', '連結 · Links', '我的金鑰 · My keys']
 const CHANNELS = '頻道 · Channels'
+/** ?tab= value per TABS index; '' = Overview, which keeps no param. */
+const TAB_VALUES = ['', 'mahjong', 'cards', 'channels', 'links', 'keys']
 
 type Owner = ReturnType<typeof owner>
 /** One member per test and per --repeat-each run, so parallel repeats never share rows. */
@@ -244,7 +246,7 @@ test.describe('profile Channels tab', () => {
           await expect(tab).toBeFocused()
           await expect(tab).toHaveAttribute('aria-selected', 'true')
           // The URL follows asynchronously; a second key before it lands can be undone by the old query
-          await expect(page).toHaveURL(i === 0 ? /\/profiles\/\d+$/ : /tab=/)
+          await expect(page).toHaveURL(new RegExp(i === 0 ? '/profiles/\\d+$' : `\\?tab=${TAB_VALUES[i]}$`))
           await expectActiveInRow(page)
           const { ring, room } = await row(page)
           expect(ring, `${TABS[i]}: a focus ring is drawn`).toBeGreaterThan(0)
@@ -302,6 +304,7 @@ test.describe('profile Channels tab', () => {
   })
 
   test('CHN-07 the Channels tab passes axe in light and dark, desktop and phone', async ({ page }) => {
+    test.setTimeout(120_000) // 12 page loads, each with an axe scan
     const errors = watchErrors(page)
     const found: object[] = []
     for (const scheme of ['light', 'dark'] as const) {
@@ -319,7 +322,7 @@ test.describe('profile Channels tab', () => {
         }
       }
     }
-    if (found.length) writeFileSync(join(import.meta.dirname, 'a11y-violations.json'), JSON.stringify(found, null, 2))
+    if (found.length) writeFileSync(test.info().outputPath('a11y-violations.json'), JSON.stringify(found, null, 2))
     expect((found as { impact: string }[]).filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
     expect(errors).toEqual([])
   })
