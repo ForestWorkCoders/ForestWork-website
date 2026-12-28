@@ -29,7 +29,9 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     // Where the card art is served from; empty = the Supabase public bucket `cards`. Env: NUXT_CARDS_BASE_URL
-    cardsBaseUrl: ''
+    cardsBaseUrl: '',
+    // Where the advancement icons are served from; empty = the SMP folder of the Supabase public bucket `minecraft-icons`. Env: NUXT_MINECRAFT_ICONS_BASE_URL
+    minecraftIconsBaseUrl: ''
   },
 
   routeRules: {

@@ -21,7 +21,7 @@ watch(() => props.memberId, () => {
 
 // A section shows only when the account has its data; a new kind (UHC) is one more entry here
 const sections = computed(() => [
-  { key: 'smp', component: ProfileMinecraftSmp, props: { seasons: account.value?.smp ?? [] }, shown: !!account.value?.smp.length }
+  { key: 'smp', component: ProfileMinecraftSmp, props: { memberId: props.memberId, uuid: account.value?.uuid ?? '', seasons: account.value?.smp ?? [] }, shown: !!account.value?.smp.length }
 ].filter(s => s.shown))
 </script>
 
@@ -121,6 +121,8 @@ const sections = computed(() => [
         NOT AN OFFICIAL MINECRAFT SERVICE. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT
       </p>
       <p>進度資料包 · Advancements: BlazeandCave's Advancements Pack by Cavinator1</p>
+      <p>繁體中文 · Traditional Chinese: TorchGod</p>
+      <p>圖示 · Icons: ccvaults</p>
     </footer>
   </div>
 </template>
