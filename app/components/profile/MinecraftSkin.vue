@@ -2,12 +2,15 @@
 // 3D skin viewer. skinview3d (with three.js) is imported only here, in the browser, once the Minecraft tab has opened.
 import type { SkinViewer } from 'skinview3d'
 
-const props = defineProps<{ uuid: string, name: string, active: boolean }>()
+const props = defineProps<{ uuid: string, name: string, cape: string | null, active: boolean }>()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const paused = ref(false)
 const state = ref<'loading' | 'ready' | 'fallback'>('loading')
 const headFailed = ref(false)
+const capeLoaded = ref(false)
+const back = ref<'cape' | 'elytra'>('cape') // a view preference like pause: kept across accounts
+const BACK = [{ value: 'cape', label: '披風 · Cape' }, { value: 'elytra', label: '鞘翅 · Elytra' }] as const
 let viewer: SkinViewer | null = null
 let gone = false
 
@@ -33,6 +36,22 @@ async function loadSkin() {
   }
 }
 
+/** A cape that fails to load leaves no switch and no error */
+async function loadCape() {
+  const url = props.cape
+  capeLoaded.value = false
+  viewer!.loadCape(null)
+  if (!url) return
+  try {
+    const cape = await loadImage(url)
+    if (gone || url !== props.cape) return
+    viewer!.loadCape(cape, { backEquipment: back.value })
+    capeLoaded.value = true
+  } catch {
+    // the skin stays as it is
+  }
+}
+
 async function createViewer() {
   const { SkinViewer } = await import('skinview3d')
   if (gone) return
@@ -41,7 +60,7 @@ async function createViewer() {
   viewer.renderPaused = !props.active
   viewer.controls.enableZoom = false // the wheel scrolls the page
   canvas.value!.style.touchAction = 'pan-y' // and so does a vertical swipe
-  await loadSkin()
+  await Promise.all([loadSkin(), loadCape()])
 }
 
 onMounted(() => {
@@ -58,6 +77,12 @@ watch(() => props.uuid, () => {
   headFailed.value = false // also without a viewer (no WebGL)
   if (viewer) loadSkin()
 })
+watch(() => props.cape, () => {
+  if (viewer) loadCape()
+})
+watch(back, (b) => {
+  if (viewer && capeLoaded.value) viewer.playerObject.backEquipment = b
+})
 watch(() => props.active, (active) => {
   if (viewer) viewer.renderPaused = !active
 })
@@ -72,6 +97,7 @@ watch(paused, (p) => {
       class="flex h-80 w-60 max-w-full items-center justify-center"
       data-testid="minecraft-skin"
       :data-state="state"
+      :data-cape="capeLoaded ? back : 'none'"
     >
       <canvas
         v-show="state !== 'fallback'"
@@ -96,6 +122,25 @@ watch(paused, (p) => {
           {{ name }}
         </p>
       </template>
+    </div>
+    <div
+      v-if="capeLoaded && state !== 'fallback'"
+      role="group"
+      aria-label="背部裝備 · Back equipment"
+      class="flex flex-wrap justify-center gap-1"
+      data-testid="minecraft-back-switch"
+    >
+      <UButton
+        v-for="b in BACK"
+        :key="b.value"
+        size="sm"
+        :color="b.value === back ? 'primary' : 'neutral'"
+        :variant="b.value === back ? 'solid' : 'soft'"
+        :label="b.label"
+        class="max-sm:min-h-11"
+        :aria-pressed="b.value === back"
+        @click="back = b.value"
+      />
     </div>
     <UButton
       v-if="state !== 'fallback'"

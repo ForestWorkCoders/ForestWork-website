@@ -2,7 +2,10 @@
 // Public data, like the profile. No Discord ids in the response.
 import { serverSupabaseServiceRole } from '#supabase/server'
 import { isMemberId } from '../../../utils/memberProfile'
-import { toMinecraftAccounts } from '../../../utils/minecraft'
+import { fetchCape, toMinecraftAccounts, withCapes } from '../../../utils/minecraft'
+
+// An answer (also "no cape") is kept for an hour; a failed lookup throws and is not kept. swr off: never serve an expired one.
+const cachedCape = defineCachedFunction(fetchCape, { name: 'minecraft-cape', maxAge: 3600, swr: false, getKey: (uuid: string) => uuid })
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
@@ -23,5 +26,5 @@ export default defineEventHandler(async (event) => {
   if (!user.data) throw createError({ statusCode: 404, statusMessage: 'Member not found' })
 
   setHeader(event, 'Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=120')
-  return { accounts: toMinecraftAccounts(accounts.data) }
+  return { accounts: await withCapes(toMinecraftAccounts(accounts.data), cachedCape) }
 })

@@ -99,6 +99,7 @@ const sections = computed(() => [
           <ProfileMinecraftSkin
             :uuid="account.uuid"
             :name="account.name"
+            :cape="account.cape"
             :active="active"
           />
         </div>

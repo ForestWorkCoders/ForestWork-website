@@ -1,7 +1,7 @@
 // Run with: pnpm test  (node's built-in test runner)
-import { test } from 'node:test'
+import { mock, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { toMinecraftAccounts } from '../server/utils/minecraft.ts'
+import { fetchCape, parseCape, toMinecraftAccounts, withCapes } from '../server/utils/minecraft.ts'
 
 const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
 const season = {
@@ -30,4 +30,52 @@ test('toMinecraftAccounts: empty or junk input gives no accounts', () => {
 test('toMinecraftAccounts: two accounts keep their order', () => {
   const out = toMinecraftAccounts([{ uuid: uuid(2), name: 'B', smp: [] }, { uuid: uuid(1), name: 'A', smp: [] }])
   assert.deepEqual(out.map(a => a.name), ['B', 'A'])
+})
+
+const encoded = (text: string) => ({ properties: [{ name: 'textures', value: text }] })
+const profile = (textures: object) => encoded(btoa(JSON.stringify({ textures })))
+const capeAt = (url: string) => profile({ CAPE: { url } })
+const CAPE = 'https://textures.minecraft.net/texture/abc'
+
+test('parseCape: the cape URL, always https', () => {
+  assert.equal(parseCape(capeAt('http://textures.minecraft.net/texture/abc')), CAPE)
+  assert.equal(parseCape(capeAt(CAPE)), CAPE)
+})
+
+test('parseCape: no cape, another host or another protocol gives null', () => {
+  assert.equal(parseCape(profile({ SKIN: { url: CAPE } })), null)
+  for (const url of ['http://example.com/texture/abc', 'https://textures.minecraft.net.evil.com/texture/abc', 'ftp://textures.minecraft.net/texture/abc'])
+    assert.equal(parseCape(capeAt(url)), null, url)
+})
+
+test('parseCape: a malformed profile throws', () => {
+  for (const bad of [null, {}, { properties: [] }, encoded('%%%'), encoded(btoa('{not json')), encoded(btoa('{}'))])
+    assert.throws(() => parseCape(bad), JSON.stringify(bad))
+})
+
+test('fetchCape: asks for the undashed uuid and throws unless the answer is 200', async () => {
+  let status = 200
+  const fetched = mock.method(globalThis, 'fetch', async () => new Response(status === 204 ? null : JSON.stringify(capeAt(CAPE)), { status }))
+  try {
+    assert.equal(await fetchCape(uuid(1)), CAPE)
+    assert.equal(fetched.mock.calls[0]!.arguments[0], 'https://sessionserver.mojang.com/session/minecraft/profile/00000000000040008000000000000001')
+    for (status of [204, 429]) await assert.rejects(fetchCape(uuid(1)), new RegExp(String(status)))
+  } finally {
+    fetched.mock.restore()
+  }
+})
+
+test('withCapes: a failed lookup gives no cape, the stats are still returned, the order is kept', async () => {
+  const warned = mock.method(console, 'warn', () => {})
+  const accounts = toMinecraftAccounts([{ uuid: uuid(2), name: 'B', smp: [season] }, { uuid: uuid(1), name: 'A', smp: [] }])
+  try {
+    const out = await withCapes(accounts, async (id) => {
+      if (id === uuid(2)) throw new Error('429')
+      return CAPE
+    })
+    assert.deepEqual(out, [{ uuid: uuid(2), name: 'B', smp: [season], cape: null }, { uuid: uuid(1), name: 'A', smp: [], cape: CAPE }])
+    assert.equal(warned.mock.callCount(), 1)
+  } finally {
+    warned.mock.restore()
+  }
 })

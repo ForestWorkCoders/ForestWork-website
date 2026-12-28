@@ -2,6 +2,8 @@
 export interface MinecraftAccount {
   uuid: string
   name: string
+  /** Cape texture URL on textures.minecraft.net; null when there is none or Mojang could not say */
+  cape: string | null
   /** Only the seasons this account played, ascending */
   smp: MinecraftSeason[]
 }
