@@ -7,6 +7,8 @@ import {
   isMemberId,
   levelFromXp,
   publicLinkUrl,
+  toPublicChannel,
+  toPublicVideo,
   toPublicLinks,
   toOwnKey,
   toPublicProfile,
@@ -28,7 +30,7 @@ const user: UserRow = {
 
 // Fake client: records every query, answers from `tables` filtered by the .eq() value.
 type Row = Record<string, unknown>
-interface Call { table: string, select?: string, eq: [string, unknown][], order?: unknown }
+interface Call { table: string, select?: string, eq: [string, unknown][], in?: [string, unknown[]], order?: unknown, limit?: number }
 
 function fakeDb(tables: Record<string, Row[]>, fail?: string) {
   const calls: Call[] = []
@@ -38,7 +40,7 @@ function fakeDb(tables: Record<string, Row[]>, fail?: string) {
       const call: Call = { table, eq: [] }
       calls.push(call)
       const result = <T>(data: T) => fail === table ? { data: null, error: new Error('boom') } : { data, error: null, count: rows().length }
-      const rows = () => (tables[table] ?? []).filter(r => call.eq.every(([c, v]) => r[c] === v))
+      const rows = () => (tables[table] ?? []).filter(r => call.eq.every(([c, v]) => r[c] === v) && (!call.in || call.in[1].includes(r[call.in[0]])))
       const q = {
         select(cols: string) {
           call.select = cols
@@ -48,8 +50,16 @@ function fakeDb(tables: Record<string, Row[]>, fail?: string) {
           call.eq.push([c, v])
           return q
         },
+        in(c: string, v: unknown[]) {
+          call.in = [c, v]
+          return q
+        },
         order(c: string, o: unknown) {
           call.order = [c, o]
+          return q
+        },
+        limit(n: number) {
+          call.limit = n
           return q
         },
         maybeSingle: async () => result(rows()[0] ?? null),
@@ -86,7 +96,8 @@ test('toPublicProfile: maps every public field and keeps the ID a string', () =>
     intro: 'hi',
     mahjong: null,
     cards_count: 0,
-    links: []
+    links: [],
+    channels: []
   })
 })
 
@@ -268,4 +279,146 @@ test('fetchPublicProfile: asks only for show_on_profile = true rows of this memb
 test('fetchPublicProfile: a failed links query gives no links, not a failed profile', async () => {
   const p = await fetchPublicProfile(fakeDb({ discord_users: [{ ...user }] }, 'member_linked_accounts').db, ID, GUILD)
   assert.deepEqual(p?.links, [])
+})
+
+// --- channel cards (#500 item 2) ---
+const linkRow = (over: Row = {}): Row => ({
+  discord_id: ID, provider: 'twitch', provider_account_id: '987654321', name: 'old_name', show_on_profile: true,
+  creator_since: '2026-01-01T00:00:00Z', is_active: true, last_active_at: '2026-12-20T00:00:00Z', activity_checked_at: '2026-12-26T00:00:00Z',
+  channel: { login: 'new_login', display_name: 'New Name', avatar_url: 'https://example.invalid/a.png', broadcaster_type: 'partner', live_since: '2026-12-26T01:00:00Z' },
+  ...over
+})
+const card = {
+  provider: 'twitch', name: 'New Name', login: 'new_login', avatar_url: 'https://example.invalid/a.png',
+  url: 'https://twitch.tv/new_login', last_active_at: '2026-12-20T00:00:00Z', inactive: false,
+  banner_url: null, description: null, partner: true,
+  videos: []
+}
+const channelsOf = async (rows: Row[], overrides: Row[] = []) =>
+  (await fetchPublicProfile(fakeDb({ discord_users: [{ ...user }], member_linked_accounts: rows, creator_overrides: overrides }).db, ID, GUILD))!.channels
+const override = (setting: string, over: Row = {}): Row => ({ provider: 'twitch', provider_account_id: '987654321', setting, ...over })
+
+test('channels: a creator gets a card built from the cached channel; the url follows a rename', async () => {
+  assert.deepEqual(await channelsOf([linkRow()]), [card])
+})
+
+test('channels: who gets a card', async () => {
+  const notCreator = linkRow({ creator_since: null })
+  assert.deepEqual(await channelsOf([notCreator]), [])
+  assert.deepEqual(await channelsOf([notCreator], [override('on')]), [card])
+  assert.deepEqual(await channelsOf([linkRow()], [override('off')]), [])
+  assert.deepEqual(await channelsOf([linkRow({ channel: null })]), [], 'account gone')
+  assert.deepEqual(await channelsOf([linkRow({ channel: null })], [override('on')]), [], 'account gone beats on')
+  assert.deepEqual(await channelsOf([linkRow({ show_on_profile: false })], [override('on')]), [], 'not public')
+})
+
+test('channels: an override counts only for its own (provider, account id) pair', async () => {
+  assert.deepEqual(await channelsOf([linkRow()], [override('off', { provider: 'youtube' })]), [card])
+})
+
+test('channels: never checked shows the link name and channel URL only', async () => {
+  const row = linkRow({ provider: 'youtube', provider_account_id: YT, name: 'Birch', creator_since: null, activity_checked_at: null, channel: null, is_active: null, last_active_at: null })
+  assert.deepEqual(await channelsOf([row], [override('on', { provider: 'youtube', provider_account_id: YT })]), [
+    { provider: 'youtube', name: 'Birch', login: null, avatar_url: null, url: `https://www.youtube.com/channel/${YT}`, last_active_at: null, inactive: false, banner_url: null, description: null, partner: false, videos: [] }
+  ])
+})
+
+test('channels: inactive is the job\'s stored verdict; odd jsonb becomes null and the link name', () => {
+  assert.equal(toPublicChannel(linkRow({ is_active: false }), undefined)?.inactive, true)
+  assert.equal(toPublicChannel(linkRow({ is_active: null }), undefined)?.inactive, false)
+  for (const channel of ['junk', [], { login: 5, display_name: {}, avatar_url: '' }]) {
+    const c = toPublicChannel(linkRow({ channel }), undefined)
+    assert.deepEqual([c?.name, c?.login, c?.avatar_url, c?.url], ['old_name', null, null, 'https://twitch.tv/old_name'])
+  }
+})
+
+const channelWith = (extra: Row) => toPublicChannel(linkRow({ channel: { login: 'new_login', ...extra } }), undefined)
+
+test('channels: banner and description come from the cached channel; empty or missing is null', () => {
+  const banner = 'https://static-cdn.jtvnw.net/offline.png'
+  const c = channelWith({ offline_image_url: banner, description: 'About me' })
+  assert.deepEqual([c?.banner_url, c?.description], [banner, 'About me'])
+  for (const extra of [{ offline_image_url: '', description: '' }, {}]) { // {} = a row stored before these fields
+    const old = channelWith(extra)
+    assert.deepEqual([old?.banner_url, old?.description, old?.partner], [null, null, false])
+  }
+})
+
+test('channels: the banner must be https on a Twitch host', () => {
+  for (const url of ['http://static-cdn.jtvnw.net/a.png', 'https://example.invalid/a.png', 'https://jtvnw.net.example.invalid/a.png', 'junk', 5]) {
+    assert.equal(channelWith({ offline_image_url: url })?.banner_url, null, String(url))
+  }
+})
+
+test('channels: partner only for broadcaster_type partner', () => {
+  assert.equal(channelWith({ broadcaster_type: 'partner' })?.partner, true)
+  for (const type of ['affiliate', '', 'PARTNER', 5]) assert.equal(channelWith({ broadcaster_type: type })?.partner, false, String(type))
+})
+
+test('channels: a failed overrides query gives no cards, the link chips stay', async (t) => {
+  const log = t.mock.method(console, 'error', () => {})
+  const tables = { discord_users: [{ ...user }], member_linked_accounts: [linkRow()] }
+  const p = await fetchPublicProfile(fakeDb(tables, 'creator_overrides').db, ID, GUILD)
+  assert.deepEqual(p?.channels, [])
+  assert.equal(p?.links.length, 1)
+  assert.equal(log.mock.callCount(), 1)
+})
+
+test('channels: exactly these keys, and nothing private reaches the response', async () => {
+  const row = linkRow({
+    creator_since: '2011-11-11T11:11:11Z', live_days: ['2012-12-12'], creator_override: 'SENTINEL_SETTING',
+    channel: { login: 'new_login', display_name: 'New Name', avatar_url: null, broadcaster_type: 'SENTINEL_TYPE', live_since: '2013-03-13T13:13:13Z' }
+  })
+  const p = await fetchPublicProfile(fakeDb({ discord_users: [{ ...user }], member_linked_accounts: [row], creator_overrides: [override('on')] }).db, ID, GUILD)
+  assert.deepEqual(Object.keys(p!.channels[0]!).sort(), ['avatar_url', 'banner_url', 'description', 'inactive', 'last_active_at', 'login', 'name', 'partner', 'provider', 'url', 'videos'])
+  const json = JSON.stringify(p)
+  for (const leak of ['987654321', '2011-11-11', '2012-12-12', '2013-03-13', 'SENTINEL', 'live_days', 'creator', 'live_since', 'broadcaster_type', 'setting', 'provider_account_id']) {
+    assert.ok(!json.includes(leak), leak)
+  }
+})
+
+// --- recent videos (#500 item 3) ---
+const videoRowFor = (over: Row = {}): Row => ({
+  provider: 'twitch', provider_account_id: '987654321', video_id: '123', title: 'A stream', started_at: '2026-12-20T00:00:00Z',
+  duration_seconds: 201, listed: true, thumbnail_url: 'https://static-cdn.jtvnw.net/a.jpg', ...over
+})
+const profileWithVideos = (videos: Row[], rows: Row[] = [linkRow()], overrides: Row[] = [], fail?: string) =>
+  fakeDb({ discord_users: [{ ...user }], member_linked_accounts: rows, creator_overrides: overrides, creator_videos: videos }, fail)
+
+test('videos: listed ones of the card\'s own account, newest first, at most 6, built field by field', async () => {
+  const { db, calls } = profileWithVideos([videoRowFor(), videoRowFor({ video_id: '124', listed: false }), videoRowFor({ video_id: '125', provider_account_id: '1' })])
+  const [c] = (await fetchPublicProfile(db, ID, GUILD))!.channels
+  assert.deepEqual(c!.videos, [{ url: 'https://www.twitch.tv/videos/123', title: 'A stream', thumbnail_url: 'https://static-cdn.jtvnw.net/a.jpg', duration_seconds: 201, started_at: '2026-12-20T00:00:00Z' }])
+  const q = calls.find(x => x.table === 'creator_videos')!
+  assert.deepEqual([q.eq, q.order, q.limit], [[['provider', 'twitch'], ['provider_account_id', '987654321'], ['listed', true]], ['started_at', { ascending: false }], 6])
+})
+
+test('videos: a hidden or switched-off link is never queried, nor is YouTube', async () => {
+  for (const [rows, overrides] of [
+    [[linkRow({ show_on_profile: false })], []],
+    [[linkRow()], [override('off')]],
+    [[linkRow({ provider: 'youtube', provider_account_id: YT })], []]
+  ] as const) {
+    const { db, calls } = profileWithVideos([videoRowFor()], [...rows], [...overrides])
+    const p = await fetchPublicProfile(db, ID, GUILD)
+    assert.ok(!calls.some(x => x.table === 'creator_videos'))
+    assert.deepEqual(p!.channels.flatMap(c => c.videos), [])
+  }
+})
+
+test('videos: a non-digit id drops the row; only https Twitch image hosts pass', async () => {
+  assert.equal(toPublicVideo(videoRowFor({ video_id: '12/../x' })), null)
+  assert.equal(toPublicVideo(videoRowFor({ video_id: null })), null)
+  const thumb = (thumbnail_url: unknown) => toPublicVideo(videoRowFor({ thumbnail_url }))!.thumbnail_url
+  for (const good of ['https://twitch.tv/a.jpg', 'https://clips-media.twitch.tv/a.jpg', 'https://static-cdn.jtvnw.net/a.jpg']) assert.equal(thumb(good), good)
+  for (const bad of [
+    'http://static-cdn.jtvnw.net/a.jpg', 'https://jtvnw.net.example.invalid/a.jpg', 'https://eviltwitch.tv/a.jpg',
+    'https://example.invalid/?u=.jtvnw.net', 'https://static-cdn.jtvnw.net@example.invalid/a.jpg', '//static-cdn.jtvnw.net/a.jpg', 'junk', null
+  ]) assert.equal(thumb(bad), null, String(bad))
+})
+
+test('videos: a failed query keeps the card, without videos', async (t) => {
+  t.mock.method(console, 'error', () => {})
+  const p = await fetchPublicProfile(profileWithVideos([videoRowFor()], [linkRow()], [], 'creator_videos').db, ID, GUILD)
+  assert.deepEqual(p!.channels, [card])
 })

@@ -30,12 +30,12 @@ export async function hydrated(page: Page) {
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
 }
 
-/** Collects uncaught errors and console errors (analytics noise skipped). */
-export function watchErrors(page: Page) {
+/** Collects uncaught errors and console errors (analytics noise skipped, and the one resource a spec breaks on purpose). */
+export function watchErrors(page: Page, brokenUrl?: string) {
   const errors: string[] = []
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}`))
   page.on('console', (m) => {
-    if (m.type() !== 'error' || analytics.test(m.text()) || analytics.test(m.location().url)) return
+    if (m.type() !== 'error' || analytics.test(m.text()) || analytics.test(m.location().url) || m.location().url === brokenUrl) return
     errors.push(`console: ${m.text()}`)
   })
   return errors

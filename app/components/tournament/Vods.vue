@@ -76,27 +76,15 @@ const isEmpty = computed(() => !props.streams.length && !props.archives.length &
       </div>
 
       <div class="flex overflow-x-auto gap-5 pb-4 snap-x [&::-webkit-scrollbar]:hidden">
-        <a
+        <VideoCard
           v-for="arc in archives"
           :key="arc.id"
-          :href="arc.url"
-          target="_blank"
-          class="snap-start shrink-0 w-[280px] md:w-[320px] group flex flex-col gap-2"
-        >
-          <div class="relative aspect-video rounded-xl overflow-hidden bg-gray-200 dark:bg-accented border border-gray-200 dark:border-default">
-            <img
-              :src="arc.thumbnail"
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            >
-            <div class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 text-white text-xs font-mono font-bold tracking-wider">
-              {{ arc.duration }}
-            </div>
-          </div>
-          <div class="flex flex-col">
-            <h3 class="font-semibold text-sm text-gray-900 dark:text-gray-200 line-clamp-2 group-hover:text-amber-700 dark:group-hover:text-amber-500 transition-colors leading-tight">{{ arc.title }}</h3>
-            <span class="text-xs text-muted mt-1">{{ arc.date }}</span>
-          </div>
-        </a>
+          :url="arc.url"
+          :title="arc.title"
+          :thumbnail="arc.thumbnail"
+          :duration="arc.duration"
+          :date="arc.date"
+        />
       </div>
     </section>
 

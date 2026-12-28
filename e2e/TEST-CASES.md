@@ -439,6 +439,23 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | SXP-02 | With the cron secret it writes the XP awards, replaces the invented xp total, and a repeat changes nothing | automated (sync-xp.write.spec.ts) |
 | SES-01 | A minted cookie is a session (`/api/auth/me`) | automated (session-cookie.write.spec.ts) |
 | SES-02 | Expired, tampered, re-signed or garbage cookie is not | automated (session-cookie.write.spec.ts) |
+| CHN-01 | Channels tab for active, inactive and forced-on creators; none for account gone, override off or a hidden link | automated (profile-channels.write.spec.ts) |
+| CHN-02 | Card content per state; the channel link opens in a new tab with `noopener noreferrer` | automated (profile-channels.write.spec.ts) |
+| CHN-03 | `?tab=channels` deep link; the URL follows the tab | automated (profile-channels.write.spec.ts) |
+| CHN-04 | The public profile response carries no private channel fields | automated (profile-channels.write.spec.ts) |
+| CHN-05 | 375px owner view, six tabs: row scrolls, no cut labels, page does not scroll sideways, active tab, indicator and focus ring in view | automated (profile-channels.write.spec.ts) |
+| CHN-06 | Unlink and re-link keeps a card hidden by an `off` override | automated (profile-channels.write.spec.ts) |
+| CHN-07 | Channels tab axe, light and dark, desktop and phone | automated (profile-channels.write.spec.ts) |
+| CHN-08 | Screenshots of one card, two cards, a card without an image (desktop and phone, light and dark) and the six-tab row (`SHOTS=1`) | automated (profile-channels.write.spec.ts) |
+| CHN-09 | A single card takes half the tab, left aligned, from 640px up; banner flush, avatar across its edge, button bottom right, no overlap or sideways scroll | automated (profile-channels.write.spec.ts) |
+| CHN-10 | 375px: a single card is full width, button at least 44px high | automated (profile-channels.write.spec.ts) |
+| CHN-11 | Two channels: side by side from 640px at equal height with bottom rows level, stacked at 375px; axe | automated (profile-channels.write.spec.ts) |
+| CHN-12 | Recent streams: no heading without videos, one card, the six newest listed; length badge; link to Twitch in a new tab with an accessible name saying so | automated (profile-channels.write.spec.ts) |
+| CHN-13 | A long title is clamped to two lines; a broken thumbnail shows the Twitch icon | automated (profile-channels.write.spec.ts) |
+| CHN-14 | 375px: the video row scrolls inside itself, every video is reachable by keyboard with an unclipped focus ring, no sideways page scroll | automated (profile-channels.write.spec.ts) |
+| CHN-15 | Recent streams row axe, light and dark | automated (profile-channels.write.spec.ts) |
+| CHN-16 | No thumbnail request while the Channels tab is hidden; thumbnails, not the fallback, after opening it | automated (profile-channels.write.spec.ts) |
+| CHN-17 | Banner image, none or broken (fallback); Partner badge, alone and with Inactive; description shown, clamped to two lines or absent | automated (profile-channels.write.spec.ts) |
 
 ## Read-only guarantee
 
