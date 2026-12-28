@@ -3,6 +3,8 @@
 // (token, user, connections). The local test server has no real bot token or client secret and must never reach Discord,
 // so this answers exactly those itself and refuses every other request to a Discord host.
 // Seeded members (9000000000000000NN, NN below 20) are in the guild; any other id is not.
+// The Minecraft route asks Mojang for each account's cape: the three seeded uuids are answered here (cape, no cape, 429)
+// and every other request to a mojang.com host is refused.
 const DISCORD = /discord/i // any host with "discord" in it, so discordapp.net or discord.com. (trailing dot) cannot slip through
 const MEMBER_CALL = /^\/api\/v\d+\/guilds\/\d+\/members\/(\d+)$/
 const SEEDED = /^9000000000000000[01]\d$/
@@ -51,10 +53,29 @@ export function discordAnswer(url, init = {}) {
   return SEEDED.test(id) ? new Response('{}', { status: 200 }) : new Response('{"code":10007}', { status: 404 })
 }
 
+const MOJANG = /mojang\.com/i
+const PROFILE_CALL = /^\/session\/minecraft\/profile\/([0-9a-f]+)$/
+const profile = textures => json({ properties: [{ name: 'textures', value: btoa(JSON.stringify({ textures })) }] })
+const PROFILES = {
+  '00000000000040008000000000000001': () => profile({ CAPE: { url: 'http://textures.minecraft.net/texture/e2ecape' } }),
+  '00000000000040008000000000000002': () => profile({}),
+  '00000000000040008000000000000003': () => json({ error: 'e2e: rate limited' }, 429)
+}
+
+/** @param {string} url */
+export function mojangAnswer(url) {
+  const { hostname: host, pathname } = new URL(url)
+  const hostname = host.replace(/\.$/, '')
+  if (!MOJANG.test(hostname)) return null
+  const answer = hostname === 'sessionserver.mojang.com' && PROFILES[PROFILE_CALL.exec(pathname)?.[1]]
+  if (!answer) throw new Error(`e2e mojang stub: refusing ${hostname}${pathname}`)
+  return answer()
+}
+
 export function stubFetch(real) {
   return async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-    return discordAnswer(url, init) ?? real(input, init)
+    return discordAnswer(url, init) ?? mojangAnswer(url) ?? real(input, init)
   }
 }
 

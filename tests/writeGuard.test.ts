@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { assertWriteAllowed, writeRefusal } from '../e2e/writeGuard.ts'
-import { discordAnswer } from '../scripts/e2e-discord-stub.mjs'
+import { discordAnswer, mojangAnswer } from '../scripts/e2e-discord-stub.mjs'
 
 const secret = { E2E_SESSION_SECRET: 'x' }
 
@@ -67,4 +67,17 @@ test('the Discord stub answers the link-mode callback by scenario and refuses a 
   assert.equal(get('/users/@me/connections', `e2e.${id}-fail`).status, 500)
   assert.throws(() => discordAnswer('https://discord.com/api/oauth2/token', { method: 'POST', body: new URLSearchParams({ code: 'real-code' }) }), /refusing/)
   assert.throws(() => get('/users/@me', 'a-real-token'), /refusing/)
+})
+
+test('the stub answers the seeded Mojang profile lookups and throws on any other Mojang request', () => {
+  assert.equal(mojangAnswer('https://example.com/x'), null)
+  assert.equal(mojangAnswer('https://textures.minecraft.net/texture/x'), null)
+  const lookup = (id: string) => mojangAnswer(`https://sessionserver.mojang.com/session/minecraft/profile/${id}`)!.status
+  assert.equal(lookup('00000000000040008000000000000001'), 200)
+  assert.equal(lookup('00000000000040008000000000000002'), 200)
+  assert.equal(lookup('00000000000040008000000000000003'), 429)
+  for (const url of [
+    'https://sessionserver.mojang.com/session/minecraft/profile/00000000000040008000000000000009', 'https://sessionserver.mojang.com/session/minecraft/join',
+    'https://api.mojang.com/session/minecraft/profile/00000000000040008000000000000001', 'https://sessionserver.mojang.com./x', 'https://mojang.com/'
+  ]) assert.throws(() => mojangAnswer(url), /refusing/, url)
 })
