@@ -165,7 +165,7 @@ test.describe('profile Minecraft tab (needs the local seed)', () => {
     await expect(tile(page, 'Run')).toHaveText('512.1 km')
     await expect(tile(page, 'Elytra')).toHaveText('640.5 km')
     await expect(tile(page, 'Ancient debris')).toHaveText('24')
-    await expect(tile(page, 'Earned / total')).toHaveText('2 / 2')
+    await expect(tile(page, 'Earned / total')).toHaveText('5 / 9')
 
     await seasons(page).getByRole('button', { name: /S1/ }).click()
     await expect(page.getByTestId('minecraft-stats')).toContainText('Minecraft 1.17.1 · 2021-09-10 ~ 2021-11-27')

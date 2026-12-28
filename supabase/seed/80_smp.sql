@@ -31,6 +31,17 @@ values
   (3, 'test:seed/a1', 'test:seed', null,           'task',      'minecraft:oak_log',   'Seed Start',    '種子起點'),
   (3, 'test:seed/a5', 'test:seed', 'test:seed/a1', 'goal',      'minecraft:compass',   'Seed Voyager',  '種子旅人');
 
+-- Season 3 trees: a branching root, all three frames, one hidden
+insert into smp.season_advancements (season, advancement_id, tab, parent_id, frame, icon, is_hidden, title_en, title_zh_tw, description_en, description_zh_tw)
+values
+  (3, 'test:mining/root',   'test:mining',   null,               'task',      'minecraft:iron_pickaxe', false, 'Test Digging',     '測試挖掘', 'Invented mining root',    '虛構的挖掘起點'),
+  (3, 'test:mining/dig',    'test:mining',   'test:mining/root', 'goal',      'minecraft:iron_ore',     false, 'Deeper Test',      '測試深處', 'Invented goal',           '虛構的目標'),
+  (3, 'test:mining/gem',    'test:mining',   'test:mining/root', 'task',      'minecraft:emerald',      false, 'Shiny Test',       '測試寶石', 'Invented side branch',    ''),
+  (3, 'test:mining/secret', 'test:mining',   'test:mining/dig',  'challenge', 'minecraft:diamond',      true,  'Secret Test',      '測試祕密', 'Invented hidden challenge', '虛構的隱藏挑戰'),
+  (3, 'test:building/root', 'test:building', null,               'task',      'minecraft:bricks',       false, 'Test Building',    '測試建築', '',                        ''),
+  (3, 'test:building/roof', 'test:building', 'test:building/root', 'challenge', 'minecraft:oak_stairs', false, 'Test Roof',        '',         'Invented roof',           ''),
+  (3, 'test:bacap/root',    'test:bacap',    null,               'task',      'minecraft:book',         false, 'Test Overview',    '測試總覽', '',                        '');
+
 insert into smp.season_unlocks (season, player_uuid, advancement_id, unlocked_at)
 values
   (1, '00000000-0000-4000-8000-000000000001', 'test:seed/a1', '2021-09-11 12:00+00'),
@@ -39,4 +50,9 @@ values
   (3, '00000000-0000-4000-8000-000000000001', 'test:seed/a1', '2023-10-06 12:00+00'),
   (3, '00000000-0000-4000-8000-000000000001', 'test:seed/a5', '2023-10-09 12:00+00'),
   (2, '00000000-0000-4000-8000-000000000002', 'test:seed/a4', '2022-04-08 12:00+00'),
-  (3, '00000000-0000-4000-8000-000000000003', 'test:seed/a1', '2023-10-07 12:00+00');
+  (3, '00000000-0000-4000-8000-000000000003', 'test:seed/a1', '2023-10-07 12:00+00'),
+  (3, '00000000-0000-4000-8000-000000000001', 'test:mining/root', '2023-10-06 12:00+00'),
+  -- 20:00 UTC is already the next day in Taiwan
+  (3, '00000000-0000-4000-8000-000000000001', 'test:mining/dig', '2023-10-10 20:00+00'),
+  (3, '00000000-0000-4000-8000-000000000001', 'test:building/root', '2023-10-11 12:00+00'),
+  (3, '00000000-0000-4000-8000-000000000003', 'test:mining/root', '2023-10-12 12:00+00');

@@ -473,6 +473,22 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | MCP-15 | The cape leaves and returns with the account; a late cape never lands on another account | automated (profile-minecraft.write.spec.ts) |
 | MCP-16 | While paused, pressing Cape or Elytra (also the active one, after a drag) shows the back, with the same framing | automated (profile-minecraft.write.spec.ts) |
 | MCP-17 | While rotating, pressing Cape or Elytra turns nothing | automated (profile-minecraft.write.spec.ts) |
+| MCA-01 | No advancement tree, unlocks or icon is requested until the card is on screen | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-02 | The card follows the season switch: tree, totals; search and picks reset | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-03 | The card follows the account switch; a late answer for another season changes nothing | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-04 | Tab order with earned / total; task, goal and challenge frames | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-05 | Detail panel: both titles and descriptions, state, date in UTC+8, players, Hidden pill, empty texts | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-06 | Search in Chinese and English, All / Earned / Missing, match count | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-07 | Zoom out halves the tree; nodes stay at least 44 by 44 | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-08 | Keyboard: one tab stop, arrows, Home, End, Enter, Space (desktop) | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-09 | Mouse drag pans without selecting (desktop) | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-10 | Phone: a tap brings the details into view | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-11 | 375px: no sideways scroll; tabs and nodes are 44px; on touch also filters, zoom, search field and Retry | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-12 | A failed tree or unlocks request shows an alert; retry loads the card | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-13 | A missing icon becomes a neutral square | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-14 | Footer credits TorchGod and ccvaults | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-15 | axe on the card, light and dark, resting, filtered, zoomed out and with a hovered pressed button | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-16 | Reduced motion: instant scrolling, no node fade | automated (profile-minecraft-advancements.write.spec.ts) |
 
 ## Read-only guarantee
 

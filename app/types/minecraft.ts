@@ -29,3 +29,31 @@ export interface MinecraftSeason {
   advancements_earned: number
   advancements_total: number
 }
+
+export type AdvancementFrame = 'task' | 'goal' | 'challenge'
+
+export interface AdvancementNode {
+  id: string
+  tab: string
+  parent: string | null
+  frame: AdvancementFrame
+  icon: string
+  hidden: boolean
+  title_en: string
+  title_zh: string
+  description_en: string
+  description_zh: string
+  /** Players of the season who earned it */
+  players: number
+}
+
+/** GET /api/smp/:season/advancements */
+export interface SeasonTree {
+  iconBase: string
+  /** Players of the season */
+  players: number
+  nodes: AdvancementNode[]
+}
+
+/** [advancement id, ISO time it was earned] */
+export type Unlock = [string, string]

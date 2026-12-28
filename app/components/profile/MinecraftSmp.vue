@@ -3,7 +3,7 @@
 import type { MinecraftSeason } from '~/types/minecraft'
 
 /** Played seasons only, ascending */
-const props = defineProps<{ seasons: MinecraftSeason[] }>()
+const props = defineProps<{ memberId: string, uuid: string, seasons: MinecraftSeason[] }>()
 
 const picked = ref<number | null>(null)
 const current = computed(() => props.seasons.find(s => s.season === picked.value) ?? props.seasons.at(-1)!)
@@ -120,4 +120,12 @@ const tileGroups = computed(() => {
       </section>
     </div>
   </UCard>
+
+  <!-- A new season (and, through the parent's key, a new account) is a new instance: nothing stale can show -->
+  <LazyProfileSmpAdvancements
+    :key="current.season"
+    :member-id="memberId"
+    :uuid="uuid"
+    :season="current.season"
+  />
 </template>
