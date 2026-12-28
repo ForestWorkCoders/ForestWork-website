@@ -32,14 +32,18 @@ const user: UserRow = {
 type Row = Record<string, unknown>
 interface Call { table: string, select?: string, eq: [string, unknown][], in?: [string, unknown[]], order?: unknown, limit?: number }
 
+function fakeRpc(calls: Call[], fail?: string, minecraft = false) {
+  return async (fn: string, args: { p_discord_id: string }) => {
+    calls.push({ table: fn, eq: Object.entries(args) })
+    return fail === fn ? { data: null, error: new Error('boom') } : { data: minecraft, error: null }
+  }
+}
+
 function fakeDb(tables: Record<string, Row[]>, fail?: string, minecraft = false) {
   const calls: Call[] = []
   const db: MemberDb & Parameters<typeof fetchPublicProfile>[0] = {
     schema: () => db,
-    rpc: async (fn: string, args: { p_discord_id: string }) => {
-      calls.push({ table: fn, eq: Object.entries(args) })
-      return fail === fn ? { data: null, error: new Error('boom') } : { data: minecraft, error: null }
-    },
+    rpc: fakeRpc(calls, fail, minecraft),
     from(table: string) {
       const call: Call = { table, eq: [] }
       calls.push(call)

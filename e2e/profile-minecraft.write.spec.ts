@@ -4,7 +4,7 @@
 // Scenarios: MCP-01 tab only for members with data; MCP-02 nothing Minecraft fetched before the tab opens; MCP-03 account
 //   switch; MCP-04 season switch values; MCP-05 rotation and the pause button; MCP-06 reduced motion; MCP-07 static fallbacks
 //   (skin fails, head fails, no WebGL); MCP-08 error and retry; MCP-09 axe light and dark; MCP-10 footer and 375px width.
-//   MCP-11 keyboard only, and the picks survive leaving the tab. MCP-07c (fixme: known bug) head retry without WebGL.
+//   MCP-11 keyboard only, and the picks survive leaving the tab. MCP-07c head retry without WebGL.
 //   axe also scans the fallback (MCP-07a) and error (MCP-08) states.
 // mc-heads.net is never reached: every request to it is answered here with a generated 64x64 PNG.
 // Projects: desktop and phone (Pixel 7). axe results are attached to the test.
@@ -194,9 +194,7 @@ test.describe('profile Minecraft tab (needs the local seed)', () => {
     await expect(tile(page, 'Play time')).toBeVisible()
   })
 
-  // Known bug, remove `fixme` with the fix: MinecraftSkin.vue resets headFailed only in loadSkin(), which never runs without
-  // a viewer, so one failed head leaves every later account on the name box.
-  test.fixme('MCP-07c without WebGL, a failed head does not stick to the next account', async ({ page }) => {
+  test('MCP-07c without WebGL, a failed head does not stick to the next account', async ({ page }) => {
     await page.addInitScript(() => {
       const original = HTMLCanvasElement.prototype.getContext
       HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {

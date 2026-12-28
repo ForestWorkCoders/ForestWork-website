@@ -23,7 +23,6 @@ async function loadImage(src: string) {
 async function loadSkin() {
   const uuid = props.uuid
   state.value = 'loading'
-  headFailed.value = false
   try {
     const skin = await loadImage(`https://mc-heads.net/skin/${encodeURIComponent(uuid)}`)
     if (gone || uuid !== props.uuid) return
@@ -55,7 +54,10 @@ onBeforeUnmount(() => {
   viewer?.dispose()
 })
 
-watch(() => props.uuid, () => viewer && loadSkin())
+watch(() => props.uuid, () => {
+  headFailed.value = false // also without a viewer (no WebGL)
+  if (viewer) loadSkin()
+})
 watch(() => props.active, (active) => {
   if (viewer) viewer.renderPaused = !active
 })

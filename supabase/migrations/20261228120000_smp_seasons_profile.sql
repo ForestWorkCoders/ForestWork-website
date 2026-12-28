@@ -4,7 +4,8 @@
 -- and so does smp.player_stats.username. `smp` stays out of the exposed schemas: the site reads through
 -- public.member_has_minecraft() and public.member_minecraft() (service role only).
 --
--- DEPLOY ORDER: this migration first, then the code that calls the two functions.
+-- DEPLOY ORDER: this migration first, then the data import, then the code that calls the two functions. Code before
+-- the import shows already linked Season 1 players 0 km for all distances and 0 / 0 advancements.
 -- PRE-CHECK: SELECT id, name, is_active FROM smp.seasons;  -- expects only season 1; its name and is_active are kept.
 -- ROLLBACK (after rolling the code back):
 --   DROP FUNCTION public.member_minecraft(bigint);
