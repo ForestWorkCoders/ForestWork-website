@@ -1,7 +1,7 @@
 // Run with: pnpm test  (node's built-in test runner). Invented advancements only.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { connector, iconUrl, layout, matches, move, rootOf, tabName, tabSummaries } from '../app/utils/advancements.ts'
+import { connector, iconUrl, layout, matches, move, plainTitle, rootOf, tabName, tabSummaries, titleRuns } from '../app/utils/advancements.ts'
 import { formatTaipeiDate } from '../app/utils/date.ts'
 import { isUuid, minecraftIconsBaseUrl, toSeasonNumber, toSeasonTree, toUnlocks } from '../server/utils/minecraft.ts'
 import type { AdvancementNode } from '../app/types/minecraft.ts'
@@ -56,6 +56,16 @@ test('tabName: both titles, one when the other is empty; the overview tab has it
   assert.equal(tabName(tab), '採礦 · Mining')
   assert.equal(tabName({ ...tab, title_zh: '' }), 'Mining')
   assert.equal(tabName({ ...tab, id: 'blazeandcave:bacap' }), '總覽 · BACAP')
+})
+
+test('titleRuns: §m strikes up to §r, other codes are dropped, no § is left', () => {
+  assert.deepEqual(titleRuns('測§m舊§r試'), [{ text: '測', struck: false }, { text: '舊', struck: true }, { text: '試', struck: false }])
+  assert.deepEqual(titleRuns('§aMade §mUp§l Word'), [{ text: 'Made ', struck: false }, { text: 'Up', struck: true }, { text: ' Word', struck: true }])
+  assert.equal(plainTitle('Made §mUp§r Word§'), 'Made Up Word')
+  assert.deepEqual(titleRuns(''), [])
+  const n = { title_en: 'Made §mUp§r Word', title_zh: '測§m舊§r試' }
+  for (const q of ['up', 'word', 'up word', '舊試']) assert.equal(matches(n, true, 'all', q), true, q)
+  assert.equal(tabName({ id: 'test:x', ...n }), '測舊試 · Made Up Word')
 })
 
 test('matches: the filter and the search must both pass; either title, any case', () => {

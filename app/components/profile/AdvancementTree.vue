@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One tab's tree in a pannable box: buttons over an SVG of connectors. Arrows move the focus, a click selects.
 import type { AdvancementNode } from '~/types/minecraft'
-import { FRAME_LABELS, connector, iconUrl, layout, move, rootOf, type LayoutNode, type Point } from '~/utils/advancements'
+import { FRAME_LABELS, connector, iconUrl, layout, move, plainTitle, rootOf, type LayoutNode, type Point } from '~/utils/advancements'
 
 const props = defineProps<{
   /** The nodes of one tab */
@@ -47,7 +47,7 @@ const buttons = computed(() => places.value.map((p) => {
   const node = byId.value.get(p.id)!
   const on = props.earned.has(p.id)
   const match = props.found && (props.found.has(p.id) ? '符合 Match' : '不符合 No match')
-  const name = [node.title_zh, node.title_en, FRAME_LABELS[node.frame], on ? '已達成 Earned' : '未達成 Not earned', node.hidden && '隱藏 Hidden', match]
+  const name = [plainTitle(node.title_zh), plainTitle(node.title_en), FRAME_LABELS[node.frame], on ? '已達成 Earned' : '未達成 Not earned', node.hidden && '隱藏 Hidden', match]
   return {
     node,
     on,
@@ -187,7 +187,7 @@ function onPointermove(event: PointerEvent) {
             b.on ? 'font-semibold' : '',
             b.dim || zoomedOut ? 'invisible' : ''
           ]"
-        >{{ b.node.title_zh || b.node.title_en }}</span>
+        ><ProfileAdvancementTitle :title="b.node.title_zh || b.node.title_en" /></span>
       </button>
     </div>
   </div>

@@ -70,9 +70,22 @@ function tabRank(id: string) {
 
 export interface AdvancementTab { id: string, icon: string, title_en: string, title_zh: string, total: number, earned: number }
 
+/** A stored title in runs. Of Minecraft's codes, §m strikes the words up to §r; every other code is dropped */
+export function titleRuns(title: string): { text: string, struck: boolean }[] {
+  let struck = false
+  // The odd parts are the codes
+  return title.split(/(§.?)/).flatMap((part, i) => {
+    if (i % 2) struck = part === '§m' || (struck && part !== '§r')
+    return i % 2 || !part ? [] : [{ text: part, struck }]
+  })
+}
+
+/** A title as plain text: codes removed, struck words kept */
+export const plainTitle = (title: string) => titleRuns(title).map(r => r.text).join('')
+
 /** The tab's label. The overview tab's stored title is the pack's name, too long to be one */
 export function tabName(tab: Pick<AdvancementTab, 'id' | 'title_en' | 'title_zh'>): string {
-  return slug(tab.id) === 'bacap' ? '總覽 · BACAP' : [tab.title_zh, tab.title_en].filter(Boolean).join(' · ')
+  return slug(tab.id) === 'bacap' ? '總覽 · BACAP' : [tab.title_zh, tab.title_en].map(plainTitle).filter(Boolean).join(' · ')
 }
 
 /** One entry per tab, named after its root node; the known tabs in their fixed order, then the others by id */
@@ -99,7 +112,7 @@ export function rootOf(list: AdvancementNode[]): AdvancementNode {
 export function matches(node: Pick<AdvancementNode, 'title_en' | 'title_zh'>, earned: boolean, filter: AdvancementFilter, query: string): boolean {
   if (filter !== 'all' && (filter === 'earned') !== earned) return false
   const q = query.trim().toLowerCase()
-  return !q || [node.title_zh, node.title_en].some(t => t.toLowerCase().includes(q))
+  return !q || [node.title_zh, node.title_en].some(t => plainTitle(t).toLowerCase().includes(q))
 }
 
 /** Where an arrow, Home or End takes the focus; the same id when there is nowhere to go */

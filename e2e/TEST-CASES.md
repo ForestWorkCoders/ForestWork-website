@@ -489,6 +489,7 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | MCA-14 | Footer credits TorchGod and ccvaults | automated (profile-minecraft-advancements.write.spec.ts) |
 | MCA-15 | axe on the card, light and dark, resting, filtered, zoomed out and with a hovered pressed button | automated (profile-minecraft-advancements.write.spec.ts) |
 | MCA-16 | Reduced motion: instant scrolling, no node fade | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-17 | A title with struck words shows `<s>`, no formatting code anywhere, and search finds both words | automated (profile-minecraft-advancements.write.spec.ts) |
 
 ## Read-only guarantee
 

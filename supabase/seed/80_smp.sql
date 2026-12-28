@@ -40,7 +40,7 @@ values
   (3, 'test:mining/secret', 'test:mining',   'test:mining/dig',  'challenge', 'minecraft:diamond',      true,  'Secret Test',      '測試祕密', 'Invented hidden challenge', '虛構的隱藏挑戰'),
   (3, 'test:building/root', 'test:building', null,               'task',      'minecraft:bricks',       false, 'Test Building',    '測試建築', '',                        ''),
   (3, 'test:building/roof', 'test:building', 'test:building/root', 'challenge', 'minecraft:oak_stairs', false, 'Test Roof',        '',         'Invented roof',           ''),
-  (3, 'test:bacap/root',    'test:bacap',    null,               'task',      'minecraft:book',         false, 'Test Overview',    '測試總覽', '',                        '');
+  (3, 'test:bacap/root',    'test:bacap',    null,               'task',      'minecraft:book',         false, 'Test §mOld§r Overview', '測試§m舊版§r總覽', '',                        '');
 
 insert into smp.season_unlocks (season, player_uuid, advancement_id, unlocked_at)
 values

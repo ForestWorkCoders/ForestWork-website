@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The selected advancement in words.
 import type { AdvancementNode } from '~/types/minecraft'
-import { FRAME_LABELS, iconUrl } from '~/utils/advancements'
+import { FRAME_LABELS, iconUrl, plainTitle } from '~/utils/advancements'
 
 const props = defineProps<{
   node: AdvancementNode
@@ -35,14 +35,14 @@ const title = computed(() => props.node.title_zh || props.node.title_en)
     </ProfileAdvancementShape>
     <div>
       <h3 class="text-lg font-bold leading-tight">
-        {{ title }}
+        <ProfileAdvancementTitle :title="title" />
       </h3>
       <p
-        v-if="node.title_en && node.title_en !== title"
+        v-if="node.title_en && plainTitle(node.title_en) !== plainTitle(title)"
         class="text-muted"
         lang="en"
       >
-        {{ node.title_en }}
+        <ProfileAdvancementTitle :title="node.title_en" />
       </p>
     </div>
     <div class="flex flex-wrap gap-1.5">

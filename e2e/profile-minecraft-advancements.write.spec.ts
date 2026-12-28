@@ -5,7 +5,7 @@
 //   MCA-03 account switch and a late answer; MCA-04 tabs, totals, frames; MCA-05 detail panel (date in UTC+8, players,
 //   Hidden, empty texts); MCA-06 search, filter, match count; MCA-07 zoom out; MCA-08 keyboard; MCA-09 mouse drag;
 //   MCA-10 phone tap; MCA-11 375px width and 44px targets; MCA-12 error and retry; MCA-13 missing icon; MCA-14 footer
-//   credits; MCA-15 axe light and dark; MCA-16 reduced motion.
+//   credits; MCA-15 axe light and dark; MCA-16 reduced motion; MCA-17 struck words in a title.
 // Every **/minecraft-icons/** request is answered here (generated WebP, or 404): no bucket is ever reached, and no icon
 // file is in the repo. mc-heads.net and textures.minecraft.net get a 404 (the skin is not under test).
 // Projects: desktop and phone (Pixel 7). axe results are attached to the test.
@@ -524,4 +524,31 @@ test.describe('profile advancement tree (needs the local seed)', () => {
       expect((await scrolls()).filter(s => !s.endsWith(`:${how}`) && !s.endsWith(':auto'))).toEqual([])
     })
   }
+
+  test('MCA-17 a title with struck words shows <s>, never a code, and both words are searchable', async ({ page }) => {
+    await openCard(page)
+    await tabs(page).filter({ hasText: 'BACAP' }).click()
+    const root = node(page, '測試舊版總覽')
+
+    await test.step('Node label and detail titles: a real strikethrough, no added space', async () => {
+      await expect(root.locator('s')).toHaveText('舊版')
+      await expect(root.locator('s')).toHaveCSS('text-decoration-line', 'line-through')
+      await expect(root).toHaveText('測試舊版總覽', { useInnerText: true })
+      await expect(title(page)).toHaveText('測試舊版總覽', { useInnerText: true })
+      await expect(title(page).locator('s')).toHaveText('舊版')
+      await expect(title(page).locator('s')).toHaveCSS('text-decoration-line', 'line-through')
+      await expect(detail(page).getByRole('paragraph')).toHaveText(['Test Old Overview'])
+      await expect(detail(page).getByRole('paragraph').locator('s')).toHaveText('Old')
+      await expect(detail(page).getByRole('paragraph').locator('s')).toHaveCSS('text-decoration-line', 'line-through')
+    })
+    await test.step('No code is left, on screen or in a name', async () => {
+      await expect(card(page)).not.toContainText('§')
+      await expect(card(page).locator('[aria-label*="§"]')).toHaveCount(0)
+      await expect(root).toHaveAccessibleName(/^測試舊版總覽, Test Old Overview,/)
+    })
+    for (const query of ['舊版', '總覽', 'old', 'old overview']) {
+      await search(page).fill(query)
+      await expect(matchCount(page)).toHaveText('符合 1 項 · 1 matches')
+    }
+  })
 })
