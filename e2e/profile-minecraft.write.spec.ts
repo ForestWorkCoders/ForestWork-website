@@ -7,7 +7,8 @@
 //   MCP-11 keyboard only, and the picks survive leaving the tab. MCP-07c head retry without WebGL.
 //   axe also scans the fallback (MCP-07a) and error (MCP-08) states.
 //   MCP-12 cape and elytra are drawn and switch; MCP-13 no cape, no switch; MCP-14 cape image fails; MCP-15 the cape
-//   leaves and returns with the account, also when it arrives late.
+//   leaves and returns with the account, also when it arrives late. MCP-16 while paused, a press on the back switch shows the
+//   back, also on the active button after a drag; MCP-17 while rotating it turns nothing.
 // mc-heads.net and textures.minecraft.net are never reached: every request to them is answered here with a generated PNG
 // (skin 64x64, cape 64x32 magenta). Mojang's cape lookup is answered in the server by scripts/e2e-discord-stub.mjs.
 // Projects: desktop and phone (Pixel 7). axe results are attached to the test.
@@ -391,7 +392,10 @@ test.describe('profile Minecraft tab (needs the local seed)', () => {
       await route.fulfill(image(capePng))
     })
     const asked = page.waitForRequest(CAPE_URL)
-    await openReady(page)
+    // Not `load`: a cape asked for before that event holds it back, and this one is held until the switch below
+    await page.goto(`${EMBER}?tab=minecraft`, { waitUntil: 'domcontentloaded' })
+    await hydrated(page)
+    await expect(skin(page)).toHaveAttribute('data-state', 'ready')
     await asked
     await pick('EmberAlt')
     const arrived = page.waitForResponse(CAPE_URL)
@@ -400,5 +404,42 @@ test.describe('profile Minecraft tab (needs the local seed)', () => {
     await page.waitForTimeout(500) // nothing should happen: there is no event to wait for
     await expect(skin(page)).toHaveAttribute('data-cape', 'none')
     await expect(backSwitch(page)).toHaveCount(0)
+  })
+
+  test('MCP-16 while paused, pressing the back switch turns the back to the visitor, also after a drag', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openReady(page)
+    await expect(skin(page)).toHaveAttribute('data-cape', 'cape')
+    const front = await magenta(page) // loading a cape turns nothing: only its edges show
+
+    await backButton(page, 'Elytra').click()
+    await expect.poll(() => magenta(page)).toBeGreaterThan(front * 3)
+
+    await backButton(page, 'Cape').click()
+    await expect.poll(() => magenta(page)).toBeGreaterThan(front * 3)
+    const behind = await frame(page)
+
+    await turnAround(page)
+    await expect.poll(async () => behind.equals(await frame(page))).toBe(false)
+    await backButton(page, 'Cape').click() // already the active one
+    // The same picture, so the drag is undone and the framing is unchanged
+    await expect.poll(async () => behind.equals(await frame(page))).toBe(true)
+  })
+
+  test('MCP-17 while rotating, pressing the back switch turns nothing', async ({ page }) => {
+    // The viewer turns by elapsed time: with a stopped clock it is rotating but stays at the front, so shots can be compared
+    await page.addInitScript(() => {
+      const now = performance.now()
+      performance.now = () => now
+    })
+    await openReady(page)
+    await expect(skin(page)).toHaveAttribute('data-cape', 'cape')
+    await expect(pause(page)).toHaveAttribute('aria-pressed', 'false')
+    const front = await frame(page)
+
+    await backButton(page, 'Elytra').click()
+    await expect.poll(async () => front.equals(await frame(page))).toBe(false)
+    await backButton(page, 'Cape').click()
+    await expect.poll(async () => front.equals(await frame(page))).toBe(true)
   })
 })

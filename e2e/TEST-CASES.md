@@ -471,6 +471,8 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | MCP-13 | No cape, or a failed Mojang lookup, shows no switch; the stats still show | automated (profile-minecraft.write.spec.ts) |
 | MCP-14 | A cape image that fails to load leaves the skin, with no switch and no error | automated (profile-minecraft.write.spec.ts) |
 | MCP-15 | The cape leaves and returns with the account; a late cape never lands on another account | automated (profile-minecraft.write.spec.ts) |
+| MCP-16 | While paused, pressing Cape or Elytra (also the active one, after a drag) shows the back, with the same framing | automated (profile-minecraft.write.spec.ts) |
+| MCP-17 | While rotating, pressing Cape or Elytra turns nothing | automated (profile-minecraft.write.spec.ts) |
 
 ## Read-only guarantee
 

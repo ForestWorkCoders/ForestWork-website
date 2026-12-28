@@ -52,6 +52,14 @@ async function loadCape() {
   }
 }
 
+/** While paused, a press also turns the back to the visitor, or the cape could not be seen */
+function pickBack(value: 'cape' | 'elytra') {
+  back.value = value
+  if (!paused.value || !viewer) return
+  viewer.resetCameraPose() // undoes a drag, the zoom stays
+  viewer.playerWrapper.rotation.y = Math.PI
+}
+
 async function createViewer() {
   const { SkinViewer } = await import('skinview3d')
   if (gone) return
@@ -139,7 +147,7 @@ watch(paused, (p) => {
         :label="b.label"
         class="max-sm:min-h-11"
         :aria-pressed="b.value === back"
-        @click="back = b.value"
+        @click="pickBack(b.value)"
       />
     </div>
     <UButton
