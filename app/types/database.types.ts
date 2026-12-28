@@ -1792,6 +1792,11 @@ export type Database = {
           updated_at: string
         }[]
       }
+      member_has_minecraft: {
+        Args: { p_discord_id: number }
+        Returns: boolean
+      }
+      member_minecraft: { Args: { p_discord_id: number }; Returns: Json }
       member_xp_awards_after_change: { Args: never; Returns: undefined }
       recompute_member_xp: { Args: { p_discord_id: number }; Returns: undefined }
       streamelements_claim_status: {

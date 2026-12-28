@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Public member profile. Shown Twitch / YouTube links sit under the intro; the owner also gets a Linked accounts tab (LinkedAccountsPanel). The Mahjong tab shows for members with a linked Mahjong Soul account, the Cards tab for members who own cards, the Channels tab for creators with a channel to show; the keys tab only for the signed-in owner and loads lazily (KeysPanel).
+// Public member profile. Shown Twitch / YouTube links sit under the intro; the owner also gets a Linked accounts tab (LinkedAccountsPanel). The Mahjong tab shows for members with a linked Mahjong Soul account, the Cards tab for members who own cards, the Channels tab for creators with a channel to show, the Minecraft tab for members with server records; the keys tab only for the signed-in owner and loads lazily (KeysPanel).
 import type { Channel } from '~/types/channel'
 import type { Achievement } from '~/types/mahjong'
 
@@ -24,6 +24,8 @@ interface Profile {
   links?: { provider: 'twitch' | 'youtube', name: string, url: string }[]
   /** Missing from an older API response */
   channels?: Channel[]
+  /** Missing from an older API response */
+  has_minecraft?: boolean
 }
 
 const route = useRoute()
@@ -74,6 +76,7 @@ const tabs = computed(() => [
   ...(profile.value?.mahjong ? [{ label: '雀魂 · Mahjong', value: 'mahjong', icon: 'i-lucide-trophy' }] : []),
   ...(profile.value?.cards_count ? [{ label: '卡片 · Cards', value: 'cards', icon: 'i-lucide-layers' }] : []),
   ...(profile.value?.channels?.length ? [{ label: '頻道 · Channels', value: 'channels', icon: 'i-lucide-tv' }] : []),
+  ...(profile.value?.has_minecraft ? [{ label: 'Minecraft', value: 'minecraft', icon: 'i-lucide-box' }] : []),
   ...(isOwner.value ? [{ label: '連結 · Links', value: 'links', icon: 'i-lucide-link' }, { label: '我的金鑰 · My keys', value: 'keys', icon: 'i-lucide-key-round' }] : [])
 ])
 // The tab named by ?tab= (a link from a player's name, back/forward, a shared URL); a tab that does not exist here means the Overview
@@ -92,6 +95,8 @@ watch([tab, () => tabs.value.length], showActiveTab, { flush: 'post' })
 const mahjongOpened = ref(tab.value === 'mahjong')
 // The cards load the same way: nothing is fetched until the Cards tab is first opened
 const cardsOpened = ref(tab.value === 'cards')
+// And the Minecraft tab: its data and three.js wait for the first open
+const minecraftOpened = ref(tab.value === 'minecraft')
 // The URL follows the tab (replace: no history entry per click; other query params stay; the Overview has no param)
 watch(tab, (t) => {
   const query = { ...route.query, tab: t === 'overview' ? undefined : t } // vue-router leaves out undefined
@@ -100,12 +105,14 @@ watch(tab, (t) => {
   if (t === 'links') linksOpened.value = true
   if (t === 'mahjong') mahjongOpened.value = true
   if (t === 'cards') cardsOpened.value = true
+  if (t === 'minecraft') minecraftOpened.value = true
 })
 watch(() => route.query.tab, () => (tab.value = queryTab()))
 // Another member: charts load again only if the Mahjong tab is the one on screen
 watch(id, () => {
   mahjongOpened.value = tab.value === 'mahjong'
   cardsOpened.value = tab.value === 'cards'
+  minecraftOpened.value = tab.value === 'minecraft'
 })
 watch(isOwner, (owner) => {
   if (owner) return void (tab.value = queryTab()) // a reload on ?tab=keys: the tab exists only now
@@ -566,6 +573,20 @@ const levelPct = computed(() => {
         aria-label="頻道 · Channels"
       >
         <ProfileChannelsTab :channels="profile.channels" />
+      </div>
+
+      <!-- Minecraft (lazy: fetched when the tab first opens) -->
+      <div
+        v-if="profile.has_minecraft"
+        v-show="tab === 'minecraft'"
+        role="tabpanel"
+        aria-label="Minecraft"
+      >
+        <LazyProfileMinecraftTab
+          v-if="minecraftOpened"
+          :member-id="id"
+          :active="tab === 'minecraft'"
+        />
       </div>
 
       <!-- 8. Linked accounts (owner only, loaded on first view) -->

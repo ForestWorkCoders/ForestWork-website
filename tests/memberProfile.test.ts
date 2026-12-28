@@ -32,10 +32,14 @@ const user: UserRow = {
 type Row = Record<string, unknown>
 interface Call { table: string, select?: string, eq: [string, unknown][], in?: [string, unknown[]], order?: unknown, limit?: number }
 
-function fakeDb(tables: Record<string, Row[]>, fail?: string) {
+function fakeDb(tables: Record<string, Row[]>, fail?: string, minecraft = false) {
   const calls: Call[] = []
-  const db: MemberDb = {
+  const db: MemberDb & Parameters<typeof fetchPublicProfile>[0] = {
     schema: () => db,
+    rpc: async (fn: string, args: { p_discord_id: string }) => {
+      calls.push({ table: fn, eq: Object.entries(args) })
+      return fail === fn ? { data: null, error: new Error('boom') } : { data: minecraft, error: null }
+    },
     from(table: string) {
       const call: Call = { table, eq: [] }
       calls.push(call)
@@ -134,7 +138,7 @@ test('fetchPublicProfile: known member, unknown member (null), database error (t
   const { db, calls } = fakeDb(tables)
   assert.equal((await fetchPublicProfile(db, ID, GUILD))?.username, 'eagle') // no member_profiles row: defaults
   assert.equal(await fetchPublicProfile(db, '999999999999999999', GUILD), null)
-  assert.ok(calls.every(c => c.select && c.select !== '*'))
+  assert.ok(calls.filter(c => c.table !== 'member_has_minecraft').every(c => c.select && c.select !== '*'))
   await assert.rejects(fetchPublicProfile(fakeDb(tables, 'member_profiles').db, ID, GUILD))
 })
 
@@ -201,7 +205,7 @@ test('fetchPublicProfile: participants row gives account, nickname and achieveme
   const ach = calls.find(c => c.table === 'achievements')!
   assert.deepEqual(ach.eq, [['account_id', 42]])
   assert.deepEqual(ach.order, ['id', { ascending: false }]) // last .order() call; achieved_on comes first
-  assert.ok(calls.every(c => c.select && !c.select.includes('*')))
+  assert.ok(calls.filter(c => c.table !== 'member_has_minecraft').every(c => c.select && !c.select.includes('*')))
 })
 
 test('fetchPublicProfile: an achievements error degrades to [] and keeps account and nickname', async (t) => {
@@ -234,6 +238,18 @@ test('fetchPublicProfile: cards_count counts the member\'s awards; a failed coun
   const tables = { discord_users: [{ ...user, discord_id: ID }], card_awards: [{ discord_id: ID }, { discord_id: ID }, { discord_id: '1' }] }
   assert.equal((await fetchPublicProfile(fakeDb(tables).db, ID, GUILD))?.cards_count, 2)
   assert.equal((await fetchPublicProfile(fakeDb(tables, 'card_awards').db, ID, GUILD))?.cards_count, 0)
+})
+
+test('fetchPublicProfile: has_minecraft comes from the rpc; a failed call gives false, not a failed profile', async (t) => {
+  const log = t.mock.method(console, 'error', () => {})
+  const tables = { discord_users: [{ ...user }] }
+  const { db, calls } = fakeDb(tables, undefined, true)
+  assert.equal((await fetchPublicProfile(db, ID, GUILD))?.has_minecraft, true)
+  assert.deepEqual(calls.find(c => c.table === 'member_has_minecraft')!.eq, [['p_discord_id', ID]])
+  assert.equal((await fetchPublicProfile(fakeDb(tables).db, ID, GUILD))?.has_minecraft, false)
+  assert.equal(log.mock.callCount(), 0)
+  assert.equal((await fetchPublicProfile(fakeDb(tables, 'member_has_minecraft', true).db, ID, GUILD))?.has_minecraft, false)
+  assert.equal(log.mock.callCount(), 1)
 })
 
 // --- linked accounts on the public profile (#498 PR B) ---
