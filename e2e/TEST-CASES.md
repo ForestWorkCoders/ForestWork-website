@@ -420,7 +420,7 @@ key; use a preview deployment or production itself. Reports and traces land in `
 
 ## Write specs (local stack only, WL26e #445)
 
-`e2e/*.write.spec.ts` change data in the throwaway local database. They run only through `pnpm e2e:local`, in the desktop project, on a database reset to the seed. `playwright.config.ts` leaves them out of every other run, `e2e/write-fixtures.ts` refuses again at test time, and none is `@smoke`.
+`e2e/*.write.spec.ts` change data in the throwaway local database. They run only through `pnpm e2e:local`, in the desktop project (`profile-cards` and `profile-minecraft` also on the phone project), on a database reset to the seed. `playwright.config.ts` leaves them out of every other run, `e2e/write-fixtures.ts` refuses again at test time, and none is `@smoke`.
 
 | ID | Behaviour | Status |
 |---|---|---|
@@ -456,6 +456,17 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | CHN-15 | Recent streams row axe, light and dark | automated (profile-channels.write.spec.ts) |
 | CHN-16 | No thumbnail request while the Channels tab is hidden; thumbnails, not the fallback, after opening it | automated (profile-channels.write.spec.ts) |
 | CHN-17 | Banner image, none or broken (fallback); Partner badge, alone and with Inactive; description shown, clamped to two lines or absent | automated (profile-channels.write.spec.ts) |
+| MCP-01 | The Minecraft tab exists only for members with server records; `?tab=minecraft` on others shows the Overview | automated (profile-minecraft.write.spec.ts) |
+| MCP-02 | No Minecraft data, mc-heads.net image or three.js is requested before the tab opens | automated (profile-minecraft.write.spec.ts) |
+| MCP-03 | Account switch only with more than one account, most played first; name, skin and seasons follow | automated (profile-minecraft.write.spec.ts) |
+| MCP-04 | Season switch lists played seasons, newest selected; dates, version and figures follow | automated (profile-minecraft.write.spec.ts) |
+| MCP-05 | The skin turns; the pause button (`aria-pressed`) stops and resumes it | automated (profile-minecraft.write.spec.ts) |
+| MCP-06 | Reduced motion starts without rotation | automated (profile-minecraft.write.spec.ts) |
+| MCP-07 | Skin failure shows the head, then the name box; no WebGL shows the head | automated (profile-minecraft.write.spec.ts) |
+| MCP-08 | A failed request shows an alert; retry loads the tab | automated (profile-minecraft.write.spec.ts) |
+| MCP-09 | Minecraft tab axe, light and dark, desktop and phone | automated (profile-minecraft.write.spec.ts) |
+| MCP-10 | Mojang notice and pack credit; no sideways scroll at 375px | automated (profile-minecraft.write.spec.ts) |
+| MCP-11 | Keyboard only: tab, account, pause and season work; season and pause survive leaving the tab | automated (profile-minecraft.write.spec.ts) |
 
 ## Read-only guarantee
 
