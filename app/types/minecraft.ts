@@ -21,6 +21,20 @@ export interface MinecraftSeason {
   sprint_km: number
   walk_km: number
   elytra_km: number
+  /** From here to warden_kills: null when there is no figure; the page draws no tile */
+  swim_km: number | null
+  boat_km: number | null
+  horse_km: number | null
+  pig_km: number | null
+  minecart_km: number | null
+  crouch_km: number | null
+  villager_trades: number | null
+  jumps: number | null
+  fish_caught: number | null
+  ender_dragon_kills: number | null
+  wither_kills: number | null
+  elder_guardian_kills: number | null
+  warden_kills: number | null
   mined_diamond: number
   mined_iron: number
   mined_gold: number

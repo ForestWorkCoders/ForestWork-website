@@ -13,13 +13,13 @@ values
   ('00000000-0000-4000-8000-000000000003', 900000000000000002),
   ('00000000-0000-4000-8000-000000000004', 900000000000000003);
 
-insert into smp.player_stats (season, player_uuid, username, play_time_hours, mob_kills, player_kills, deaths, sprint_km, walk_km, elytra_km, mined_diamond, mined_iron, mined_gold, mined_coal, mined_ancient_debris)
+insert into smp.player_stats (season, player_uuid, username, play_time_hours, mob_kills, player_kills, deaths, sprint_km, walk_km, elytra_km, swim_km, boat_km, horse_km, pig_km, minecart_km, crouch_km, villager_trades, jumps, fish_caught, ender_dragon_kills, wither_kills, elder_guardian_kills, warden_kills, mined_diamond, mined_iron, mined_gold, mined_coal, mined_ancient_debris)
 values
-  (1, '00000000-0000-4000-8000-000000000001', 'EmberCrafter', 123.50, 4567,  8, 42, 321.00, 210.00,   0.00, 31,  540,  62,  880,  0),
-  (2, '00000000-0000-4000-8000-000000000001', 'EmberCrafter',  88.25, 2100,  3, 17, 150.75,  98.40,  12.30, 55,  720,  90, 1024,  6),
-  (3, '00000000-0000-4000-8000-000000000001', 'EmberCrafter', 201.00, 9800, 15, 60, 512.10, 305.00, 640.50, 97, 1300, 210, 2048, 24),
-  (2, '00000000-0000-4000-8000-000000000002', 'EmberAlt',       9.75,  140,  0,  5,  11.20,   8.60,   0.00,  2,   45,   3,   70,  0),
-  (3, '00000000-0000-4000-8000-000000000003', 'MossBuilder',   54.00,  900,  1, 11,  72.00,  64.00,   5.00, 12,  260,  28,  410,  1);
+  (1, '00000000-0000-4000-8000-000000000001', 'EmberCrafter', 123.50, 4567,  8, 42, 321.00, 210.00,   0.00, 12.50,  30.10,  4.00, 0.00,  51.00,  6.20,  120,  8000,  14,  1, 0, 2, NULL, 31,  540,  62,  880,  0),
+  (2, '00000000-0000-4000-8000-000000000001', 'EmberCrafter',  88.25, 2100,  3, 17, 150.75,  98.40,  12.30, 22.00,  41.00, 26.50, 0.40,   3.10,  4.00,  300,  6100,   9,  0, 1, 0, NULL, 55,  720,  90, 1024,  6),
+  (3, '00000000-0000-4000-8000-000000000001', 'EmberCrafter', 201.00, 9800, 15, 60, 512.10, 305.00, 640.50, 18.25,  22.00,  3.90, 1.70,   1.60, 15.50, 1250, 21000,  47,  2, 3, 1,    0, 97, 1300, 210, 2048, 24),
+  (2, '00000000-0000-4000-8000-000000000002', 'EmberAlt',       9.75,  140,  0,  5,  11.20,   8.60,   0.00,  0.80,   0.00,  0.00, 0.00,   0.00,  0.20,    0,   450,   0,  0, 0, 0, NULL,  2,   45,   3,   70,  0),
+  (3, '00000000-0000-4000-8000-000000000003', 'MossBuilder',   54.00,  900,  1, 11,  72.00,  64.00,   5.00,  5.00,   9.00,  0.00, 0.00,   2.00,  1.10,   35,  2300,   6,  0, 0, 1,    2, 12,  260,  28,  410,  1);
 
 insert into smp.season_advancements (season, advancement_id, tab, parent_id, frame, icon, title_en, title_zh_tw)
 values

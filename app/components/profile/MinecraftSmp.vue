@@ -10,6 +10,32 @@ const current = computed(() => props.seasons.find(s => s.season === picked.value
 
 const num = (n: number) => n.toLocaleString('en-US')
 const km = (n: number) => `${num(n)} km`
+// A null figure has no tile
+const count = (label: string, n: number | null) => (n === null ? [] : [{ label, value: num(n) }])
+const distance = (label: string, n: number | null) => (n === null ? [] : [{ label, value: km(n) }])
+
+const distanceTiles = (s: MinecraftSeason) => [
+  ...distance('奔跑 · Run', s.sprint_km),
+  ...distance('步行 · Walked', s.walk_km),
+  ...distance('鞘翅 · Elytra', s.elytra_km),
+  ...distance('游泳 · Swim', s.swim_km),
+  ...distance('坐船 · Boat', s.boat_km),
+  ...distance('騎馬 · Horse', s.horse_km),
+  ...distance('騎豬 · Pig', s.pig_km),
+  ...distance('礦車 · Minecart', s.minecart_km),
+  ...distance('蹲行 · Crouch', s.crouch_km)
+]
+const activityTiles = (s: MinecraftSeason) => [
+  ...count('村民交易次數 · Villager trades', s.villager_trades),
+  ...count('跳躍次數 · Jumps', s.jumps),
+  ...count('捕獲魚量 · Fish caught', s.fish_caught)
+]
+const bossTiles = (s: MinecraftSeason) => [
+  ...count('終界龍 · Ender Dragon', s.ender_dragon_kills),
+  ...count('凋零怪 · Wither', s.wither_kills),
+  ...count('遠古深海守衛 · Elder Guardian', s.elder_guardian_kills),
+  ...count('伏守者 · Warden', s.warden_kills)
+]
 
 const meta = computed(() => {
   const s = current.value
@@ -29,14 +55,9 @@ const tileGroups = computed(() => {
         { label: '死亡次數 · Deaths', value: num(s.deaths) }
       ]
     },
-    {
-      label: '移動距離 · Distance', cols: 'sm:grid-cols-3',
-      tiles: [
-        { label: '奔跑 · Run', value: km(s.sprint_km) },
-        { label: '步行 · Walked', value: km(s.walk_km) },
-        { label: '鞘翅 · Elytra', value: km(s.elytra_km) }
-      ]
-    },
+    { label: '移動距離 · Distance', cols: 'sm:grid-cols-3', tiles: distanceTiles(s) },
+    { label: '生活 · Activities', cols: 'sm:grid-cols-3', tiles: activityTiles(s) },
+    { label: '擊殺頭目 · Bosses killed', cols: 'sm:grid-cols-4', tiles: bossTiles(s) },
     {
       label: '挖掘礦物 · Ores mined', cols: 'sm:grid-cols-5',
       tiles: [
@@ -51,7 +72,7 @@ const tileGroups = computed(() => {
       label: '進度 · Advancements', cols: 'sm:grid-cols-3',
       tiles: [{ label: '已完成 / 總數 · Earned / total', value: `${num(s.advancements_earned)} / ${num(s.advancements_total)}` }]
     }
-  ]
+  ].filter(group => group.tiles.length)
 })
 </script>
 
