@@ -2,7 +2,8 @@
 // A game's tournaments in three tabs (ongoing / past / upcoming) with one title search.
 // Past is paged. `tournaments` is what /api/<game>/tournaments returns.
 
-interface Listed { id: string | number, title: string }
+// keywords: searched along with the title
+interface Listed { id: string | number, title: string, keywords?: string[] }
 
 const props = defineProps<{
   tournaments: { ongoing?: Listed[], past?: Listed[], upcoming?: Listed[] } | null | undefined
@@ -37,7 +38,7 @@ watch(query, () => {
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
-  const pick = (list?: Listed[]) => (list ?? []).filter(t => !q || t.title.toLowerCase().includes(q))
+  const pick = (list?: Listed[]) => (list ?? []).filter(t => !q || [t.title, ...(t.keywords ?? [])].some(s => s.toLowerCase().includes(q)))
   return { ongoing: pick(props.tournaments?.ongoing), past: pick(props.tournaments?.past), upcoming: pick(props.tournaments?.upcoming) }
 })
 

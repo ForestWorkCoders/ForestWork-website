@@ -1,4 +1,6 @@
 <script setup>
+// tourney.meta: [{ icon, text, mono? }] in place of tier, region and dates (no text, not drawn).
+// tourney.avatarText: shown when there is no icon.
 defineProps({
   tourney: {
     type: Object,
@@ -20,6 +22,7 @@ defineProps({
       <UAvatar
         :src="tourney.icon"
         :alt="tourney.title"
+        :text="tourney.avatarText"
         size="lg"
         class="shrink-0"
         :ui="{
@@ -37,32 +40,49 @@ defineProps({
 
         <!-- 2. 元数据区：移动端支持自然折行 (flex-wrap)，间距自适应 -->
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted mt-3.5 sm:mt-4">
-          <!-- Tier 标签 -->
-          <span class="inline-flex items-center gap-1 font-semibold whitespace-nowrap">
-            <UIcon
-              name="i-lucide-chart-column-increasing"
-              class="w-3.5 h-3.5 shrink-0"
-            />
-            {{ tourney.tier }}
-          </span>
+          <template v-if="tourney.meta">
+            <span
+              v-for="item in tourney.meta.filter(m => m.text)"
+              :key="item.icon"
+              class="inline-flex items-center gap-1 whitespace-nowrap"
+              :class="{ 'font-mono': item.mono }"
+            >
+              <UIcon
+                :name="item.icon"
+                class="w-3.5 h-3.5 shrink-0"
+              />
+              {{ item.text }}
+            </span>
+          </template>
 
-          <!-- Region 标签 -->
-          <span class="inline-flex items-center gap-1 whitespace-nowrap">
-            <UIcon
-              name="i-lucide-globe"
-              class="w-3.5 h-3.5 shrink-0"
-            />
-            {{ tourney.region }}
-          </span>
+          <template v-else>
+            <!-- Tier 标签 -->
+            <span class="inline-flex items-center gap-1 font-semibold whitespace-nowrap">
+              <UIcon
+                name="i-lucide-chart-column-increasing"
+                class="w-3.5 h-3.5 shrink-0"
+              />
+              {{ tourney.tier }}
+            </span>
 
-          <!-- 日期范围：锁定单项不折断 (whitespace-nowrap) -->
-          <span class="inline-flex items-center gap-1 font-mono text-xs text-muted whitespace-nowrap">
-            <UIcon
-              name="i-lucide-calendar"
-              class="w-3.5 h-3.5 shrink-0"
-            />
-            {{ tourney.start_date }} - {{ tourney.end_date }}
-          </span>
+            <!-- Region 标签 -->
+            <span class="inline-flex items-center gap-1 whitespace-nowrap">
+              <UIcon
+                name="i-lucide-globe"
+                class="w-3.5 h-3.5 shrink-0"
+              />
+              {{ tourney.region }}
+            </span>
+
+            <!-- 日期范围：锁定单项不折断 (whitespace-nowrap) -->
+            <span class="inline-flex items-center gap-1 font-mono text-xs text-muted whitespace-nowrap">
+              <UIcon
+                name="i-lucide-calendar"
+                class="w-3.5 h-3.5 shrink-0"
+              />
+              {{ tourney.start_date }} - {{ tourney.end_date }}
+            </span>
+          </template>
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 // Run with: pnpm test  (node's built-in test runner)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { uhcDate, uhcInitials, uhcIsSolo, uhcName, uhcResultLabel, uhcTeamLabel } from '../app/utils/uhc.ts'
+import { uhcDate, uhcInitials, uhcIsSolo, uhcName, uhcNewestFirst, uhcResultLabel, uhcTeamLabel } from '../app/utils/uhc.ts'
 
 test('uhcName: one form per series', () => {
   assert.equal(uhcName({ series_id: 'muhc', title: '第一届 超极限生存竞赛', theme: 'Theme' }), 'MUHC 第一届 · Theme')
@@ -17,6 +17,12 @@ test('uhcName and uhcInitials: the theme drops "Ultra Hardcore"', () => {
   assert.equal(uhcName(muhc('Ultra Hardcore')), 'MUHC 第一届')
   assert.equal(uhcInitials(muhc('Skyblock Ultra Hardcore')), 'SK')
   assert.equal(uhcInitials(muhc('Ultra Hardcore')), '第一')
+})
+
+test('uhcNewestFirst: series order kept, latest season first inside each', () => {
+  const t = (series_id: string, id: string) => ({ series_id, id })
+  const out = uhcNewestFirst([{ id: 'b' }, { id: 'a' }, { id: 'none' }], [t('b', 'b1'), t('b', 'b2'), t('a', 'a1'), t('a', 'a2')])
+  assert.deepEqual(out.map(x => x.id), ['b2', 'b1', 'a2', 'a1'])
 })
 
 test('uhcDate: a placeholder day is never shown', () => {

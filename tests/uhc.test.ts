@@ -25,7 +25,13 @@ test('toTournamentList: image paths become URLs, unknown keys are dropped', () =
     series: [{ ...series, sort_order: 1 }],
     tournaments: [{ ...summary, secret: 'x', images: [{ path: 'a/b c.webp' }, { alt: 'no path' }] }]
   }, BASE)
-  assert.deepEqual(out, { series: [series], tournaments: [{ ...summary, images: [image] }] })
+  assert.deepEqual(out, { series: [series], tournaments: [{ ...summary, images: [image], player_names: [] }] })
+})
+
+test('toTournamentList: player_names keeps non-empty strings only', () => {
+  const names = (player_names: unknown) => toTournamentList({ tournaments: [{ ...summary, player_names }] }, BASE).tournaments[0]!.player_names
+  assert.deepEqual(names(['test-a', null, 1, '', {}, 'test-b']), ['test-a', 'test-b'])
+  for (const bad of [null, undefined, 'test-a', {}]) assert.deepEqual(names(bad), [])
 })
 
 test('toTournamentList: junk gives empty lists', () => {

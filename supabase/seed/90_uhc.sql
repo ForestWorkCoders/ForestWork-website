@@ -102,3 +102,28 @@ values
   ('test-xingta-1-moles', 'test-elm'),
   ('test-xingta-1-moles', 'test-fern')
 on conflict do nothing;
+
+-- List paging and search. test-muhc-4..6 make nine tournaments, two pages: Acorn is on both pages, test-Gorse and the
+-- name played under, test-Heath, only in test-muhc-4.
+insert into uhc.tournaments (id, series_id, season, title, played_on, mc_version, player_count)
+values
+  ('test-muhc-4', 'muhc', 4, 'Seed Cup 4', '2005-06-07', '1.16.5', '2'),
+  ('test-muhc-5', 'muhc', 5, 'Seed Cup 5', '2006-07-08', null, null),
+  ('test-muhc-6', 'muhc', 6, 'Seed Cup 6', null, '1.20.1', null)
+on conflict do nothing;
+
+insert into uhc.players (id, display_name)
+values ('test-gorse', 'test-Gorse')
+on conflict do nothing;
+
+insert into uhc.teams (id, tournament_id, placement)
+values
+  ('test-muhc-4-gorse', 'test-muhc-4', 1),
+  ('test-muhc-5-acorn', 'test-muhc-5', 1)
+on conflict do nothing;
+
+insert into uhc.team_players (team_id, player_id, played_as)
+values
+  ('test-muhc-4-gorse', 'test-gorse', 'test-Heath'),
+  ('test-muhc-5-acorn', 'test-acorn', null)
+on conflict do nothing;
