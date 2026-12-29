@@ -27,7 +27,7 @@ const tournaments = computed(() => data.value && {
     id: t.id,
     title: uhcName(t),
     keywords: t.player_names,
-    icon: mounted.value ? uhcLogoUrl(supabaseUrl, t.id) : undefined,
+    icon: mounted.value ? uhcLogoUrl(supabaseUrl, `logo/${t.id}`) : undefined,
     avatarText: uhcInitials(t),
     meta: [
       { icon: 'i-lucide-users', text: t.player_count && `${t.player_count} 人` },

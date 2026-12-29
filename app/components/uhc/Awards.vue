@@ -18,7 +18,7 @@ onMounted(() => {
   mounted.value = true
 })
 const supabaseUrl = useRuntimeConfig().public.supabase.url
-const icon = (award: string) => (mounted.value && ICONS.includes(award) ? uhcLogoUrl(supabaseUrl, `award-${award}`) : undefined)
+const icon = (award: string) => (mounted.value && ICONS.includes(award) ? uhcLogoUrl(supabaseUrl, `awards/award-${award}`) : undefined)
 const value = (a: UhcAward) => [a.amount, a.detail].filter(v => v !== null).join(' · ')
 
 // Not Map.groupBy: Safari has it only from 17.4
