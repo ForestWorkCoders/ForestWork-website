@@ -87,6 +87,18 @@ export function toTournamentList(data: unknown, base: string): UhcTournamentList
   return { series: rows(list.series).map(toSeries), tournaments: rows(list.tournaments).map(t => toListItem(t, base)) }
 }
 
+/** Sitemap entries for every tournament. Never throws: a database without the UHC function must not cost the sitemap its other URLs. */
+export async function uhcSitemapUrls(query: () => PromiseLike<{ data: unknown, error: { message: string } | null }>) {
+  try {
+    const { data, error } = await query()
+    if (error) throw new Error(error.message)
+    return toTournamentList(data, '').tournaments.map(t => ({ loc: `/games/minecraftuhc/tournaments/${t.id}` }))
+  } catch (e) {
+    console.error('[Sitemap] UHC query failed:', e)
+    return []
+  }
+}
+
 /** public.uhc_tournament() jsonb; null for an unknown id */
 export function toTournament(data: unknown, base: string): UhcTournament | null {
   if (!data || typeof data !== 'object') return null

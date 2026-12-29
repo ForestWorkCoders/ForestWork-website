@@ -200,6 +200,16 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | SMP-05 | No horizontal overflow | overflow check | v5.5 minecraft-smp-page | automated (smp.spec.ts) |
 | SMP-06 | Transfer size on first visit stays small | network panel | #166 | manual (needs a transfer-size budget) |
 
+## Minecraft UHC links (#289)
+
+| ID | Case | How | Source | Status |
+|---|---|---|---|---|
+| UHC-L01 | Desktop 麥塊系列 menu lists the UHC list and rules pages, same tab | hover the menu | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-L02 | Phone menu lists them too and the rules entry navigates | open the menu | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-L03 | Home UHC card goes to the list page in the same tab, like the SMP card | click the card | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-L04 | Sitemap lists the UHC list, rules and every tournament once | parse XML | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-L05 | Desktop keyboard opens the menu, reaches both UHC entries, follows one; Escape closes it | Enter, Tab, Escape | #289 | automated (minecraftuhc-links.spec.ts) |
+
 ## CTF terminal
 
 | ID | Behaviour | How to check | Source | Status |
