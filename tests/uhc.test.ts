@@ -1,7 +1,7 @@
 // Run with: pnpm test  (node's built-in test runner)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isTournamentId, toTournament, toTournamentList, uhcImagesBaseUrl } from '../server/utils/uhc.ts'
+import { isTournamentId, toTournament, toTournamentList, uhcImagesBaseUrl, uhcSitemapUrls } from '../server/utils/uhc.ts'
 
 const BASE = 'http://x/storage/v1/object/public/minecraft-uhc'
 const series = { id: 'muhc', name: 'MUHC', description: null }
@@ -88,4 +88,23 @@ test('toTournament: a poll keeps its options, won becomes a boolean', () => {
 
 test('toTournament: an unknown id (null from the database) stays null', () => {
   assert.equal(toTournament(null, BASE), null)
+})
+
+test('uhcSitemapUrls: one URL per tournament', async () => {
+  const data = { series: [series], tournaments: [summary, { ...summary, id: 'muhc-2' }] }
+  assert.deepEqual(await uhcSitemapUrls(async () => ({ data, error: null })), [
+    { loc: '/games/minecraftuhc/tournaments/muhc-1' },
+    { loc: '/games/minecraftuhc/tournaments/muhc-2' }
+  ])
+})
+
+test('uhcSitemapUrls: a failing query or client adds nothing and never throws', async (t) => {
+  t.mock.method(console, 'error', () => {})
+  // production today: the function does not exist
+  assert.deepEqual(await uhcSitemapUrls(async () => ({ data: null, error: { message: 'Could not find the function public.uhc_tournaments' } })), [])
+  // no service key: creating the client throws before any query
+  const noClient = () => {
+    throw new Error('Missing server key')
+  }
+  assert.deepEqual(await uhcSitemapUrls(noClient), [])
 })

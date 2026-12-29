@@ -49,7 +49,8 @@ const items = computed<NavigationMenuItem[]>(() => [
     icon: 'i-lucide-box',
     defaultOpen: true,
     children: [
-      { label: '超極限生存競賽', to: 'https://eaglepb2.gitbook.io/uhc_report/', target: '_blank' },
+      { label: '超極限生存競賽', to: '/games/minecraftuhc' },
+      { label: 'UHC 賽事規章', to: '/games/minecraftuhc/rules' },
       { label: '多人生存 · SMP', to: '/games/minecraftsmp' }
     ]
   },

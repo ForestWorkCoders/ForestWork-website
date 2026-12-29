@@ -142,7 +142,7 @@ const circuits = [
     title: 'Minecraft UHC',
     icon: 'i-lucide-pickaxe',
     description: '超極限生存競賽',
-    to: 'https://eaglepb2.gitbook.io/uhc_report/',
+    to: '/games/minecraftuhc',
     keywords: '麥塊 超極限生存競賽'
   },
   {
