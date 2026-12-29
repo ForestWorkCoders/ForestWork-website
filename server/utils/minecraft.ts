@@ -6,6 +6,9 @@ type Row = Record<string, unknown>
 
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.filter(r => !!r && typeof r === 'object') : [])
 
+/** No figure stays null: 0 would claim the player never did it */
+const optional = (v: unknown): number | null => (v === null || v === undefined ? null : num(v))
+
 const toSeason = (r: Row): MinecraftSeason => ({
   season: num(r.season),
   mc_version: str(r.mc_version),
@@ -19,6 +22,19 @@ const toSeason = (r: Row): MinecraftSeason => ({
   sprint_km: num(r.sprint_km),
   walk_km: num(r.walk_km),
   elytra_km: num(r.elytra_km),
+  swim_km: optional(r.swim_km),
+  boat_km: optional(r.boat_km),
+  horse_km: optional(r.horse_km),
+  pig_km: optional(r.pig_km),
+  minecart_km: optional(r.minecart_km),
+  crouch_km: optional(r.crouch_km),
+  villager_trades: optional(r.villager_trades),
+  jumps: optional(r.jumps),
+  fish_caught: optional(r.fish_caught),
+  ender_dragon_kills: optional(r.ender_dragon_kills),
+  wither_kills: optional(r.wither_kills),
+  elder_guardian_kills: optional(r.elder_guardian_kills),
+  warden_kills: optional(r.warden_kills),
   mined_diamond: num(r.mined_diamond),
   mined_iron: num(r.mined_iron),
   mined_gold: num(r.mined_gold),

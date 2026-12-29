@@ -459,7 +459,7 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | MCP-01 | The Minecraft tab exists only for members with server records; `?tab=minecraft` on others shows the Overview | automated (profile-minecraft.write.spec.ts) |
 | MCP-02 | No Minecraft data, mc-heads.net or cape image, or three.js is requested before the tab opens | automated (profile-minecraft.write.spec.ts) |
 | MCP-03 | Account switch only with more than one account, most played first; name, skin and seasons follow | automated (profile-minecraft.write.spec.ts) |
-| MCP-04 | Season switch lists played seasons, newest selected; dates, version and figures follow | automated (profile-minecraft.write.spec.ts) |
+| MCP-04 | Season switch lists played seasons, newest selected; dates, version and figures follow; no Warden tile in seasons 1 and 2 | automated (profile-minecraft.write.spec.ts) |
 | MCP-05 | The skin turns; the pause button (`aria-pressed`) stops and resumes it | automated (profile-minecraft.write.spec.ts) |
 | MCP-06 | Reduced motion starts without rotation | automated (profile-minecraft.write.spec.ts) |
 | MCP-07 | Skin failure shows the head, then the name box; no WebGL shows the head | automated (profile-minecraft.write.spec.ts) |
@@ -473,6 +473,9 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | MCP-15 | The cape leaves and returns with the account; a late cape never lands on another account | automated (profile-minecraft.write.spec.ts) |
 | MCP-16 | While paused, pressing Cape or Elytra (also the active one, after a drag) shows the back, with the same framing | automated (profile-minecraft.write.spec.ts) |
 | MCP-17 | While rotating, pressing Cape or Elytra turns nothing | automated (profile-minecraft.write.spec.ts) |
+| MCP-18 | Every SMP figure has a tile in its group, also at 0; no Warden tile in seasons 1 and 2; Distance is 3x3 on desktop | automated (profile-minecraft.write.spec.ts) |
+| MCP-19 | A null figure has no tile, and a group with none is hidden | automated (profile-minecraft.write.spec.ts) |
+| MCP-20 | Light and dark, project width and 375px: no sideways scroll, no text under 12px, no clipped tile text, axe serious/critical | automated (profile-minecraft.write.spec.ts) |
 | MCA-01 | No advancement tree, unlocks or icon is requested until the card is on screen | automated (profile-minecraft-advancements.write.spec.ts) |
 | MCA-02 | The card follows the season switch: tree, totals; search and picks reset | automated (profile-minecraft-advancements.write.spec.ts) |
 | MCA-03 | The card follows the account switch; a late answer for another season changes nothing | automated (profile-minecraft-advancements.write.spec.ts) |
