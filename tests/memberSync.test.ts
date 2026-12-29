@@ -169,6 +169,14 @@ test('refreshLeftUser: failures never throw', async () => {
   }
 })
 
+test('a never-joined row: the left pass writes no joined_at, a later join writes the real date', async () => {
+  assert.equal('joined_at' in toLeftUserUpdate({ id: '1', username: 'a' }, 'T'), false)
+  const r = await run([ok()]).result
+  assert.equal(r.kind === 'updated' && 'joined_at' in r.update, false)
+  const joined = '2026-12-01T10:00:00.000000+00:00'
+  assert.equal(toUserRow({ ...member(5), joined_at: joined }, 'T').joined_at, joined)
+})
+
 test('isSnowflake accepts 15-25 digit strings only', () => {
   assert.equal(isSnowflake(ID), true)
   for (const v of ['123', '1'.repeat(26), '12345678901234a', '../x', null, {}]) assert.equal(isSnowflake(v), false)

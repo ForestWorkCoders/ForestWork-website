@@ -1508,7 +1508,7 @@ export type Database = {
           global_name: string | null
           guild_banner: string | null
           in_guild: boolean
-          joined_at: string
+          joined_at: string | null
           server_nick: string | null
           synced_at: string | null
           username: string
@@ -1523,7 +1523,7 @@ export type Database = {
           global_name?: string | null
           guild_banner?: string | null
           in_guild?: boolean
-          joined_at?: string
+          joined_at?: string | null
           server_nick?: string | null
           synced_at?: string | null
           username: string
@@ -1537,7 +1537,7 @@ export type Database = {
           global_name?: string | null
           guild_banner?: string | null
           in_guild?: boolean
-          joined_at?: string
+          joined_at?: string | null
           server_nick?: string | null
           synced_at?: string | null
           username?: string

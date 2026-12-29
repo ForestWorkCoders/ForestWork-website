@@ -120,6 +120,12 @@ test('toPublicProfile: no member_profiles row gives defaults, a left member keep
   assert.equal(p.intro, null)
 })
 
+test('toPublicProfile: someone never seen in the server keeps joined_at null', () => {
+  const p = toPublicProfile({ ...user, joined_at: null, in_guild: false }, null, GUILD)
+  assert.equal(p.joined_at, null)
+  assert.equal(p.in_guild, false)
+})
+
 test('toPublicProfile: never carries steam_key, metadata or other stray columns', () => {
   const dirtyUser = { ...user, steam_key: 'AAAAA-BBBBB-CCCCC', metadata: { x: 1 } } as UserRow
   const dirtyProfile = { xp: 5, steam_key: 'AAAAA-BBBBB-CCCCC', metadata: { secret: 1 } } as ProfileRow
