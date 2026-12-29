@@ -28,6 +28,9 @@ const MC_HEADS = 'https://mc-heads.net/**'
 const CAPES = 'https://textures.minecraft.net/**'
 const CAPE_URL = 'https://textures.minecraft.net/texture/e2ecape'
 
+// The 3D skin is drawn without a graphics card here. At the Pixel 7's 2.625 it has 7 times the pixels and times out on CI.
+test.use({ deviceScaleFactor: 1 })
+
 test.describe('profile Minecraft tab (needs the local seed)', () => {
   let png: Buffer
   let capePng: Buffer

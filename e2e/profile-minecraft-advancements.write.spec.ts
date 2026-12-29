@@ -20,6 +20,9 @@ const EMBER = `/profiles/${MEMBERS.ember.id}?tab=minecraft`
 /** What the card may ask for */
 const CARD_REQUEST = /\/api\/smp\/|\/minecraft\/unlocks|\/minecraft-icons\//
 
+// The 3D skin is drawn without a graphics card here. At the Pixel 7's 2.625 it has 7 times the pixels and times out on CI.
+test.use({ deviceScaleFactor: 1 })
+
 test.describe('profile advancement tree (needs the local seed)', () => {
   let icon: Buffer
   test.beforeAll(async () => {
