@@ -98,7 +98,7 @@ onMounted(() => {
         data-testid="advancements-skeleton"
       >
         <!-- Not USkeleton: its role="alert" would stay announced until the card is scrolled to -->
-        <div class="h-[57rem] motion-safe:animate-pulse rounded-lg bg-elevated md:h-[43rem]" />
+        <div class="h-[68rem] motion-safe:animate-pulse rounded-lg bg-elevated md:h-[49rem]" />
       </div>
     </UCard>
   </div>

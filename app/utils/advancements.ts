@@ -59,7 +59,7 @@ export function connector(from: Point, to: Point, column: number): string {
   return `M${from.x + 30} ${from.y}H${mid - r}Q${mid} ${from.y} ${mid} ${from.y + s * r}V${to.y - s * r}Q${mid} ${to.y} ${mid + r} ${to.y}H${to.x - 30}`
 }
 
-const TAB_ORDER = ['mining', 'building', 'farming', 'husbandry', 'monsters', 'weaponry', 'biomes', 'adventure', 'redstone', 'enchanting', 'statistics', 'nether', 'potion', 'end', 'challenges', 'bacap']
+const TAB_ORDER = ['mining', 'building', 'farming', 'husbandry', 'monsters', 'weaponry', 'biomes', 'adventure', 'redstone', 'enchanting', 'statistics', 'nether', 'potion', 'end', 'challenges']
 
 const slug = (id: string) => id.slice(id.indexOf(':') + 1)
 
@@ -83,12 +83,13 @@ export function titleRuns(title: string): { text: string, struck: boolean }[] {
 /** A title as plain text: codes removed, struck words kept */
 export const plainTitle = (title: string) => titleRuns(title).map(r => r.text).join('')
 
-/** The tab's label. The overview tab's stored title is the pack's name, too long to be one */
-export function tabName(tab: Pick<AdvancementTab, 'id' | 'title_en' | 'title_zh'>): string {
-  return slug(tab.id) === 'bacap' ? '總覽 · BACAP' : [tab.title_zh, tab.title_en].map(plainTitle).filter(Boolean).join(' · ')
+/** The tab's label in one line */
+export function tabName(tab: Pick<AdvancementTab, 'title_en' | 'title_zh'>): string {
+  return [tab.title_zh, tab.title_en].map(plainTitle).filter(Boolean).join(' · ')
 }
 
-/** One entry per tab, named after its root node; the known tabs in their fixed order, then the others by id */
+/** One entry per tab, named after its root node; the known tabs in their fixed order, then the others by id.
+ * The `bacap` overview tab gets no entry; its nodes still count in the card's total */
 export function tabSummaries(nodes: AdvancementNode[], earned: ReadonlyMap<string, string>): AdvancementTab[] {
   // Not Map.groupBy: Safari has it only from 17.4
   const byTab = new Map<string, AdvancementNode[]>()
@@ -97,7 +98,7 @@ export function tabSummaries(nodes: AdvancementNode[], earned: ReadonlyMap<strin
     if (list) list.push(node)
     else byTab.set(node.tab, [node])
   }
-  return [...byTab].map(([id, list]) => {
+  return [...byTab].filter(([id]) => slug(id) !== 'bacap').map(([id, list]) => {
     const { icon, title_en, title_zh } = rootOf(list)
     return { id, icon, title_en, title_zh, total: list.length, earned: list.filter(n => earned.has(n.id)).length }
   }).sort((a, b) => tabRank(a.id) - tabRank(b.id) || (a.id < b.id ? -1 : 1))

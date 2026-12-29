@@ -40,22 +40,23 @@ test('connector: a straight line on one row, rounded corners between rows', () =
   assert.equal(connector({ x: 68, y: 44 }, { x: 182, y: 139 }, 114), 'M98 44H116Q125 44 125 53V130Q125 139 134 139H152')
 })
 
-test('tabSummaries: fixed order, unknown slugs after by id, titles from the root, earned counts', () => {
+test('tabSummaries: fixed order, unknown slugs after by id, titles from the root, earned counts, no bacap tab', () => {
   const nodes = [
     node('z', 'test:zzz'), node('o', 'test:other'), node('b', 'test:bacap'),
     node('m2', 'test:mining', 'm'), node('m', 'test:mining'), node('g', 'x:building')
   ]
   const tabs = tabSummaries(nodes, new Map([['m2', 'x'], ['b', 'x']]))
-  assert.deepEqual(tabs.map(t => t.id), ['test:mining', 'x:building', 'test:bacap', 'test:other', 'test:zzz'])
+  assert.deepEqual(tabs.map(t => t.id), ['test:mining', 'x:building', 'test:other', 'test:zzz'])
+  // Its node is in the input and earned: only the tab is left out
+  assert.ok(nodes.some(n => n.tab === 'test:bacap'))
   assert.deepEqual(tabs[0], { id: 'test:mining', icon: 'minecraft:stone', title_en: 'T m', title_zh: '測 m', total: 2, earned: 1 })
   assert.equal(rootOf(nodes.filter(n => n.tab === 'test:mining')).id, 'm')
 })
 
-test('tabName: both titles, one when the other is empty; the overview tab has its own label', () => {
-  const tab = { id: 'test:mining', title_en: 'Mining', title_zh: '採礦' }
+test('tabName: both titles, one when the other is empty', () => {
+  const tab = { title_en: 'Mining', title_zh: '採礦' }
   assert.equal(tabName(tab), '採礦 · Mining')
   assert.equal(tabName({ ...tab, title_zh: '' }), 'Mining')
-  assert.equal(tabName({ ...tab, id: 'blazeandcave:bacap' }), '總覽 · BACAP')
 })
 
 test('titleRuns: §m strikes up to §r, other codes are dropped, no § is left', () => {
@@ -65,7 +66,7 @@ test('titleRuns: §m strikes up to §r, other codes are dropped, no § is left',
   assert.deepEqual(titleRuns(''), [])
   const n = { title_en: 'Made §mUp§r Word', title_zh: '測§m舊§r試' }
   for (const q of ['up', 'word', 'up word', '舊試']) assert.equal(matches(n, true, 'all', q), true, q)
-  assert.equal(tabName({ id: 'test:x', ...n }), '測舊試 · Made Up Word')
+  assert.equal(tabName(n), '測舊試 · Made Up Word')
 })
 
 test('matches: the filter and the search must both pass; either title, any case', () => {
