@@ -125,7 +125,7 @@ test.describe('discord embeds (server HTML)', () => {
   })
 
   test('DC-11 rules and how-to pages keep the default card', async ({ request }) => {
-    for (const path of ['/games/mahjongsoul/rules', '/games/mahjongsoul/how-to', '/games/plazmaburst/rules']) {
+    for (const path of ['/games/mahjongsoul/rules', '/games/mahjongsoul/how-to', '/games/plazmaburst/rules', '/games/minecraftuhc/rules']) {
       expect(card(await html(request, path)).title, path).toBe(DEFAULT_TITLE)
     }
   })

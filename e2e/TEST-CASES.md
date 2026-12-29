@@ -386,6 +386,7 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | A11Y-F7b | PB2 Teams tab team-tag text meets AA contrast | axe color-contrast | axe | automated (a11y-axe.spec.ts) |
 | A11Y-20 | Keyboard focus ring is visible on every interactive control | Tab through pages | #309 | manual (visual) |
 | A11Y-21 | Screen-reader reading order of tournament tabs and tables | NVDA / VoiceOver | #309 | manual (assistive technology) |
+| A11Y-22 | UHC rules page: none beyond the recorded findings | axe | #289 | automated (a11y-axe.spec.ts) |
 
 ## Findings recorded by this suite
 
