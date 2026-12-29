@@ -36,9 +36,9 @@ export const uhcNewestFirst = <T extends Pick<UhcTournamentSummary, 'series_id'>
 export const uhcDate = (t: Pick<UhcTournamentSummary, 'played_on' | 'played_on_month_only'>) =>
   (t.played_on_month_only ? t.played_on?.slice(0, 7) : t.played_on) ?? ''
 
-/** A file in the public bucket `minecraft-uhc`, under logos/ */
-export const uhcLogoUrl = (supabaseUrl: string, name: string) =>
-  `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/public/minecraft-uhc/logos/${name}.webp`
+/** A webp in the public bucket `minecraft-uhc`: logo/<tournament id> or awards/award-<award> */
+export const uhcLogoUrl = (supabaseUrl: string, path: string) =>
+  `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/public/minecraft-uhc/${path}.webp`
 
 const COLOURS: Record<string, { label: string, hex: string }> = {
   red: { label: '红队 · Red', hex: '#ef4444' },

@@ -1,7 +1,7 @@
 // Run with: pnpm test  (node's built-in test runner)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { uhcDate, uhcInitials, uhcIsSolo, uhcName, uhcNewestFirst, uhcResultLabel, uhcTeamLabel } from '../app/utils/uhc.ts'
+import { uhcDate, uhcInitials, uhcIsSolo, uhcLogoUrl, uhcName, uhcNewestFirst, uhcResultLabel, uhcTeamLabel } from '../app/utils/uhc.ts'
 
 test('uhcName: one form per series', () => {
   assert.equal(uhcName({ series_id: 'muhc', title: '第一届 超极限生存竞赛', theme: 'Theme' }), 'MUHC 第一届 · Theme')
@@ -39,4 +39,9 @@ test('uhcTeamLabel and uhcIsSolo: colour stands in for a missing name', () => {
   assert.equal(uhcResultLabel({ name: null, colour: 'red', players: [player] }, false), '红队 · Red')
   assert.equal(uhcIsSolo([{ name: null, players: [player] }]), true)
   assert.equal(uhcIsSolo([{ name: 'Named', players: [player] }]), false)
+})
+
+test('uhcLogoUrl: a path inside the public bucket, no double slash', () => {
+  const base = 'http://x/storage/v1/object/public/minecraft-uhc'
+  for (const path of ['logo/muhc-13', 'awards/award-miner']) assert.equal(uhcLogoUrl('http://x/', path), `${base}/${path}.webp`)
 })

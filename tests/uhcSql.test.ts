@@ -113,6 +113,16 @@ describe('uhc functions', { skip }, () => {
     seed()
   })
 
+  test('both functions return logo_credit without a redefinition; the page gets it from the detail', async () => {
+    psql(`update uhc.tournaments set logo_credit = 'Invented Artist' where id = '${ID}';`)
+    const one = await db.rpc('uhc_tournament', { p_id: ID })
+    assert.equal((one.data as { logo_credit: string }).logo_credit, 'Invented Artist')
+    const list = await db.rpc('uhc_tournaments')
+    const rows = (list.data as { tournaments: { id: string, logo_credit: string }[] }).tournaments
+    assert.equal(rows.find(t => t.id === ID)!.logo_credit, 'Invented Artist')
+    assert.equal((await detail(ID))!.logo_credit, 'Invented Artist')
+  })
+
   test('an unknown id gives null', async () => {
     assert.equal(await detail('sqltest-none'), null)
   })

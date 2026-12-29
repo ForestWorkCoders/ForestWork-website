@@ -1,5 +1,6 @@
 -- Invented UHC data for the local test stack. The three series come from the migration. Safe to run twice.
--- test-muhc-1: teams, a captain and a spy, a missing date and placement, a disqualified team, rules, videos, images, awards.
+-- test-muhc-1: teams, a captain and a spy, a missing date and placement, a disqualified team, rules, videos, images, awards,
+-- a logo credit.
 -- test-muhc-2: three rounds, a poll. test-linjian-1: a month-only date, solo (teams of one) with survival points and kills.
 insert into uhc.tournaments (id, series_id, season, title, theme, played_on, played_on_month_only, mc_version, terrain, map_size, player_count, team_format, rules, videos, images, content_md)
 values
@@ -15,6 +16,10 @@ on conflict do nothing;
 update uhc.tournaments set poll = '{"posted_on": "2001-01-27", "question": "Invented vote", "intro": null, "max_choices": 1,
   "options": [{"label": "Meadow rule", "text": "An invented mode.", "votes": 3, "won": true}, {"label": "Rain rule", "text": null, "votes": 1}]}'
 where id = 'test-muhc-2';
+
+-- One credit, long and partly unbroken, for the wrapping check. Every other tournament has none.
+update uhc.tournaments set logo_credit = 'Invented Artist Mossfernwillowbrackenthistlecloverleaf'
+where id = 'test-muhc-1';
 
 insert into uhc.players (id, display_name, minecraft_name)
 values
