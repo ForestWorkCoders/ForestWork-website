@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const supabaseUrl = useRuntimeConfig().public.supabase.url
-const logo = uhcLogoUrl(supabaseUrl, 'sidebar-logo')
-const background = uhcLogoUrl(supabaseUrl, 'background')
+const logo = '/images/minecraftuhc/logo.webp'
 
 const sidebar = {
   name: '超極限生存競賽 · Minecraft UHC',
@@ -38,9 +37,6 @@ const tournaments = computed(() => data.value && {
   }))
 })
 
-// The background is a CSS image, which the browser finds late: preload it
-useHead({ link: [{ rel: 'preload', as: 'image', href: background, fetchpriority: 'high' }] })
-
 const pageTitle = '超極限生存競賽 · Minecraft UHC · ForestWork'
 const pageDescription = '查看超極限生存競賽的歷屆賽事，可用賽事名稱或玩家名稱搜尋。'
 useSeoMeta({
@@ -55,8 +51,7 @@ useDiscordPageEmbed({ title: pageTitle, description: pageDescription, image: SHA
 
 <template>
   <div
-    class="flex-1 flex flex-col bg-gray-50 dark:bg-default bg-cover md:bg-fixed bg-center transition-colors duration-300"
-    :style="{ backgroundImage: `url('${background}')` }"
+    class="flex-1 flex flex-col bg-gray-50 dark:bg-default bg-[url('/images/minecraftuhc/bg.webp')] bg-cover md:bg-fixed bg-center transition-colors duration-300"
   >
     <div class="flex-1 flex flex-col bg-white/80 dark:bg-black/70 md:bg-white/70 md:dark:bg-black/60 md:backdrop-blur-md py-8 transition-colors duration-300">
       <UContainer>

@@ -8,7 +8,7 @@ const GAME = {
   name: 'Minecraft UHC',
   icon: 'i-lucide-package',
   to: '/games/minecraftuhc',
-  background: uhcLogoUrl(supabaseUrl, 'background'),
+  background: '/images/minecraftuhc/bg.webp',
   rules: '/games/minecraftuhc/rules'
 }
 
@@ -34,7 +34,9 @@ const facts = computed(() => {
     { label: '主辦方 · Organizer', value: uhcOrganiser(t.series_id) },
     { label: '遊戲版本 · Version', value: t.mc_version ?? '' },
     { label: '玩家人數 · Players', value: t.player_count ?? '' },
-    { label: '隊伍形式 · Format', value: t.team_format ?? '' }
+    { label: '隊伍形式 · Format', value: t.team_format ?? '' },
+    // wrap-anywhere: a name without spaces must not widen the phone grid
+    { label: '標誌設計 · Logo', value: t.logo_credit ?? '', class: 'wrap-anywhere' }
   ].filter(f => f.value)
 })
 
