@@ -131,5 +131,6 @@ export async function sitemapPaths(request: APIRequestContext) {
 export const PUBLIC_PAGES = [
   '/', '/brand', '/tools/giveaway', '/games/ctf', '/games/garticphone', '/games/minecraftsmp',
   '/games/mahjongsoul', '/games/mahjongsoul/rules', '/games/mahjongsoul/how-to',
-  '/games/plazmaburst', '/games/plazmaburst/rules', '/activities/skill-test'
+  '/games/plazmaburst', '/games/plazmaburst/rules', '/activities/skill-test',
+  '/games/minecraftuhc/rules'
 ]

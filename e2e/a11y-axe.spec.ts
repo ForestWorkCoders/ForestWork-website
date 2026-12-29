@@ -21,7 +21,8 @@ const KNOWN_LIGHT: Record<string, string[]> = {
   '/games/mahjongsoul/how-to': ['color-contrast'], // F2
   '/games/plazmaburst': ['color-contrast'], // F2
   '/games/plazmaburst/rules': ['color-contrast'], // F2
-  '/activities/skill-test': ['color-contrast'] // F2
+  '/activities/skill-test': ['color-contrast'], // F2
+  '/games/minecraftuhc/rules': ['color-contrast'] // F2, the same eyebrow line as the PB2 rules page
 }
 const KNOWN_DARK: Record<string, string[]> = {
   '/brand': ['color-contrast'] // F2
@@ -39,7 +40,9 @@ test.describe('axe (desktop, light)', () => {
   test.use({ colorScheme: 'light' })
 
   PUBLIC_PAGES.forEach((path, i) => {
-    test(`A11Y-${String(i + 1).padStart(2, '0')} axe serious/critical on ${path}`, async ({ page }) => {
+    // 13 to 21 are taken by other cases (TEST-CASES.md): pages added after the first twelve start at 22
+    const id = i < 12 ? i + 1 : i + 10
+    test(`A11Y-${String(id).padStart(2, '0')} axe serious/critical on ${path}`, async ({ page }) => {
       await page.goto(path)
       await expect(page.locator('h1, h2').first()).toBeVisible()
       expect(await violations(page, KNOWN_LIGHT[path])).toEqual([])
