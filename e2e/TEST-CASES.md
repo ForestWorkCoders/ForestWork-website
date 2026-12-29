@@ -420,7 +420,7 @@ key; use a preview deployment or production itself. Reports and traces land in `
 
 ## Write specs (local stack only, WL26e #445)
 
-`e2e/*.write.spec.ts` change data in the throwaway local database. They run only through `pnpm e2e:local`, in the desktop project, on a database reset to the seed. `playwright.config.ts` leaves them out of every other run, `e2e/write-fixtures.ts` refuses again at test time, and none is `@smoke`.
+`e2e/*.write.spec.ts` change data in the throwaway local database. They run only through `pnpm e2e:local`, in the desktop project (`profile-cards` and `profile-minecraft` also on the phone project), on a database reset to the seed. `playwright.config.ts` leaves them out of every other run, `e2e/write-fixtures.ts` refuses again at test time, and none is `@smoke`.
 
 | ID | Behaviour | Status |
 |---|---|---|
@@ -456,6 +456,40 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | CHN-15 | Recent streams row axe, light and dark | automated (profile-channels.write.spec.ts) |
 | CHN-16 | No thumbnail request while the Channels tab is hidden; thumbnails, not the fallback, after opening it | automated (profile-channels.write.spec.ts) |
 | CHN-17 | Banner image, none or broken (fallback); Partner badge, alone and with Inactive; description shown, clamped to two lines or absent | automated (profile-channels.write.spec.ts) |
+| MCP-01 | The Minecraft tab exists only for members with server records; `?tab=minecraft` on others shows the Overview | automated (profile-minecraft.write.spec.ts) |
+| MCP-02 | No Minecraft data, mc-heads.net or cape image, or three.js is requested before the tab opens | automated (profile-minecraft.write.spec.ts) |
+| MCP-03 | Account switch only with more than one account, most played first; name, skin and seasons follow | automated (profile-minecraft.write.spec.ts) |
+| MCP-04 | Season switch lists played seasons, newest selected; dates, version and figures follow | automated (profile-minecraft.write.spec.ts) |
+| MCP-05 | The skin turns; the pause button (`aria-pressed`) stops and resumes it | automated (profile-minecraft.write.spec.ts) |
+| MCP-06 | Reduced motion starts without rotation | automated (profile-minecraft.write.spec.ts) |
+| MCP-07 | Skin failure shows the head, then the name box; no WebGL shows the head | automated (profile-minecraft.write.spec.ts) |
+| MCP-08 | A failed request shows an alert; retry loads the tab | automated (profile-minecraft.write.spec.ts) |
+| MCP-09 | Minecraft tab axe, light and dark, desktop and phone | automated (profile-minecraft.write.spec.ts) |
+| MCP-10 | Mojang notice and pack credit; no sideways scroll at 375px | automated (profile-minecraft.write.spec.ts) |
+| MCP-11 | Keyboard only: tab, account, pause and season work; season and pause survive leaving the tab | automated (profile-minecraft.write.spec.ts) |
+| MCP-12 | A cape is drawn (https URL); the Cape / Elytra switch changes it; 44px buttons and no sideways scroll at 375px | automated (profile-minecraft.write.spec.ts) |
+| MCP-13 | No cape, or a failed Mojang lookup, shows no switch; the stats still show | automated (profile-minecraft.write.spec.ts) |
+| MCP-14 | A cape image that fails to load leaves the skin, with no switch and no error | automated (profile-minecraft.write.spec.ts) |
+| MCP-15 | The cape leaves and returns with the account; a late cape never lands on another account | automated (profile-minecraft.write.spec.ts) |
+| MCP-16 | While paused, pressing Cape or Elytra (also the active one, after a drag) shows the back, with the same framing | automated (profile-minecraft.write.spec.ts) |
+| MCP-17 | While rotating, pressing Cape or Elytra turns nothing | automated (profile-minecraft.write.spec.ts) |
+| MCA-01 | No advancement tree, unlocks or icon is requested until the card is on screen | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-02 | The card follows the season switch: tree, totals; search and picks reset | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-03 | The card follows the account switch; a late answer for another season changes nothing | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-04 | Tab order with earned / total; task, goal and challenge frames | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-05 | Detail panel: both titles and descriptions, state, date in UTC+8, players, Hidden pill, empty texts | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-06 | Search in Chinese and English, All / Earned / Missing, match count | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-07 | Zoom out halves the tree; nodes stay at least 44 by 44 | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-08 | Keyboard: one tab stop, arrows, Home, End, Enter, Space (desktop) | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-09 | Mouse drag pans without selecting (desktop) | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-10 | Phone: a tap brings the details into view | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-11 | 375px: no sideways scroll; tabs and nodes are 44px; on touch also filters, zoom, search field and Retry | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-12 | A failed tree or unlocks request shows an alert; retry loads the card | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-13 | A missing icon becomes a neutral square | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-14 | Footer credits TorchGod and ccvaults | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-15 | axe on the card, light and dark, resting, filtered, zoomed out and with a hovered pressed button | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-16 | Reduced motion: instant scrolling, no node fade | automated (profile-minecraft-advancements.write.spec.ts) |
+| MCA-17 | A title with struck words shows `<s>`, no formatting code anywhere, and search finds both words | automated (profile-minecraft-advancements.write.spec.ts) |
 
 ## Read-only guarantee
 

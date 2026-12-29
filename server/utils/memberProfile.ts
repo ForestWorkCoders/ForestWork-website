@@ -86,6 +86,8 @@ export interface PublicProfile {
   mahjong: { account_id: number, nickname: string | null, achievements: Achievement[] } | null
   /** Cards owned (copies): only used to decide whether the Cards tab shows */
   cards_count: number
+  /** A bound Minecraft account has stats: only used to decide whether the Minecraft tab shows */
+  has_minecraft: boolean
   /** Linked Twitch / YouTube accounts the member chose to show (show_on_profile). Hidden ones never get here */
   links: PublicLink[]
   /** Channel cards of a creator, shown links only (toPublicChannel). Empty = no Channels tab */
@@ -174,7 +176,7 @@ async function videosOrEmpty(db: MemberDb, r: Record<string, unknown>): Promise<
 }
 
 /** A non-empty string, else null: `channel` is jsonb, so nothing in it is taken on trust */
-const str = (v: unknown) => (typeof v === 'string' && v ? v : null)
+export const str = (v: unknown) => (typeof v === 'string' && v ? v : null)
 
 /** Shown links only; 'off' always wins, else 'on' or an earned creator_since. */
 const hasCard = (r: Record<string, unknown>, setting: unknown) =>
@@ -239,13 +241,13 @@ async function shownLinksOrEmpty(db: MemberDb, id: string): Promise<Linked> {
   return { links: toPublicLinks(data ?? []), channels: await channelsOrEmpty(db, data ?? []) }
 }
 
-const num = (v: unknown): number => {
+export const num = (v: unknown): number => {
   const n = Number(v)
   return Number.isFinite(n) ? n : 0
 }
 
 /** user row + optional member_profiles row -> public profile. Built field by field: unknown columns never pass through. */
-export function toPublicProfile(user: UserRow, profile: ProfileRow | null | undefined, guildId: string | undefined, mahjong: PublicProfile['mahjong'] = null, cardsCount = 0, linked: Linked = { links: [], channels: [] }): PublicProfile {
+export function toPublicProfile(user: UserRow, profile: ProfileRow | null | undefined, guildId: string | undefined, mahjong: PublicProfile['mahjong'] = null, cardsCount = 0, linked: Linked = { links: [], channels: [] }): Omit<PublicProfile, 'has_minecraft'> {
   const p = profile ?? {}
   return {
     discord_id: user.discord_id,
@@ -305,14 +307,25 @@ async function achievementsOrEmpty(db: MemberDb, accountId: number): Promise<Ach
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the ID is a string (bigint), the generated types say number
+type ProfileDb = MemberDb & { rpc(fn: 'member_has_minecraft', args: { p_discord_id: any }): any }
+
+/** Only shows or hides a tab: a failed call hides it rather than taking the profile down. */
+async function hasMinecraft(db: ProfileDb, id: string): Promise<boolean> {
+  const { data, error } = await db.rpc('member_has_minecraft', { p_discord_id: id })
+  if (error) console.error('[Member Profile] minecraft query failed:', error.message)
+  return !error && data === true
+}
+
 /** null = no such member. Left members are still returned (in_guild false). Throws on a database error. */
-export async function fetchPublicProfile(db: MemberDb, id: string, guildId: string | undefined): Promise<PublicProfile | null> {
-  const [user, profile, participant, cards, linked] = await Promise.all([
+export async function fetchPublicProfile(db: ProfileDb, id: string, guildId: string | undefined): Promise<PublicProfile | null> {
+  const [user, profile, participant, cards, linked, minecraft] = await Promise.all([
     db.from('discord_users').select(USER_COLUMNS).eq('discord_id', id).maybeSingle(),
     db.from('member_profiles').select(PROFILE_COLUMNS).eq('discord_id', id).maybeSingle(),
     db.schema('mahjong').from('participants').select(PARTICIPANT_COLUMNS).eq('discord_id', id).maybeSingle(),
     db.from('card_awards').select('id', { count: 'exact', head: true }).eq('discord_id', id),
-    shownLinksOrEmpty(db, id)
+    shownLinksOrEmpty(db, id),
+    hasMinecraft(db, id)
   ])
   if (user.error) throw user.error
   if (profile.error) throw profile.error
@@ -323,7 +336,8 @@ export async function fetchPublicProfile(db: MemberDb, id: string, guildId: stri
     ? null
     : { account_id: accountId as number, nickname: (participant.data.nickname as string | null) ?? null, achievements: await achievementsOrEmpty(db, accountId) }
   // The count only hides or shows a tab: a failed query hides it rather than taking the profile down
-  return toPublicProfile(user.data, profile.data, guildId, mahjong, cards.error ? 0 : cards.count ?? 0, linked)
+  const base = toPublicProfile(user.data, profile.data, guildId, mahjong, cards.error ? 0 : cards.count ?? 0, linked)
+  return { ...base, has_minecraft: minecraft }
 }
 
 /** Only ever filters by the ID it is given: the route passes the session's ID and nothing from the request. */

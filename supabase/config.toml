@@ -53,6 +53,12 @@ public = true
 file_size_limit = "2MiB"
 allowed_mime_types = ["image/png", "image/webp", "image/jpeg"]
 
+# Advancement icons, under SMP/. No migration creates it: production gets the bucket with the icon upload
+[storage.buckets.minecraft-icons]
+public = true
+file_size_limit = 65536
+allowed_mime_types = ["image/webp"]
+
 [auth]
 enabled = false
 
