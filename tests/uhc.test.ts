@@ -5,8 +5,9 @@ import { isTournamentId, toTournament, toTournamentList, uhcImagesBaseUrl, uhcSi
 
 const BASE = 'http://x/storage/v1/object/public/minecraft-uhc'
 const series = { id: 'muhc', name: 'MUHC', description: null }
+const ID = '00000000-0000-4000-9000-000000000001'
 const summary = {
-  id: 'muhc-1', series_id: 'muhc', season: 1, title: 'One', theme: null, played_on: null, played_on_month_only: false, mc_version: '1.12.2',
+  id: ID, code: 'muhc-1', series_id: 'muhc', season: 1, title: 'One', theme: null, played_on: null, played_on_month_only: false, mc_version: '1.12.2',
   terrain: null, map_size: '1024', player_count: '12(+?)', team_format: 'TDM'
 }
 const image = { url: `${BASE}/a/b%20c.webp`, alt: '' }
@@ -15,9 +16,10 @@ test('uhcImagesBaseUrl: the public bucket, no double slash', () => {
   assert.equal(uhcImagesBaseUrl('http://x/'), BASE)
 })
 
-test('isTournamentId: slugs only', () => {
-  assert.ok(isTournamentId('muhc-17'))
-  for (const bad of ['', 'MUHC', '../x', 'a b', 'a'.repeat(65), undefined]) assert.equal(isTournamentId(bad), false, String(bad))
+test('isTournamentId: uuids only', () => {
+  for (const ok of [ID, 'ABCDEF01-2345-5789-abcd-ef0123456789']) assert.ok(isTournamentId(ok), ok)
+  for (const bad of ['', 'muhc-17', '../x', `${ID}x`, ID.slice(1), `{${ID}}`, ID.replaceAll('-', ''), undefined])
+    assert.equal(isTournamentId(bad), false, String(bad))
 })
 
 test('toTournamentList: image paths become URLs, unknown keys are dropped', () => {
@@ -38,10 +40,13 @@ test('toTournamentList: junk gives empty lists', () => {
   for (const bad of [null, undefined, 'x', {}]) assert.deepEqual(toTournamentList(bad, BASE), { series: [], tournaments: [] })
 })
 
-test('toTournament: missing numbers stay null, player_uuid and non-http links never pass', () => {
-  const player = { id: 'p', name: 'P', minecraft_name: null, played_as: null, survival_points: 0, kills: null, role: null }
+const person = { player_uuid: 'u', name: 'P', minecraft_name: null, profile_id: null }
+
+test('toTournament: missing numbers stay null, unknown keys and non-http links never pass', () => {
+  const player = { ...person, played_as: null, survival_points: 0, kills: null, role: null }
   const team = { id: 't', round: 3, name: null, colour: 'red', placement: null, disqualified: true }
-  const award = { award: 'miner', player_id: 'p', player_name: 'P', amount: null, detail: null }
+  const award = { ...person, award: 'miner', amount: null, detail: null }
+  const event = { round: 1, position: 2, type: 'death', clock_s: null, victim: person, killer: null, cause: null, video_url: null, video_s: null }
   const out = toTournament({
     ...summary,
     season: null,
@@ -49,9 +54,11 @@ test('toTournament: missing numbers stay null, player_uuid and non-http links ne
     images: [],
     rules: [{ name: 'R' }],
     videos: [{ url: 'javascript:alert(1)' }, { url: 'https://example.com/v' }],
+    banner: 'a/b c.webp',
     content_md: null,
-    teams: [{ ...team, tournament_id: 'muhc-1', players: [{ ...player, player_uuid: 'u' }] }],
-    awards: [award]
+    teams: [{ ...team, tournament_id: ID, players: [{ ...player, discord_id: '1' }] }],
+    awards: [{ ...award, discord_id: '1' }],
+    events: [{ ...event, victim: { ...person, discord_id: '1' }, video_url: 'javascript:alert(1)' }, { ...event, type: 'unknown' }]
   }, BASE)
   assert.deepEqual(out, {
     ...summary,
@@ -59,13 +66,34 @@ test('toTournament: missing numbers stay null, player_uuid and non-http links ne
     series,
     images: [],
     rules: [{ name: 'R', note: '' }],
-    videos: [{ url: 'https://example.com/v', title: '' }],
+    videos: [{ url: 'https://example.com/v', title: '', kind: 'stream', embed: false }],
+    banner: image.url,
+    banner_360: false,
+    mvp_image: null,
     content_md: null,
     logo_credit: null,
     poll: null,
     teams: [{ ...team, players: [player] }],
-    awards: [award]
+    awards: [award],
+    events: [event]
   })
+})
+
+test('toTournament: the four video kinds pass, any other is stream; embed is strictly true', () => {
+  const video = (v: object) => toTournament({ videos: [{ url: 'https://example.com/v', ...v }] }, BASE)!.videos[0]!
+  assert.deepEqual(['intro', 'stream', 'archive', 'montage', 'clip', undefined].map(kind => video({ kind }).kind),
+    ['intro', 'stream', 'archive', 'montage', 'stream', 'stream'])
+  assert.deepEqual([true, false, 'true', 1, undefined].map(embed => video({ embed }).embed), [true, false, false, false, false])
+})
+
+test('toTournament: banner_360 is strictly true', () => {
+  const flag = (banner_360: unknown) => toTournament({ banner_360 }, BASE)!.banner_360
+  assert.deepEqual([true, false, 'true', 1, undefined].map(flag), [true, false, false, false, false])
+})
+
+test('toTournament: profile_id is a string or null, never a number', () => {
+  const id = (profile_id: unknown) => toTournament({ awards: [{ profile_id }] }, BASE)!.awards[0]!.profile_id
+  assert.deepEqual(['900000000000000001', null, 5, ''].map(id), ['900000000000000001', null, null, null])
 })
 
 test('toTournament: captain and spy pass, any other role is null', () => {
@@ -98,10 +126,10 @@ test('toTournament: an unknown id (null from the database) stays null', () => {
 })
 
 test('uhcSitemapUrls: one URL per tournament', async () => {
-  const data = { series: [series], tournaments: [summary, { ...summary, id: 'muhc-2' }] }
+  const data = { series: [series], tournaments: [summary, { ...summary, id: 'two' }] }
   assert.deepEqual(await uhcSitemapUrls(async () => ({ data, error: null })), [
-    { loc: '/games/minecraftuhc/tournaments/muhc-1' },
-    { loc: '/games/minecraftuhc/tournaments/muhc-2' }
+    { loc: `/games/minecraftuhc/tournaments/${ID}` },
+    { loc: '/games/minecraftuhc/tournaments/two' }
   ])
 })
 

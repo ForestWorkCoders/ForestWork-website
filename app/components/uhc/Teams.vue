@@ -33,7 +33,7 @@ const alias = (p: UhcPlayer) => (p.played_as === p.name ? null : p.played_as)
       <div class="p-4 sm:p-6 flex flex-col gap-3">
         <TournamentPlayerRow
           v-for="player in card.players"
-          :key="player.id"
+          :key="player.player_uuid"
           :badge="badge(player)"
           :tone="BADGE_TONE[badge(player)]"
           avatar="/images/404/default-avatar.webp"

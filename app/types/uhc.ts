@@ -11,7 +11,10 @@ export interface UhcImage {
 }
 
 export interface UhcTournamentSummary {
+  /** uuid */
   id: string
+  /** Readable id, e.g. for logo/<code>.webp */
+  code: string
   series_id: string
   season: number | null
   title: string
@@ -31,7 +34,7 @@ export interface UhcTournamentSummary {
 }
 
 export interface UhcTournamentListItem extends UhcTournamentSummary {
-  /** Display names and the names played under, for the search */
+  /** Display names, shown member names and the names played under, for the search */
   player_names: string[]
 }
 
@@ -55,7 +58,13 @@ export interface UhcTournament extends UhcTournamentSummary {
   series: UhcSeries
   rules: { name: string, note: string }[]
   /** http(s) links only */
-  videos: { url: string, title: string }[]
+  videos: UhcVideo[]
+  /** Public URL */
+  banner: string | null
+  /** true: banner is an equirectangular 360 photo (2:1) */
+  banner_360: boolean
+  /** Public URL */
+  mvp_image: string | null
   /** Raw Markdown: render it through a sanitizer */
   content_md: string | null
   /** Who drew the tournament's logo */
@@ -64,6 +73,26 @@ export interface UhcTournament extends UhcTournamentSummary {
   /** By round, then placement (none last). The winners of a round are its teams with placement 1 */
   teams: UhcTeam[]
   awards: UhcAward[]
+  /** By round, then position */
+  events: UhcEvent[]
+}
+
+export interface UhcVideo {
+  url: string
+  title: string
+  kind: 'intro' | 'stream' | 'archive' | 'montage'
+  /** true: YouTube allows embedding */
+  embed: boolean
+}
+
+export interface UhcPerson {
+  player_uuid: string
+  /** Member's server nickname or global name, else the stored display name */
+  name: string
+  /** Current Minecraft name */
+  minecraft_name: string | null
+  /** Discord ID of a member, for /profiles/<id>; null = not a member */
+  profile_id: string | null
 }
 
 export interface UhcTeam {
@@ -76,11 +105,7 @@ export interface UhcTeam {
   players: UhcPlayer[]
 }
 
-export interface UhcPlayer {
-  id: string
-  name: string
-  /** Current Minecraft name */
-  minecraft_name: string | null
+export interface UhcPlayer extends UhcPerson {
   /** The name used in this tournament */
   played_as: string | null
   survival_points: number | null
@@ -89,10 +114,23 @@ export interface UhcPlayer {
   role: 'captain' | 'spy' | null
 }
 
-export interface UhcAward {
+export interface UhcAward extends UhcPerson {
   award: string
-  player_id: string
-  player_name: string
   amount: number | null
   detail: string | null
+}
+
+export interface UhcEvent {
+  round: number
+  position: number
+  type: 'death' | 'border_start' | 'mobs_cleared' | 'glowing'
+  /** Match clock in seconds; null = unknown */
+  clock_s: number | null
+  /** Set exactly for a death */
+  victim: UhcPerson | null
+  killer: UhcPerson | null
+  cause: string | null
+  video_url: string | null
+  /** Seconds into video_url */
+  video_s: number | null
 }

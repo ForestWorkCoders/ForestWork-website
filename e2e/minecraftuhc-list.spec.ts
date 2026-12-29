@@ -3,7 +3,7 @@
 // Scenarios:
 //   UHC-L01 three tabs, Past selected and listing every tournament: 林間UHC, 星塔盃, MUHC, newest season first
 //   UHC-L02 row facts (N 人, version, date, month-only date as yyyy-mm), missing values left out, initials for a missing logo
-//   UHC-L03 search by tournament name, player display name and played-as name (any case), no-match message
+//   UHC-L03 search by tournament name, player display name, played-as name and member name (any case), no-match message
 //   UHC-L04 seven rows a page; a new search goes back to page 1
 //   UHC-L05 DETAILS opens the tournament page, its breadcrumb comes back; sidebar links
 //   UHC-L06 375px: no sideways scroll, no text under 12px, light and dark
@@ -12,22 +12,22 @@
 // Known, pre-existing (A11Y-F2 in a11y-axe.spec.ts): in light mode the small text under the three tab labels is below
 // 4.5:1. It is the shared TournamentList, the same on /games/plazmaburst and /games/mahjongsoul. Only those nodes are
 // let through; they are still listed in the attached violations and in the test's annotations.
-// Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, ids test-*). Skipped anywhere else
+// Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, codes test-*). Skipped anywhere else
 // (preview, production, a stack without the seed). Nothing is written. The stack may also hold real tournaments: rows
-// are only asserted after a search that matches invented ones, or by their test- ids.
+// are only asserted after a search that matches invented ones, or by their seed ids.
 // The rules page does not exist yet: only its address is checked.
 // Run: BASE_URL=http://127.0.0.1:3217 npx playwright test e2e/minecraftuhc-list.spec.ts
 import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { get, hydrated, isLocal, noHScroll, watchErrors } from './helpers'
+import { get, hydrated, isLocal, noHScroll, UHC_SEED, watchErrors } from './helpers'
 
 const LIST = '/games/minecraftuhc'
 const NO_MATCH = '找不到符合條件的歷史賽事'
 const PAGE_SIZE = 7
 // Newest season first inside each series, series in the order 林間UHC, 星塔盃, MUHC
-const SEED_IDS = ['test-linjian-2', 'test-linjian-1', 'test-xingta-1', ...[6, 5, 4, 3, 2, 1].map(n => `test-muhc-${n}`)]
+const SEED_IDS = ['test-linjian-2', 'test-linjian-1', 'test-xingta-1', ...[6, 5, 4, 3, 2, 1].map(n => `test-muhc-${n}`)].map(c => UHC_SEED[c]!)
 // What "Seed" finds: every invented title but the 星塔盃 one, which the list names by its series only
 const SEED_NAMES = [
   '林間UHC Seed Woods 2', '林間UHC Seed Woods 1',
@@ -36,7 +36,7 @@ const SEED_NAMES = [
 
 test.beforeEach(async ({ request }) => {
   test.skip(!isLocal(), 'invented UHC seed rows exist only on the local stack')
-  const res = await get(request, '/api/uhc/tournaments/test-muhc-4')
+  const res = await get(request, `/api/uhc/tournaments/${UHC_SEED['test-muhc-4']}`)
   test.skip(res.status() === 404, 'supabase/seed/90_uhc.sql is not loaded')
 })
 
@@ -77,7 +77,7 @@ test('UHC-L01 tabs, and every tournament in Past in series order', async ({ page
     }
     const ids = hrefs.map(h => h.split('/').pop()!)
     expect([...ids].sort()).toEqual(listed.map(t => t.id).sort())
-    expect(ids.filter(id => id.startsWith('test-'))).toEqual(SEED_IDS)
+    expect(ids.filter(id => SEED_IDS.includes(id))).toEqual(SEED_IDS)
   })
 })
 
@@ -118,6 +118,12 @@ test('UHC-L03 search by name and by player', async ({ page }) => {
   await test.step('the name played under', async () => {
     await search(page).fill('test-HEATH')
     await expect(titles(page)).toHaveText(['MUHC Seed Cup 4'])
+  })
+  // supabase/seed: Daisy is linked to the member MossKnight, who sits in test-muhc-1 and test-xingta-1
+  await test.step('the member name the tournament page shows', async () => {
+    await search(page).fill('mossKNIGHT')
+    await expect(details(page)).toHaveCount(2)
+    await expect(row(page, 'MUHC Seed Cup 1 · Meadow Test')).toBeVisible()
   })
   await test.step('no match shows the message and no rows', async () => {
     await search(page).fill('test-nobody-zzz')
@@ -162,7 +168,7 @@ test('UHC-L05 DETAILS, breadcrumb back, sidebar links', async ({ page }) => {
   await test.step('DETAILS opens the tournament page', async () => {
     await search(page).fill('Seed Cup 3')
     await panel(page).getByRole('link', { name: 'MUHC Seed Cup 3 DETAILS', exact: true }).click()
-    await expect(page).toHaveURL(/\/games\/minecraftuhc\/tournaments\/test-muhc-3$/)
+    await expect(page).toHaveURL(new RegExp(`${LIST}/tournaments/${UHC_SEED['test-muhc-3']}$`))
     await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('MUHC Seed Cup 3')
   })
   await test.step('its breadcrumb comes back to the list', async () => {

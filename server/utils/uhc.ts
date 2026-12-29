@@ -1,5 +1,5 @@
 // The uhc functions' jsonb -> what the page may see. Built field by field: unknown keys never pass through.
-import type { UhcAward, UhcImage, UhcPlayer, UhcPoll, UhcSeries, UhcTeam, UhcTournament, UhcTournamentList, UhcTournamentListItem, UhcTournamentSummary } from '../../app/types/uhc.ts'
+import type { UhcAward, UhcEvent, UhcImage, UhcPerson, UhcPlayer, UhcPoll, UhcSeries, UhcTeam, UhcTournament, UhcTournamentList, UhcTournamentListItem, UhcTournamentSummary, UhcVideo } from '../../app/types/uhc.ts'
 import { num, str } from './memberProfile.ts'
 
 type Row = Record<string, unknown>
@@ -7,21 +7,42 @@ type Row = Record<string, unknown>
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.filter(r => !!r && typeof r === 'object') : [])
 const optional = (v: unknown) => (v === null || v === undefined ? null : num(v))
 
-export const isTournamentId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{1,64}$/.test(v)
+export const isTournamentId = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)
 
 /** The public bucket `minecraft-uhc`. No trailing slash. */
 export const uhcImagesBaseUrl = (supabaseUrl: string | undefined) =>
   `${(supabaseUrl ?? '').replace(/\/+$/, '')}/storage/v1/object/public/minecraft-uhc`
 
+/** A path in the bucket -> its public URL; null for no path */
+const toFileUrl = (v: unknown, base: string) => {
+  const path = str(v)
+  return path ? `${base}/${path.split('/').map(encodeURIComponent).join('/')}` : null
+}
+
 const toImages = (v: unknown, base: string): UhcImage[] => rows(v).flatMap((i) => {
-  const path = str(i.path)
-  return path ? [{ url: `${base}/${path.split('/').map(encodeURIComponent).join('/')}`, alt: str(i.alt) ?? '' }] : []
+  const url = toFileUrl(i.path, base)
+  return url ? [{ url, alt: str(i.alt) ?? '' }] : []
+})
+
+/** http(s) links only */
+const httpUrl = (v: unknown) => {
+  const url = str(v)
+  return url && /^https?:\/\//i.test(url) ? url : null
+}
+
+const VIDEO_KINDS: UhcVideo['kind'][] = ['intro', 'stream', 'archive', 'montage']
+
+const toVideos = (v: unknown): UhcVideo[] => rows(v).flatMap((r) => {
+  const url = httpUrl(r.url)
+  const kind = VIDEO_KINDS.find(k => k === r.kind) ?? 'stream'
+  return url ? [{ url, title: str(r.title) ?? '', kind, embed: r.embed === true }] : []
 })
 
 const toSeries = (r: Row): UhcSeries => ({ id: str(r.id) ?? '', name: str(r.name) ?? '', description: str(r.description) })
 
 const toSummary = (r: Row, base: string): UhcTournamentSummary => ({
   id: str(r.id) ?? '',
+  code: str(r.code) ?? '',
   series_id: str(r.series_id) ?? '',
   season: optional(r.season),
   title: str(r.title) ?? '',
@@ -41,10 +62,15 @@ const toListItem = (r: Row, base: string): UhcTournamentListItem => ({
   player_names: Array.isArray(r.player_names) ? r.player_names.flatMap(n => str(n) ?? []) : []
 })
 
-const toPlayer = (r: Row): UhcPlayer => ({
-  id: str(r.id) ?? '',
+const toPerson = (r: Row): UhcPerson => ({
+  player_uuid: str(r.player_uuid) ?? '',
   name: str(r.name) ?? '',
   minecraft_name: str(r.minecraft_name),
+  profile_id: str(r.profile_id)
+})
+
+const toPlayer = (r: Row): UhcPlayer => ({
+  ...toPerson(r),
   played_as: str(r.played_as),
   survival_points: optional(r.survival_points),
   kills: optional(r.kills),
@@ -62,11 +88,30 @@ const toTeam = (r: Row): UhcTeam => ({
 })
 
 const toAward = (r: Row): UhcAward => ({
+  ...toPerson(r),
   award: str(r.award) ?? '',
-  player_id: str(r.player_id) ?? '',
-  player_name: str(r.player_name) ?? '',
   amount: optional(r.amount),
   detail: str(r.detail)
+})
+
+const EVENT_TYPES: UhcEvent['type'][] = ['death', 'border_start', 'mobs_cleared', 'glowing']
+
+const toPersonOrNull = (v: unknown) => (v && typeof v === 'object' ? toPerson(v as Row) : null)
+
+const toEvents = (v: unknown): UhcEvent[] => rows(v).flatMap((r) => {
+  const type = EVENT_TYPES.find(t => t === r.type)
+  if (!type) return []
+  return [{
+    round: num(r.round),
+    position: num(r.position),
+    type,
+    clock_s: optional(r.clock_s),
+    victim: toPersonOrNull(r.victim),
+    killer: toPersonOrNull(r.killer),
+    cause: str(r.cause),
+    video_url: httpUrl(r.video_url),
+    video_s: optional(r.video_s)
+  }]
 })
 
 const toPoll = (v: unknown): UhcPoll | null => {
@@ -107,14 +152,15 @@ export function toTournament(data: unknown, base: string): UhcTournament | null 
     ...toSummary(t, base),
     series: toSeries((t.series ?? {}) as Row),
     rules: rows(t.rules).map(r => ({ name: str(r.name) ?? '', note: str(r.note) ?? '' })),
-    videos: rows(t.videos).flatMap((v) => {
-      const url = str(v.url)
-      return url && /^https?:\/\//i.test(url) ? [{ url, title: str(v.title) ?? '' }] : []
-    }),
+    videos: toVideos(t.videos),
+    banner: toFileUrl(t.banner, base),
+    banner_360: t.banner_360 === true,
+    mvp_image: toFileUrl(t.mvp_image, base),
     content_md: str(t.content_md),
     logo_credit: str(t.logo_credit),
     poll: toPoll(t.poll),
     teams: rows(t.teams).map(toTeam),
-    awards: rows(t.awards).map(toAward)
+    awards: rows(t.awards).map(toAward),
+    events: toEvents(t.events)
   }
 }
