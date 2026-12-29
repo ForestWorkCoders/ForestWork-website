@@ -14,6 +14,7 @@
 //   UHC-10 unknown id shows the error state
 //   UHC-11 375px: no sideways scroll, no text under 12px, light and dark
 //   UHC-12 axe on every state, light and dark
+//   UHC-13 a long logo credit wraps inside its cell at 1280px and 375px; no line without a credit; no console errors
 // Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, ids test-*). Skipped anywhere else
 // (preview, production, a stack without the seed). Nothing is written.
 // The rules page and the series page do not exist yet: only their addresses are checked.
@@ -22,7 +23,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { get, hydrated, isLocal, noHScroll } from './helpers'
+import { get, hydrated, isLocal, noHScroll, watchErrors } from './helpers'
 
 const BASE = '/games/minecraftuhc/tournaments'
 const INFO = '賽事資訊 · Information'
@@ -321,4 +322,30 @@ test('UHC-12 axe: no serious or critical violations in any state, light and dark
   await info.attach('a11y-violations', { body: json, contentType: 'application/json' })
   if (info.project.name === 'desktop') writeFileSync('e2e/a11y-violations.json', json)
   expect(all.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
+})
+
+test('UHC-13 a long logo credit wraps inside its cell, none without one', async ({ page }) => {
+  const errors = watchErrors(page)
+  const credit = text(page, 'Invented Artist Mossfernwillowbrackenthistlecloverleaf')
+  for (const width of [1280, 375]) {
+    await test.step(`the long credit stays in its column at ${width}px`, async () => {
+      await page.setViewportSize({ width, height: 812 })
+      await open(page, 'test-muhc-1')
+      await expect(credit).toBeVisible()
+      await settled(page)
+      await noHScroll(page)
+      // The header card hides overflow, so no sideways scroll alone would not catch a clipped name
+      expect(await credit.evaluate(e => e.scrollWidth - e.clientWidth), 'text wider than its cell').toBeLessThanOrEqual(0)
+      const box = (await credit.boundingBox())!
+      const neighbour = (await text(page, 'Teams of 2').boundingBox())!
+      expect(box.x, 'overlaps the Format fact').toBeGreaterThanOrEqual(neighbour.x + neighbour.width)
+      expect(box.x + box.width, 'runs off the screen').toBeLessThanOrEqual(width)
+    })
+  }
+  await test.step('a tournament without a credit has no Logo fact', async () => {
+    await open(page, 'test-muhc-3')
+    await expect(text(page, '隊伍形式 · Format')).toBeVisible()
+    await expect(text(page, '標誌設計 · Logo')).toHaveCount(0)
+  })
+  expect(errors).toEqual([])
 })

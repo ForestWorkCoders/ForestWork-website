@@ -8,7 +8,7 @@
 //   UHC-L05 DETAILS opens the tournament page, its breadcrumb comes back; sidebar links
 //   UHC-L06 375px: no sideways scroll, no text under 12px, light and dark
 //   UHC-L07 axe on every state, light and dark
-//   UHC-L08 the sidebar logo and the background are the files in the repo
+//   UHC-L08 the sidebar logo and the background are the files in the repo, with no console errors or failed requests for them
 // Known, pre-existing (A11Y-F2 in a11y-axe.spec.ts): in light mode the small text under the three tab labels is below
 // 4.5:1. It is the shared TournamentList, the same on /games/plazmaburst and /games/mahjongsoul. Only those nodes are
 // let through; they are still listed in the attached violations and in the test's annotations.
@@ -21,7 +21,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { get, hydrated, isLocal, noHScroll } from './helpers'
+import { get, hydrated, isLocal, noHScroll, watchErrors } from './helpers'
 
 const LIST = '/games/minecraftuhc'
 const NO_MATCH = '找不到符合條件的歷史賽事'
@@ -173,6 +173,10 @@ test('UHC-L05 DETAILS, breadcrumb back, sidebar links', async ({ page }) => {
 })
 
 test('UHC-L08 sidebar logo and background from the repo', async ({ page, request }) => {
+  const errors = watchErrors(page)
+  const failed: string[] = []
+  page.on('requestfailed', r => r.url().includes('/images/minecraftuhc/') && failed.push(r.url()))
+  page.on('response', r => r.url().includes('/images/minecraftuhc/') && r.status() >= 400 && failed.push(`${r.status()} ${r.url()}`))
   await open(page)
   await test.step('the sidebar logo loads', async () => {
     const logo = main(page).getByRole('img', { name: '超極限生存競賽 · Minecraft UHC' })
@@ -182,6 +186,10 @@ test('UHC-L08 sidebar logo and background from the repo', async ({ page, request
   await test.step('the background is served', async () => {
     await expect(page.locator('[class*="minecraftuhc/bg.webp"]')).toHaveCSS('background-image', /\/images\/minecraftuhc\/bg\.webp/)
     expect((await get(request, '/images/minecraftuhc/bg.webp')).headers()['content-type']).toBe('image/webp')
+  })
+  await test.step('no console errors, no failed request for either file', async () => {
+    expect(errors).toEqual([])
+    expect(failed).toEqual([])
   })
 })
 
