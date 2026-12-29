@@ -1814,6 +1814,8 @@ export type Database = {
         }[]
       }
       sync_xp_awards: { Args: never; Returns: Json }
+      uhc_tournament: { Args: { p_id: string }; Returns: Json }
+      uhc_tournaments: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never

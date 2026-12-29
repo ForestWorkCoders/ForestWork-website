@@ -59,6 +59,12 @@ public = true
 file_size_limit = 65536
 allowed_mime_types = ["image/webp"]
 
+# Same bucket as migration 20261229120000_uhc_schema.sql creates in production
+[storage.buckets.minecraft-uhc]
+public = true
+file_size_limit = "2MiB"
+allowed_mime_types = ["image/webp"]
+
 [auth]
 enabled = false
 
