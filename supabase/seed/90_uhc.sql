@@ -61,3 +61,44 @@ values
   ('test-muhc-1', 'first_blood', 'test-acorn', null, 'Invented reason'),
   ('test-linjian-1', 'mvp', 'test-acorn', 2, null)
 on conflict do nothing;
+
+-- Page states. test-muhc-3: solo, no placement at all (no winner). test-xingta-1: named teams (one without a colour), a
+-- disqualified team, a YouTube link, Markdown with a table and script/onerror strings that must be sanitised away.
+-- test-linjian-2: story only, no teams (Information is the only tab).
+insert into uhc.tournaments (id, series_id, season, title, played_on, mc_version, team_format, videos, content_md)
+values
+  ('test-muhc-3', 'muhc', 3, 'Seed Cup 3', '2003-04-05', '1.12.2', 'FFA', '[]', 'Nobody won this invented cup.'),
+  ('test-xingta-1', 'xingta', null, 'Seed Star Cup', '2004-05-06', null, null,
+    '[{"url": "https://youtu.be/AAAAAAAAAAA", "title": ""}]',
+    $md$### Invented schedule
+
+| Minute | Event |
+| --- | --- |
+| 5 | Invented heal |
+| 40 | Invented border |
+
+<script>window.__uhcSeedXss = true</script>
+<img src="https://example.invalid/x.png" alt="Invented picture" onerror="window.__uhcSeedXss = true">$md$),
+  ('test-linjian-2', 'linjian', 2, 'Seed Woods 2', null, null, null, '[]', 'A story with no teams.')
+on conflict do nothing;
+
+insert into uhc.teams (id, tournament_id, round, name, colour, placement, disqualified)
+values
+  ('test-muhc-3-acorn', 'test-muhc-3', 1, null, null, null, false),
+  ('test-muhc-3-birch', 'test-muhc-3', 1, null, null, null, false),
+  ('test-xingta-1-owls', 'test-xingta-1', 1, 'Seed Owls', 'purple', 1, false),
+  ('test-xingta-1-otters', 'test-xingta-1', 1, 'Seed Otters', null, 2, false),
+  ('test-xingta-1-moles', 'test-xingta-1', 1, 'Seed Moles', 'gray', null, true)
+on conflict do nothing;
+
+insert into uhc.team_players (team_id, player_id)
+values
+  ('test-muhc-3-acorn', 'test-acorn'),
+  ('test-muhc-3-birch', 'test-birch'),
+  ('test-xingta-1-owls', 'test-acorn'),
+  ('test-xingta-1-owls', 'test-birch'),
+  ('test-xingta-1-otters', 'test-cedar'),
+  ('test-xingta-1-otters', 'test-daisy'),
+  ('test-xingta-1-moles', 'test-elm'),
+  ('test-xingta-1-moles', 'test-fern')
+on conflict do nothing;
