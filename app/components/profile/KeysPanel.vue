@@ -18,7 +18,10 @@ let copyTimer: ReturnType<typeof setTimeout> | undefined
 
 const dateFormat = new Intl.DateTimeFormat('zh-Hant-TW', { dateStyle: 'medium', timeZone: 'UTC' })
 const date = (iso: string | null) => (iso && !Number.isNaN(Date.parse(iso)) ? dateFormat.format(new Date(iso)) : null)
-const capsule = (appId: number) => `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${appId}/capsule_231x87.jpg`
+/** Steam's picture of the game; the default one without an app id or once Steam's failed to load */
+const capsule = (appId: number | null) => appId === null || failedCapsules.value.has(appId)
+  ? '/images/profile/default-steam-capsule.svg'
+  : `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${appId}/capsule_231x87.jpg`
 const redeemUrl = (key: string) => `https://store.steampowered.com/account/registerkey?key=${encodeURIComponent(key)}`
 
 async function load() {
@@ -114,14 +117,13 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
       >
         <div class="flex items-center gap-3">
           <img
-            v-if="k.steam_app_id != null && !failedCapsules.has(k.steam_app_id)"
             :src="capsule(k.steam_app_id)"
             width="116"
             height="44"
             loading="lazy"
             alt=""
             class="h-11 w-[116px] shrink-0 rounded-lg border border-default object-cover"
-            @error="failedCapsules.add(k.steam_app_id!)"
+            @error="k.steam_app_id !== null && failedCapsules.add(k.steam_app_id)"
           >
           <h3 class="min-w-0 break-words text-lg font-bold">
             {{ k.game_name }}
