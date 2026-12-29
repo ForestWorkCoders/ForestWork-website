@@ -102,6 +102,17 @@ describe('uhc functions', { skip }, () => {
     for (const long of ['rules', 'videos', 'content_md', 'poll']) assert.ok(!(long in raw), long)
   })
 
+  test('the list names each player once, by display name and by the name played under', async () => {
+    const names = async () => toTournamentList((await db.rpc('uhc_tournaments')).data, '').tournaments.find(t => t.id === ID)!.player_names
+    assert.deepEqual(await names(), ['A', 'B'])
+    psql(`update uhc.team_players set played_as = 'sqltest-alias' where team_id in ('sqltest-r1', 'sqltest-r2') and player_id = 'sqltest-a';
+      update uhc.team_players set played_as = 'B' where team_id = 'sqltest-r3';`)
+    assert.deepEqual([...await names()].sort(), ['A', 'B', 'sqltest-alias'])
+    psql(`delete from uhc.teams where tournament_id = '${ID}';`)
+    assert.deepEqual(await names(), [])
+    seed()
+  })
+
   test('an unknown id gives null', async () => {
     assert.equal(await detail('sqltest-none'), null)
   })

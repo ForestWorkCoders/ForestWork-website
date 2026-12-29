@@ -30,10 +30,15 @@ export interface UhcTournamentSummary {
   images: UhcImage[]
 }
 
+export interface UhcTournamentListItem extends UhcTournamentSummary {
+  /** Display names and the names played under, for the search */
+  player_names: string[]
+}
+
 /** Series in display order; tournaments by series, then season */
 export interface UhcTournamentList {
   series: UhcSeries[]
-  tournaments: UhcTournamentSummary[]
+  tournaments: UhcTournamentListItem[]
 }
 
 /** The mode vote held before a tournament */

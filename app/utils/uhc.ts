@@ -28,6 +28,10 @@ export function uhcName(t: Named) {
 
 export const uhcInitials = (t: Named) => (uhcTheme(t.theme) || t.title).slice(0, 2).toUpperCase()
 
+/** Series in their order, each one's latest season first. `tournaments` come oldest first, as /api/uhc sends them */
+export const uhcNewestFirst = <T extends Pick<UhcTournamentSummary, 'series_id'>>(series: { id: string }[], tournaments: T[]) =>
+  series.flatMap(s => tournaments.filter(t => t.series_id === s.id).reverse())
+
 /** yyyy-mm-dd, or yyyy-mm when the day is a placeholder */
 export const uhcDate = (t: Pick<UhcTournamentSummary, 'played_on' | 'played_on_month_only'>) =>
   (t.played_on_month_only ? t.played_on?.slice(0, 7) : t.played_on) ?? ''

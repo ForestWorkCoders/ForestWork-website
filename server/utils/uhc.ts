@@ -1,5 +1,5 @@
 // The uhc functions' jsonb -> what the page may see. Built field by field: unknown keys never pass through.
-import type { UhcAward, UhcImage, UhcPlayer, UhcPoll, UhcSeries, UhcTeam, UhcTournament, UhcTournamentList, UhcTournamentSummary } from '../../app/types/uhc.ts'
+import type { UhcAward, UhcImage, UhcPlayer, UhcPoll, UhcSeries, UhcTeam, UhcTournament, UhcTournamentList, UhcTournamentListItem, UhcTournamentSummary } from '../../app/types/uhc.ts'
 import { num, str } from './memberProfile.ts'
 
 type Row = Record<string, unknown>
@@ -34,6 +34,11 @@ const toSummary = (r: Row, base: string): UhcTournamentSummary => ({
   player_count: str(r.player_count),
   team_format: str(r.team_format),
   images: toImages(r.images, base)
+})
+
+const toListItem = (r: Row, base: string): UhcTournamentListItem => ({
+  ...toSummary(r, base),
+  player_names: Array.isArray(r.player_names) ? r.player_names.flatMap(n => str(n) ?? []) : []
 })
 
 const toPlayer = (r: Row): UhcPlayer => ({
@@ -79,7 +84,7 @@ const toPoll = (v: unknown): UhcPoll | null => {
 /** public.uhc_tournaments() jsonb */
 export function toTournamentList(data: unknown, base: string): UhcTournamentList {
   const list = (data ?? {}) as Row
-  return { series: rows(list.series).map(toSeries), tournaments: rows(list.tournaments).map(t => toSummary(t, base)) }
+  return { series: rows(list.series).map(toSeries), tournaments: rows(list.tournaments).map(t => toListItem(t, base)) }
 }
 
 /** public.uhc_tournament() jsonb; null for an unknown id */
