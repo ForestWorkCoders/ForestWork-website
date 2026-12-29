@@ -58,6 +58,8 @@ export interface UhcTournament extends UhcTournamentSummary {
   videos: { url: string, title: string }[]
   /** Raw Markdown: render it through a sanitizer */
   content_md: string | null
+  /** Who drew the tournament's logo */
+  logo_credit: string | null
   poll: UhcPoll | null
   /** By round, then placement (none last). The winners of a round are its teams with placement 1 */
   teams: UhcTeam[]

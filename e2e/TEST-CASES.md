@@ -210,6 +210,13 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | UHC-L04 | Sitemap lists the UHC list, rules and every tournament once | parse XML | #289 | automated (minecraftuhc-links.spec.ts) |
 | UHC-L05 | Desktop keyboard opens the menu, reaches both UHC entries, follows one; Escape closes it | Enter, Tab, Escape | #289 | automated (minecraftuhc-links.spec.ts) |
 
+## Minecraft UHC logos (#289)
+
+| ID | Case | How | Source | Status |
+|---|---|---|---|---|
+| UHC-G01 | List sidebar logo and background are the repo files | image src and computed style | #289 | automated (minecraftuhc-list.spec.ts) |
+| UHC-G02 | Tournament page shows the logo credit when stored, no line without one | seeded credit, seeded blank | #289 | automated (minecraftuhc-tournament.spec.ts) |
+
 ## CTF terminal
 
 | ID | Behaviour | How to check | Source | Status |

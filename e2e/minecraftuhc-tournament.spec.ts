@@ -1,7 +1,8 @@
 // Minecraft UHC tournament page (/games/minecraftuhc/tournaments/:id). Read-only, desktop and phone projects.
 // Date: 2026-12-29. Dev URL: BASE_URL (local production build on http://127.0.0.1:3217).
 // Scenarios:
-//   UHC-01 header facts (missing ones left out, month-only date as yyyy-mm), initials for a missing logo, breadcrumb and Rules hrefs
+//   UHC-01 header facts (missing ones left out, month-only date as yyyy-mm), initials for a missing logo, breadcrumb and Rules hrefs,
+//          logo credit shown when stored and left out when not
 //   UHC-02 tabs without data are hidden, default tab, ?tab=
 //   UHC-03 teams by colour with captain / spy badges
 //   UHC-04 solo round: one open card
@@ -55,6 +56,10 @@ test('UHC-01 header facts, initials and links', async ({ page }) => {
     for (const v of ['已結束 · Ended', '鷹の紫科技 · 特殊UHC', '1.12.2', '6(+?)', 'Teams of 2']) await expect(text(page, v).first()).toBeVisible()
     await expect(text(page, '時程 · Duration')).toHaveCount(0)
   })
+  await test.step('a stored logo credit shows', async () => {
+    await expect(text(page, '標誌設計 · Logo')).toBeVisible()
+    await expect(text(page, 'Invented Artist Mossfernwillowbrackenthistlecloverleaf')).toBeVisible()
+  })
   await test.step('a missing logo shows initials', async () => {
     await expect(text(page, 'ME')).toBeVisible()
     await expect(page.getByRole('img', { name: 'MUHC Seed Cup 1 · Meadow Test' })).toHaveCount(0)
@@ -73,7 +78,7 @@ test('UHC-01 header facts, initials and links', async ({ page }) => {
     await open(page, 'test-linjian-2')
     await expect(text(page, '狀態 · Status')).toBeVisible()
     await expect(text(page, '主辦方 · Organizer')).toBeVisible()
-    for (const l of ['時程 · Duration', '遊戲版本 · Version', '玩家人數 · Players', '隊伍形式 · Format']) await expect(text(page, l)).toHaveCount(0)
+    for (const l of ['時程 · Duration', '遊戲版本 · Version', '玩家人數 · Players', '隊伍形式 · Format', '標誌設計 · Logo']) await expect(text(page, l)).toHaveCount(0)
   })
 })
 

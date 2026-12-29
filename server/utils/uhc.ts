@@ -112,6 +112,7 @@ export function toTournament(data: unknown, base: string): UhcTournament | null 
       return url && /^https?:\/\//i.test(url) ? [{ url, title: str(v.title) ?? '' }] : []
     }),
     content_md: str(t.content_md),
+    logo_credit: str(t.logo_credit),
     poll: toPoll(t.poll),
     teams: rows(t.teams).map(toTeam),
     awards: rows(t.awards).map(toAward)

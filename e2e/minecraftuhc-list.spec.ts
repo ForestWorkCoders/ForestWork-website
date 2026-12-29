@@ -8,6 +8,7 @@
 //   UHC-L05 DETAILS opens the tournament page, its breadcrumb comes back; sidebar links
 //   UHC-L06 375px: no sideways scroll, no text under 12px, light and dark
 //   UHC-L07 axe on every state, light and dark
+//   UHC-L08 the sidebar logo and the background are the files in the repo
 // Known, pre-existing (A11Y-F2 in a11y-axe.spec.ts): in light mode the small text under the three tab labels is below
 // 4.5:1. It is the shared TournamentList, the same on /games/plazmaburst and /games/mahjongsoul. Only those nodes are
 // let through; they are still listed in the attached violations and in the test's annotations.
@@ -168,6 +169,19 @@ test('UHC-L05 DETAILS, breadcrumb back, sidebar links', async ({ page }) => {
     await page.getByRole('navigation', { name: 'breadcrumb' }).getByRole('link', { name: 'Minecraft UHC' }).click()
     await expect(page).toHaveURL(/\/games\/minecraftuhc$/)
     await expect(search(page)).toBeVisible()
+  })
+})
+
+test('UHC-L08 sidebar logo and background from the repo', async ({ page, request }) => {
+  await open(page)
+  await test.step('the sidebar logo loads', async () => {
+    const logo = main(page).getByRole('img', { name: '超極限生存競賽 · Minecraft UHC' })
+    await expect(logo).toHaveAttribute('src', '/images/minecraftuhc/logo.webp')
+    await expect.poll(() => logo.evaluate(e => (e as HTMLImageElement).naturalWidth)).toBe(512)
+  })
+  await test.step('the background is served', async () => {
+    await expect(page.locator('[class*="minecraftuhc/bg.webp"]')).toHaveCSS('background-image', /\/images\/minecraftuhc\/bg\.webp/)
+    expect((await get(request, '/images/minecraftuhc/bg.webp')).headers()['content-type']).toBe('image/webp')
   })
 })
 

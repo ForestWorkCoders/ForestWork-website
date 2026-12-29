@@ -61,6 +61,7 @@ test('toTournament: missing numbers stay null, player_uuid and non-http links ne
     rules: [{ name: 'R', note: '' }],
     videos: [{ url: 'https://example.com/v', title: '' }],
     content_md: null,
+    logo_credit: null,
     poll: null,
     teams: [{ ...team, players: [player] }],
     awards: [award]
@@ -84,6 +85,12 @@ test('toTournament: a poll keeps its options, won becomes a boolean', () => {
     ...poll,
     options: [{ label: 'A', text: null, votes: 3, won: true }, { label: 'B', text: 'b', votes: 1, won: false }]
   })
+})
+
+test('toTournament: the logo credit passes; a missing column, null or empty is null', () => {
+  const credit = (row: object) => toTournament(row, BASE)!.logo_credit
+  assert.equal(credit({ logo_credit: 'Invented Artist' }), 'Invented Artist')
+  for (const row of [{}, { logo_credit: null }, { logo_credit: '' }, { logo_credit: 1 }]) assert.equal(credit(row), null, JSON.stringify(row))
 })
 
 test('toTournament: an unknown id (null from the database) stays null', () => {
