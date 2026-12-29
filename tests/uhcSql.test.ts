@@ -1,7 +1,7 @@
 // SQL-level tests for schema `uhc`, public.uhc_tournaments() and public.uhc_tournament() (#289).
 // Needs the local Supabase stack (pnpm db:start) with the migrations applied; skips itself when it is not running.
-// `uhc` is not exposed, so the rows are written with psql. Invented tournament and players `sqltest-*`, removed again
-// at the end.
+// `uhc` is not exposed, so the rows are written with psql. Invented tournament `sqltest-cup`, players with uuids
+// 00000000-0000-4000-a000-* and one member, all removed again at the end. Never resets the database.
 import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -26,27 +26,37 @@ function psql(sql: string) {
   return r.stdout.trim()
 }
 
-const ID = 'sqltest-cup'
-const UUID = '00000000-0000-4000-8000-000000000289'
-const TABLES = ['series', 'tournaments', 'teams', 'team_players', 'players', 'awards']
+const ID = '00000000-0000-4000-a000-000000000289'
+const PLAYERS = '00000000-0000-4000-a000-'
+const A = `${PLAYERS}00000000000a`
+const B = `${PLAYERS}00000000000b`
+const MEMBER = '900000000000000289'
+const NOBODY = '900000000000000288' // no discord_users row
+const TABLES = ['series', 'tournaments', 'teams', 'team_players', 'players', 'awards', 'events']
+const HELPERS = ['person_json', 'teams_json', 'awards_json', 'events_json']
+const NAME_CALL = `uhc.shown_name('a', 'b', 'c')`
 
 const clean = () => psql(`
   delete from uhc.tournaments where id = '${ID}';
-  delete from uhc.players where id like 'sqltest-%';`)
+  delete from uhc.players where player_uuid::text like '${PLAYERS}%';
+  delete from public.discord_users where discord_id = ${MEMBER};`)
 
 function seed() {
   clean()
   psql(`
-    insert into uhc.tournaments (id, series_id, title) values ('${ID}', 'muhc', 'SQL test cup');
-    insert into uhc.players (id, display_name, player_uuid) values ('sqltest-a', 'A', '${UUID}'), ('sqltest-b', 'B', null);
+    insert into uhc.tournaments (id, code, series_id, title) values ('${ID}', 'sqltest-cup', 'muhc', 'SQL test cup');
+    insert into uhc.players (player_uuid, display_name, discord_id) values ('${A}', 'A', null), ('${B}', 'B', ${NOBODY});
     insert into uhc.teams (id, tournament_id, round, placement, disqualified) values
       ('sqltest-r3', '${ID}', 3, 1, false), ('sqltest-r2', '${ID}', 2, 1, false),
       ('sqltest-out', '${ID}', 1, null, true), ('sqltest-r1', '${ID}', 1, 1, false);
-    insert into uhc.team_players (team_id, player_id, survival_points, kills, role) values
-      ('sqltest-r1', 'sqltest-b', 2, 1, 'spy'), ('sqltest-r1', 'sqltest-a', null, null, 'captain'),
-      ('sqltest-r2', 'sqltest-a', null, null, null), ('sqltest-r3', 'sqltest-b', null, null, null),
-      ('sqltest-out', 'sqltest-b', null, null, null);
-    insert into uhc.awards (tournament_id, award, player_id, amount) values ('${ID}', 'miner', 'sqltest-a', 7);`)
+    insert into uhc.team_players (team_id, player_uuid, survival_points, kills, role) values
+      ('sqltest-r1', '${B}', 2, 1, 'spy'), ('sqltest-r1', '${A}', null, null, 'captain'),
+      ('sqltest-r2', '${A}', null, null, null), ('sqltest-r3', '${B}', null, null, null),
+      ('sqltest-out', '${B}', null, null, null);
+    insert into uhc.awards (tournament_id, award, player_uuid, amount) values ('${ID}', 'miner', '${A}', 7);
+    insert into uhc.events (tournament_id, round, position, type, clock_s, victim, killer) values
+      ('${ID}', 2, 1, 'glowing', null, null, null), ('${ID}', 1, 2, 'death', 90, '${B}', '${A}'),
+      ('${ID}', 1, 1, 'border_start', 60, null, null);`)
 }
 
 async function detail(id: string): Promise<UhcTournament | null> {
@@ -65,7 +75,10 @@ describe('uhc functions', { skip }, () => {
       ['sqltest-r1', 1, 1, false], ['sqltest-out', 1, null, true], ['sqltest-r2', 2, 1, false], ['sqltest-r3', 3, 1, false]
     ])
     assert.deepEqual(t.teams[0]!.players.map(p => [p.name, p.survival_points, p.kills]), [['A', null, null], ['B', 2, 1]])
-    assert.deepEqual(t.awards, [{ award: 'miner', player_id: 'sqltest-a', player_name: 'A', amount: 7, detail: null }])
+    assert.deepEqual(t.awards, [{ award: 'miner', player_uuid: A, name: 'A', minecraft_name: null, profile_id: null, amount: 7, detail: null }])
+    assert.deepEqual(t.events.map(e => [e.round, e.position, e.type, e.clock_s, e.victim?.name ?? null, e.killer?.name ?? null]), [
+      [1, 1, 'border_start', 60, null, null], [1, 2, 'death', 90, 'B', 'A'], [2, 1, 'glowing', null, null, null]
+    ])
     assert.equal(t.series.id, 'muhc')
     assert.equal(t.played_on, null)
   })
@@ -87,9 +100,58 @@ describe('uhc functions', { skip }, () => {
     psql(`update uhc.tournaments set played_on = null, played_on_month_only = false where id = '${ID}';`)
   })
 
-  test('neither function returns a player_uuid', async () => {
-    for (const { data } of [await db.rpc('uhc_tournament', { p_id: ID }), await db.rpc('uhc_tournaments')])
-      assert.doesNotMatch(JSON.stringify(data), new RegExp(`player_uuid|${UUID}`))
+  test('a Discord ID without a member never leaves; profile_id is null', async () => {
+    const { data } = await db.rpc('uhc_tournament', { p_id: ID })
+    assert.doesNotMatch(JSON.stringify(data), new RegExp(`discord|${NOBODY}`))
+    assert.deepEqual((await detail(ID))!.teams[0]!.players.map(p => p.profile_id), [null, null])
+    assert.doesNotMatch(JSON.stringify((await db.rpc('uhc_tournaments')).data), new RegExp(`discord|${NOBODY}`))
+  })
+
+  test('a member gives the name (nickname, then global name) and a profile_id string', async () => {
+    const b = async () => (await detail(ID))!.teams[0]!.players.find(p => p.player_uuid === B)!
+    psql(`insert into public.discord_users (discord_id, username, global_name, server_nick)
+        values (${MEMBER}, 'sqltest_member', 'sqltest-global', 'sqltest-nick');
+      update uhc.players set discord_id = ${MEMBER} where player_uuid = '${B}';`)
+    assert.deepEqual([(await b()).name, (await b()).profile_id], ['sqltest-nick', MEMBER])
+    psql(`update public.discord_users set server_nick = null where discord_id = ${MEMBER};`)
+    assert.equal((await b()).name, 'sqltest-global')
+    psql(`update public.discord_users set global_name = null where discord_id = ${MEMBER};`)
+    assert.deepEqual([(await b()).name, (await b()).profile_id], ['B', MEMBER])
+    seed()
+  })
+
+  test('a changed player uuid follows into seats, awards and events', async () => {
+    const next = `${PLAYERS}00000000000c`
+    psql(`update uhc.players set player_uuid = '${next}' where player_uuid = '${A}';`)
+    const t = (await detail(ID))!
+    assert.ok(t.teams[0]!.players.some(p => p.player_uuid === next))
+    assert.equal(t.awards[0]!.player_uuid, next)
+    assert.equal(t.events[1]!.killer!.player_uuid, next)
+    psql(`update uhc.players set player_uuid = '${PLAYERS}00000000000d' where player_uuid = '${B}';`)
+    assert.equal((await detail(ID))!.events[1]!.victim!.player_uuid, `${PLAYERS}00000000000d`)
+    seed()
+  })
+
+  test('events: victim exactly on a death, no killer or cause without one, no negatives, video_s needs a url', () => {
+    const insert = (columns: string, values: string) =>
+      run(`insert into uhc.events (tournament_id, position, ${columns}) values ('${ID}', 9, ${values});`).stderr
+    const bad: [string, string][] = [
+      ['type', `'death'`], ['type, victim', `'glowing', '${A}'`], ['type, killer', `'glowing', '${A}'`],
+      ['type, cause', `'glowing', 'lava'`], ['type', `'respawn'`], ['type, clock_s', `'glowing', -1`],
+      ['type, round', `'glowing', 0`], ['type, video_s', `'glowing', 5`], ['type, video_url, video_s', `'glowing', 'https://example.com/v', -1`]
+    ]
+    for (const [columns, values] of bad) assert.match(insert(columns, values), /violates check constraint/, `${columns}: ${values}`)
+    assert.match(run(`insert into uhc.events (tournament_id, position, type) values ('${ID}', -1, 'glowing');`).stderr, /violates check constraint/)
+    assert.match(insert('type, victim', `'death', '${PLAYERS}0000000000ff'`), /violates foreign key constraint/)
+  })
+
+  test('videos, banner and MvP picture come through the detail; the list leaves them out', async () => {
+    psql(`update uhc.tournaments set banner = 'banner/x.webp', mvp_image = 'mvp/x.webp',
+      videos = '[{"url": "https://example.com/v", "title": "V", "kind": "montage", "embed": true}]' where id = '${ID}';`)
+    const t = (await detail(ID))!
+    assert.deepEqual([t.code, t.banner, t.mvp_image], ['sqltest-cup', '/banner/x.webp', '/mvp/x.webp'])
+    assert.deepEqual(t.videos, [{ url: 'https://example.com/v', title: 'V', kind: 'montage', embed: true }])
+    seed()
   })
 
   test('the list holds the series in order and the tournament without its long fields', async () => {
@@ -99,17 +161,41 @@ describe('uhc functions', { skip }, () => {
     assert.deepEqual(list.series.map(s => s.id), ['linjian', 'xingta', 'muhc'])
     assert.ok(list.tournaments.some(t => t.id === ID))
     const raw = (data as { tournaments: object[] }).tournaments[0]!
-    for (const long of ['rules', 'videos', 'content_md', 'poll']) assert.ok(!(long in raw), long)
+    for (const long of ['rules', 'videos', 'content_md', 'poll', 'banner', 'mvp_image']) assert.ok(!(long in raw), long)
   })
 
   test('the list names each player once, by display name and by the name played under', async () => {
     const names = async () => toTournamentList((await db.rpc('uhc_tournaments')).data, '').tournaments.find(t => t.id === ID)!.player_names
     assert.deepEqual(await names(), ['A', 'B'])
-    psql(`update uhc.team_players set played_as = 'sqltest-alias' where team_id in ('sqltest-r1', 'sqltest-r2') and player_id = 'sqltest-a';
+    psql(`update uhc.team_players set played_as = 'sqltest-alias' where team_id in ('sqltest-r1', 'sqltest-r2') and player_uuid = '${A}';
       update uhc.team_players set played_as = 'B' where team_id = 'sqltest-r3';`)
     assert.deepEqual([...await names()].sort(), ['A', 'B', 'sqltest-alias'])
     psql(`delete from uhc.teams where tournament_id = '${ID}';`)
     assert.deepEqual(await names(), [])
+    seed()
+  })
+
+  test('the list also holds the name a member is shown by, and never the Discord ID', async () => {
+    const list = async () => (await db.rpc('uhc_tournaments')).data
+    const names = async () => [...toTournamentList(await list(), '').tournaments.find(t => t.id === ID)!.player_names].sort()
+    psql(`insert into public.discord_users (discord_id, username, global_name, server_nick)
+        values (${MEMBER}, 'sqltest_member', 'sqltest-global', 'sqltest-nick');
+      update uhc.players set discord_id = ${MEMBER} where player_uuid = '${B}';`)
+    assert.deepEqual(await names(), ['A', 'B', 'sqltest-nick'])
+    assert.doesNotMatch(JSON.stringify(await list()), new RegExp(`discord|${MEMBER}`))
+    psql(`update public.discord_users set server_nick = '' where discord_id = ${MEMBER};`)
+    assert.deepEqual(await names(), ['A', 'B', 'sqltest-global'])
+    seed()
+  })
+
+  test('banner_360 comes through the detail only, is off by default and needs a banner', async () => {
+    const set = (banner: string) => run(`update uhc.tournaments set banner = ${banner}, banner_360 = true where id = '${ID}';`)
+    assert.equal((await detail(ID))!.banner_360, false)
+    assert.match(set('null').stderr, /violates check constraint/)
+    assert.equal(set(`'banner/x.webp'`).status, 0)
+    assert.equal((await detail(ID))!.banner_360, true)
+    const rows = ((await db.rpc('uhc_tournaments')).data as { tournaments: object[] }).tournaments
+    assert.ok(rows.every(row => !('banner_360' in row)))
     seed()
   })
 
@@ -124,7 +210,11 @@ describe('uhc functions', { skip }, () => {
   })
 
   test('an unknown id gives null', async () => {
-    assert.equal(await detail('sqltest-none'), null)
+    assert.equal(await detail(`${PLAYERS}00000000dead`), null)
+  })
+
+  test('a malformed id is refused by the database', async () => {
+    assert.equal((await db.rpc('uhc_tournament', { p_id: 'sqltest-cup' })).error?.code, '22P02')
   })
 
   test('the local seed can run twice', () => {
@@ -132,12 +222,13 @@ describe('uhc functions', { skip }, () => {
     psql(sql)
     psql(sql)
     assert.equal(psql(`select string_agg(role, ',' order by role) from uhc.team_players where team_id like 'test-%'`), 'captain,spy')
-    assert.equal(psql(`select string_agg(id, ',') from uhc.tournaments where id like 'test-%' and played_on_month_only`), 'test-linjian-1')
+    assert.equal(psql(`select string_agg(code, ',') from uhc.tournaments where code like 'test-%' and played_on_month_only`), 'test-linjian-1')
   })
 
   test('anon and authenticated reach no table and no function', async () => {
     for (const role of ['anon', 'authenticated']) {
-      for (const sql of [...TABLES.map(t => `select * from uhc.${t}`), 'select public.uhc_tournaments()', `select public.uhc_tournament('${ID}')`])
+      const calls = ['public.uhc_tournaments()', `public.uhc_tournament('${ID}')`, ...HELPERS.map(f => `uhc.${f}('${ID}')`), NAME_CALL]
+      for (const sql of [...TABLES.map(t => `select * from uhc.${t}`), ...calls.map(c => `select ${c}`)])
         assert.match(run(`set role ${role}; ${sql};`).stderr, /permission denied/, `${role}: ${sql}`)
     }
     const anon = client('publishable')

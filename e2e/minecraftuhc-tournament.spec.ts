@@ -1,5 +1,5 @@
 // Minecraft UHC tournament page (/games/minecraftuhc/tournaments/:id). Read-only, desktop and phone projects.
-// Date: 2026-12-29. Dev URL: BASE_URL (local production build on http://127.0.0.1:3217).
+// Date: 2026-12-29, extended 2026-12-30 (UHC-14, UHC-15, malformed ids). Dev URL: BASE_URL (local production build on http://127.0.0.1:3217).
 // Scenarios:
 //   UHC-01 header facts (missing ones left out, month-only date as yyyy-mm), initials for a missing logo, breadcrumb and Rules hrefs,
 //          logo credit shown when stored and left out when not
@@ -11,11 +11,14 @@
 //   UHC-07 awards table ordered by name, VODs
 //   UHC-08 mode poll: share of all votes, chosen option marked by an icon
 //   UHC-09 content_md is sanitised
-//   UHC-10 unknown id shows the error state
+//   UHC-10 an unknown address, the old code of a tournament included, shows the error state; malformed ids are 404 in the API
 //   UHC-11 375px: no sideways scroll, no text under 12px, light and dark
 //   UHC-12 axe on every state, light and dark
 //   UHC-13 a long logo credit wraps inside its cell at 1280px and 375px; no line without a credit; no console errors
-// Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, ids test-*). Skipped anywhere else
+//   UHC-14 a member goes by nickname and has a profile_id; a Discord ID without a member is in neither the API nor the HTML;
+//          no merged award keys (diamond, mvp, pvm). The pages do not link to profiles yet
+//   UHC-15 the logo is asked for as logo/<code>.webp, on the tournament page and the list
+// Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, codes test-*). Skipped anywhere else
 // (preview, production, a stack without the seed). Nothing is written.
 // The rules page and the series page do not exist yet: only their addresses are checked.
 // Run: BASE_URL=http://127.0.0.1:3217 npx playwright test e2e/minecraftuhc-tournament.spec.ts
@@ -23,7 +26,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { get, hydrated, isLocal, noHScroll, watchErrors } from './helpers'
+import { get, html, hydrated, isLocal, noHScroll, UHC_SEED, uhcSeedPath, watchErrors } from './helpers'
 
 const BASE = '/games/minecraftuhc/tournaments'
 const INFO = '賽事資訊 · Information'
@@ -36,12 +39,12 @@ const NO_WINNER = '本屆沒有勝者紀錄 · No winner recorded'
 
 test.beforeEach(async ({ request }) => {
   test.skip(!isLocal(), 'invented UHC seed rows exist only on the local stack')
-  const res = await get(request, '/api/uhc/tournaments/test-muhc-1')
+  const res = await get(request, `/api/uhc/tournaments/${UHC_SEED['test-muhc-1']}`)
   test.skip(res.status() === 404, 'supabase/seed/90_uhc.sql is not loaded')
 })
 
 async function open(page: Page, path: string) {
-  await page.goto(`${BASE}/${path}`)
+  await page.goto(`${BASE}/${uhcSeedPath(path)}`)
   await hydrated(page)
   await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
 }
@@ -133,7 +136,8 @@ test('UHC-03 teams by colour with captain and spy badges', async ({ page }) => {
   await test.step('the blue card shows its spy', async () => {
     await button(page, '蓝队 · Blue').click()
     await expect(text(page, 'spy')).toBeVisible()
-    for (const n of ['Cedar', 'Daisy']) await expect(page.getByRole('img', { name: n })).toBeVisible()
+    // Daisy is linked to a seed member, so she goes by the member's nickname
+    for (const n of ['Cedar', 'MossKnight']) await expect(page.getByRole('img', { name: n })).toBeVisible()
   })
 })
 
@@ -204,6 +208,11 @@ test('UHC-07 awards ordered by name, and VODs', async ({ page }) => {
     await open(page, 'test-muhc-1?tab=stats')
     await expect(rows(page)).toHaveText([/PLAYER\s*AWARDS/, /Acorn\s*第一滴血\s*Invented reason/, /Cedar\s*矿工\s*12/])
   })
+  await test.step('the merged and new award labels', async () => {
+    await open(page, 'test-linjian-1?tab=stats')
+    for (const l of ['PvP战神', '殺怪王', '金蘋果消耗王', '弓箭神射手', '坦克']) await expect(panel(page).getByText(l, { exact: true })).toBeVisible()
+    await open(page, 'test-muhc-1?tab=stats')
+  })
   await test.step('VODs: a titled video', async () => {
     await page.getByRole('tab', { name: VODS }).click()
     await expect(panel(page).getByRole('link', { name: 'Seed stream' })).toHaveAttribute('href', 'https://example.com/seed-video')
@@ -248,6 +257,17 @@ test('UHC-10 unknown id shows the error state', async ({ page }) => {
   await hydrated(page)
   await expect(page.getByRole('alert')).toContainText('無法載入賽事資料 · Couldn\'t load this tournament')
   await expect(page.getByRole('button', { name: '重新載入 · Retry' })).toBeVisible()
+  await test.step('a code is not an address', async () => {
+    await page.goto(`${BASE}/test-muhc-1`)
+    await expect(page.getByRole('alert')).toBeVisible()
+    expect((await page.request.get('/api/uhc/tournaments/test-muhc-1')).status()).toBe(404)
+  })
+  await test.step('malformed and unknown ids are 404', async () => {
+    const uuid = UHC_SEED['test-muhc-1']!
+    for (const id of ['123', uuid.slice(0, -1), `${uuid}0`, uuid.replaceAll('-', ''), `${uuid.slice(0, -1)}g`, '00000000-0000-4000-9000-999999999999']) {
+      expect((await page.request.get(`/api/uhc/tournaments/${id}`)).status(), id).toBe(404)
+    }
+  })
 })
 
 // Every state worth a layout check and an axe scan
@@ -348,4 +368,47 @@ test('UHC-13 a long logo credit wraps inside its cell, none without one', async 
     await expect(text(page, '標誌設計 · Logo')).toHaveCount(0)
   })
   expect(errors).toEqual([])
+})
+
+test('UHC-14 members, Discord IDs without a member, and award keys', async ({ request }) => {
+  // supabase/seed: Daisy is linked to the member MossKnight; Fern's Discord ID has no member
+  const MEMBER = '900000000000000002'
+  const NOT_A_MEMBER = '900000000000000099'
+  const uuid = UHC_SEED['test-muhc-1']!
+  const body = await (await get(request, `/api/uhc/tournaments/${uuid}`)).text()
+  const players: { name: string, profile_id: string | null }[] = (JSON.parse(body) as { teams: { players: { name: string, profile_id: string | null }[] }[] }).teams.flatMap(t => t.players)
+  await test.step('the member goes by nickname and carries a profile_id', async () => {
+    expect(players.find(p => p.name === 'MossKnight')?.profile_id).toBe(MEMBER)
+  })
+  await test.step('the non-member has a plain name and no profile_id', async () => {
+    expect(players.find(p => p.name === 'Fern')).toMatchObject({ profile_id: null })
+  })
+  await test.step('the non-member Discord ID is in neither the API nor the page HTML', async () => {
+    expect(body).not.toContain(NOT_A_MEMBER)
+    const page = await html(request, `${BASE}/${uuid}`)
+    expect(page).toContain('Fern')
+    expect(page).not.toContain(NOT_A_MEMBER)
+  })
+  await test.step('no seed tournament gives a merged award key', async () => {
+    for (const id of Object.values(UHC_SEED)) {
+      const { awards } = await (await get(request, `/api/uhc/tournaments/${id}`)).json() as { awards: { award: string }[] }
+      expect(awards.filter(a => ['diamond', 'mvp', 'pvm'].includes(a.award)), id).toEqual([])
+    }
+  })
+})
+
+test('UHC-15 the logo file is named by the tournament code', async ({ page }) => {
+  const logo = (code: string) => page.waitForRequest(r => r.url().endsWith(`/storage/v1/object/public/minecraft-uhc/logo/${code}.webp`))
+  await test.step('on the tournament page', async () => {
+    const asked = logo('test-muhc-1')
+    await open(page, 'test-muhc-1')
+    await asked
+  })
+  await test.step('on the list', async () => {
+    const asked = logo('test-muhc-3')
+    await page.goto('/games/minecraftuhc')
+    await hydrated(page)
+    await page.getByRole('textbox', { name: 'Search Past Tournaments...' }).fill('Seed Cup 3')
+    await asked
+  })
 })

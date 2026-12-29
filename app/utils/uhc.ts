@@ -36,7 +36,7 @@ export const uhcNewestFirst = <T extends Pick<UhcTournamentSummary, 'series_id'>
 export const uhcDate = (t: Pick<UhcTournamentSummary, 'played_on' | 'played_on_month_only'>) =>
   (t.played_on_month_only ? t.played_on?.slice(0, 7) : t.played_on) ?? ''
 
-/** A webp in the public bucket `minecraft-uhc`: logo/<tournament id> or awards/award-<award> */
+/** A webp in the public bucket `minecraft-uhc`: logo/<tournament code> or awards/award-<award> */
 export const uhcLogoUrl = (supabaseUrl: string, path: string) =>
   `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/public/minecraft-uhc/${path}.webp`
 

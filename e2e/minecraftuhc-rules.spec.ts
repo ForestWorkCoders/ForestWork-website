@@ -17,7 +17,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { createHash } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { get, hydrated, isLocal, noHScroll } from './helpers'
+import { get, hydrated, isLocal, noHScroll, UHC_SEED } from './helpers'
 
 const LIST = '/games/minecraftuhc'
 const RULES = '/games/minecraftuhc/rules'
@@ -69,10 +69,10 @@ test('UHC-R02 the list page link opens the rules', async ({ page }) => {
 
 test('UHC-R03 the tournament page link opens the rules', async ({ page, request }) => {
   test.skip(!isLocal(), 'invented UHC seed rows exist only on the local stack')
-  const seed = await get(request, '/api/uhc/tournaments/test-muhc-3')
+  const seed = await get(request, `/api/uhc/tournaments/${UHC_SEED['test-muhc-3']}`)
   test.skip(seed.status() === 404, 'supabase/seed/90_uhc.sql is not loaded')
   await test.step('open a tournament page', async () => {
-    await open(page, `${LIST}/tournaments/test-muhc-3`)
+    await open(page, `${LIST}/tournaments/${UHC_SEED['test-muhc-3']}`)
   })
   await test.step('click 「Rules · 賽規」', async () => {
     await opensRulesTab(page, 'Rules · 賽規')

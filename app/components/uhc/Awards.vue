@@ -5,9 +5,8 @@ import type { UhcAward } from '~/types/uhc'
 const props = defineProps<{ awards: UhcAward[] }>()
 
 const LABELS: Record<string, string> = {
-  miner: '矿工', rich: '大富豪', mob_slayer: '杀怪王', first_blood: '第一滴血', first_streamer: '第一主播',
-  pvp_god: 'PvP战神', thunder_god: '雷神', mvp: 'MvP', pvm: 'PvM', gapple: 'Gapple', diamond: 'Diamond',
-  arrow: 'Arrow', blocker: 'Blocker'
+  miner: '矿工', rich: '大富豪', mob_slayer: '殺怪王', first_blood: '第一滴血', first_streamer: '第一主播',
+  pvp_god: 'PvP战神', thunder_god: '雷神', gapple: '金蘋果消耗王', arrow: '弓箭神射手', blocker: '坦克'
 }
 // The icon files are named by the Chinese label; an award without one shows the medal
 const ICONS = ['miner', 'rich', 'mob_slayer', 'first_blood', 'first_streamer', 'pvp_god', 'thunder_god']
@@ -25,9 +24,9 @@ const value = (a: UhcAward) => [a.amount, a.detail].filter(v => v !== null).join
 const players = computed(() => {
   const byPlayer = new Map<string, { id: string, name: string, awards: UhcAward[] }>()
   for (const a of props.awards) {
-    const player = byPlayer.get(a.player_id) ?? { id: a.player_id, name: a.player_name, awards: [] }
+    const player = byPlayer.get(a.player_uuid) ?? { id: a.player_uuid, name: a.name, awards: [] }
     player.awards.push(a)
-    byPlayer.set(a.player_id, player)
+    byPlayer.set(a.player_uuid, player)
   }
   return [...byPlayer.values()].sort((a, b) => a.name.localeCompare(b.name, 'en'))
 })

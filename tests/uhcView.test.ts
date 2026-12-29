@@ -32,7 +32,7 @@ test('uhcDate: a placeholder day is never shown', () => {
 })
 
 test('uhcTeamLabel and uhcIsSolo: colour stands in for a missing name', () => {
-  const player = { id: 'p', name: 'P', minecraft_name: null, played_as: null, survival_points: null, kills: null, role: null }
+  const player = { player_uuid: 'p', name: 'P', minecraft_name: null, profile_id: null, played_as: null, survival_points: null, kills: null, role: null }
   assert.equal(uhcTeamLabel({ name: null, colour: 'red', players: [player] }), '红队 · Red')
   assert.equal(uhcTeamLabel({ name: null, colour: null, players: [player] }), 'P')
   assert.equal(uhcResultLabel({ name: null, colour: 'red', players: [player] }, true), 'P')

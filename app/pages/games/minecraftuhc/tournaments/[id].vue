@@ -21,7 +21,7 @@ onMounted(() => {
 })
 const header = computed(() => tourney.value && {
   title: name.value,
-  imageUrl: mounted.value ? uhcLogoUrl(supabaseUrl, `logo/${tourney.value.id}`) : undefined,
+  imageUrl: mounted.value ? uhcLogoUrl(supabaseUrl, `logo/${tourney.value.code}`) : undefined,
   status: '已結束 · Ended'
 })
 
