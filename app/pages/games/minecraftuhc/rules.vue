@@ -21,6 +21,7 @@ useHead({
           separator="i-lucide-chevron-right"
           :ui="{
             wrapper: 'flex flex-wrap items-center gap-1.5',
+            list: 'flex-wrap',
             li: 'flex items-center gap-1.5',
             base: 'text-sm font-semibold tracking-wide transition-colors',
             active: 'text-emerald-700 dark:text-emerald-400 cursor-default drop-shadow-md',
@@ -93,7 +94,7 @@ useHead({
             icon="i-lucide-external-link"
             class="font-bold tracking-widest shadow-md hover:shadow-lg transition-shadow"
           >
-            How to read the rules on mobile
+            全螢幕開啟規則
           </UButton>
         </div>
       </div>

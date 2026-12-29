@@ -30,7 +30,7 @@ const PHONE = { width: 375, height: 812 }
 const heading = (page: Page) => page.getByRole('heading', { level: 1, name: '賽事通用規則' })
 const frame = (page: Page) => page.getByTitle('Minecraft UHC General Rules')
 const downloadButton = (page: Page) => page.getByRole('link', { name: '下載 PDF 版' })
-const mobileButton = (page: Page) => page.getByRole('link', { name: 'How to read the rules on mobile' })
+const mobileButton = (page: Page) => page.getByRole('link', { name: '全螢幕開啟規則' })
 
 async function open(page: Page, path = RULES) {
   await page.goto(path)
