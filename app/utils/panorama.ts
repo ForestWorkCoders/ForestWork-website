@@ -29,3 +29,12 @@ export function panoramaKey(view: PanoramaView, key: string): PanoramaView | nul
   const step = KEYS[key]
   return step ? panoramaTurn(view, step[0] * PANORAMA_KEY_STEP, step[1] * PANORAMA_KEY_STEP) : null
 }
+
+/** Pixels a finger travels before its direction counts: past the wobble of a tap, still felt as immediate */
+export const PANORAMA_SWIPE_SLOP = 10
+
+/** What a finger this far from where it went down is doing; null while it is too early to tell */
+export function panoramaSwipe(dx: number, dy: number): 'turn' | 'scroll' | null {
+  if (Math.hypot(dx, dy) < PANORAMA_SWIPE_SLOP) return null
+  return Math.abs(dx) > Math.abs(dy) ? 'turn' : 'scroll'
+}

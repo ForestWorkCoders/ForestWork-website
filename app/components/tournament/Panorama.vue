@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A 360° (equirectangular) picture to look around in. It is the flat picture until the viewer has drawn over it,
 // and stays flat without WebGL2 or when the viewer's code cannot be downloaded. The parent keys it by `src`.
-import { panoramaDrag, panoramaKey, type PanoramaView } from '~/utils/panorama'
+import { panoramaDrag, panoramaKey, panoramaSwipe, type PanoramaView } from '~/utils/panorama'
 import type { createPanorama } from '~/utils/panoramaGl'
 
 const props = defineProps<{ src: string, label: string }>()
@@ -18,7 +18,7 @@ let view: PanoramaView = { yaw: 0, pitch: 0 }
 let viewer: ReturnType<typeof createPanorama> = null
 let observer: ResizeObserver | undefined
 // The one pointer that is dragging: a second finger is ignored until it ends
-let held: { id: number, x: number, y: number } | null = null
+let held: { id: number, x: number, y: number, swipe: ReturnType<typeof panoramaSwipe> } | null = null
 
 function stop() {
   observer?.disconnect()
@@ -50,16 +50,24 @@ function look(next: PanoramaView) {
 
 function press(e: PointerEvent) {
   if (e.button !== 0 || held) return
-  held = { id: e.pointerId, x: e.clientX, y: e.clientY }
+  // A mouse drags at once; a finger first has to show which way it is going
+  held = { id: e.pointerId, x: e.clientX, y: e.clientY, swipe: e.pointerType === 'touch' ? null : 'turn' }
   canvas.value?.setPointerCapture(e.pointerId)
 }
 
 function move(e: PointerEvent) {
-  if (held?.id !== e.pointerId) return
+  if (held?.id !== e.pointerId || held.swipe === 'scroll') return
+  const dx = e.clientX - held.x
+  const dy = e.clientY - held.y
+  if (!held.swipe) {
+    held.swipe = panoramaSwipe(dx, dy)
+    // The turn starts where it is recognised, so nothing jumps
+    if (held.swipe === 'turn') Object.assign(held, { x: e.clientX, y: e.clientY })
+    return
+  }
   // A finger turns sideways only: up and down scrolls the page
-  const dy = e.pointerType === 'touch' ? 0 : e.clientY - held.y
-  look(panoramaDrag(view, e.clientX - held.x, dy, canvas.value!.clientWidth))
-  held = { id: e.pointerId, x: e.clientX, y: e.clientY }
+  look(panoramaDrag(view, dx, e.pointerType === 'touch' ? 0 : dy, canvas.value!.clientWidth))
+  Object.assign(held, { x: e.clientX, y: e.clientY })
 }
 
 function release(e: PointerEvent) {

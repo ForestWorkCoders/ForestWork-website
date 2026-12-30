@@ -15,6 +15,7 @@
 //   PAN-12 (phone) a second finger neither moves the view nor ends the first finger's drag (QA-FW-WL18j-01)
 //   PAN-13 the viewer's code fails to download: flat picture, nothing focusable, no error page (QA-FW-WL18j-03)
 //   PAN-14 the hint leaves after the first turn, stays away, and covers at most half the banner on a phone
+//   PAN-15 (phone) a slanted scroll swipe scrolls and leaves view and hint; a sideways one turns without a jump (QA-FW-WL18j-10)
 // Preconditions: local stack seeded by supabase/seed/90_uhc.sql (test-muhc-1 has banner_360). Skipped anywhere else.
 // The seed has no picture file, so a 2:1 grid drawn in the browser is served in its place. Nothing is written.
 // Run: BASE_URL=http://127.0.0.1:3232 npx playwright test e2e/minecraftuhc-panorama.spec.ts
@@ -304,23 +305,28 @@ test('PAN-04 mouse drag turns the view; the wheel scrolls the page', async ({ pa
   })
 })
 
-test('PAN-05 touch: sideways turns the view, up and down scrolls the page', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'touch')
-  await openViewer(page)
+/** One finger from the middle of the viewer, in many small moves. Raw touch events: the browser's own gesture handling
+ *  then honours touch-action and cancels the pointer when it pans, as on a phone.
+ *  (Input.synthesizeScrollGesture does not scroll in headless Chromium, not even from a heading.) */
+async function swiper(page: Page) {
   const cdp = await page.context().newCDPSession(page)
-  // Raw touch events: the browser's own gesture handling then honours touch-action, as on a phone.
-  // (Input.synthesizeScrollGesture does not scroll in headless Chromium, not even from a heading.)
   const frame = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(null))))
-  const swipe = async (dx: number, dy: number) => {
+  return async (dx: number, dy: number, moves = 12) => {
     const box = (await viewer(page).boundingBox())!
     const at = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
-    for (let i = 1; i <= 12; i++) {
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + dx * i / 12, y: at.y + dy * i / 12 }] })
+    for (let i = 1; i <= moves; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + dx * i / moves, y: at.y + dy * i / moves }] })
       await frame()
     }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   }
+}
+
+test('PAN-05 touch: sideways turns the view, up and down scrolls the page', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'touch')
+  await openViewer(page)
+  const swipe = await swiper(page)
   await test.step('swipe left: the view turns, the page stays', async () => {
     const start = await shot(viewer(page))
     const y = await scrollY(page)
@@ -541,15 +547,20 @@ test('PAN-12 touch: only the first finger turns the view', async ({ page }, info
   }
   const changed = async (from: Buffer) => (await compare(page, from, await shot(viewer(page)))).changed
   await viewer(page).evaluate(c => c.addEventListener('pointerup', () => c.dataset.ups = `${Number(c.dataset.ups ?? 0) + 1}`))
-  const start = await shot(viewer(page))
-  await test.step('two fingers down, the first moves 1px and back: the view is where it was', async () => {
+  let start!: Buffer
+  await test.step('the first finger starts a drag', async () => {
     await touch('touchStart', first)
+    for (let i = 0; i < 2; i++) await touch('touchMove', Object.assign(first, { x: first.x + 20 }))
+    start = await shot(viewer(page))
+  })
+  await test.step('a second finger lands, the first moves 1px and back: the view is where it was', async () => {
     await touch('touchStart', first, second)
     await touch('touchMove', { ...first, x: first.x + 1 }, second)
     await touch('touchMove', first, second)
     expect(await changed(start)).toBeLessThan(0.01)
   })
   await test.step('the second finger moves: nothing turns', async () => {
+    await touch('touchMove', first, { ...second, x: second.x - 40 })
     await touch('touchMove', first, { ...second, x: second.x - 80 })
     expect(await changed(start)).toBeLessThan(0.01)
   })
@@ -639,6 +650,38 @@ test('PAN-14 the hint leaves after the first turn and stays away', async ({ page
     await page.mouse.down()
     await page.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 5 })
     await page.mouse.up()
+    await expect(hint(page)).toHaveCount(0)
+  })
+})
+
+/** A swipe that the browser takes as a scroll: the view and the hint are left as they were */
+async function scrollsOnly(page: Page, swipe: Awaited<ReturnType<typeof swiper>>, dx: number, dy: number) {
+  const start = await shot(viewer(page))
+  const y = await scrollY(page)
+  await swipe(dx, dy, 50)
+  await expect.poll(() => scrollY(page)).toBeGreaterThan(y + 50)
+  expect((await compare(page, start, await shot(viewer(page)))).changed).toBeLessThan(0.01)
+  await expect(hint(page)).toBeVisible()
+}
+
+test('PAN-15 touch: a slanted scroll swipe leaves view and hint, a sideways one turns', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'touch')
+  await openViewer(page)
+  const swipe = await swiper(page)
+  await test.step('mostly up, slanted: the page scrolls, the view and the hint stay', () => scrollsOnly(page, swipe, -30, -150))
+  await viewer(page).evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await test.step('the move that shows it is sideways does not jump the view', async () => {
+    const start = await shot(viewer(page))
+    await swipe(-24, 3, 1)
+    expect((await compare(page, start, await shot(viewer(page)))).changed).toBeLessThan(0.01)
+    await expect(hint(page)).toBeVisible()
+  })
+  await test.step('mostly sideways, slanted: the view turns, the page stays, the hint leaves', async () => {
+    const start = await shot(viewer(page))
+    const y = await scrollY(page)
+    await swipe(-130, -30, 50)
+    await turned(page, start)
+    expect(await scrollY(page)).toBe(y)
     await expect(hint(page)).toHaveCount(0)
   })
 })

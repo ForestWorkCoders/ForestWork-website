@@ -1,7 +1,7 @@
 // Run with: pnpm test  (node's built-in test runner)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PANORAMA_HFOV, PANORAMA_KEY_STEP, PANORAMA_MAX_PITCH, panoramaDrag, panoramaKey, panoramaTurn } from '../app/utils/panorama.ts'
+import { PANORAMA_HFOV, PANORAMA_KEY_STEP, PANORAMA_MAX_PITCH, PANORAMA_SWIPE_SLOP, panoramaDrag, panoramaKey, panoramaSwipe, panoramaTurn } from '../app/utils/panorama.ts'
 
 const ahead = { yaw: 0, pitch: 0 }
 const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`)
@@ -29,4 +29,13 @@ test('panoramaKey: arrows look that way, other keys do nothing', () => {
   close(panoramaKey(ahead, 'ArrowUp')!.pitch, PANORAMA_KEY_STEP)
   close(panoramaKey(ahead, 'ArrowDown')!.pitch, -PANORAMA_KEY_STEP)
   for (const key of ['Tab', 'Enter', ' ', 'PageDown']) assert.equal(panoramaKey(ahead, key), null, key)
+})
+
+test('panoramaSwipe: judged once it has travelled, sideways turns, anything else scrolls', () => {
+  assert.equal(panoramaSwipe(PANORAMA_SWIPE_SLOP - 1, 0), null)
+  assert.equal(panoramaSwipe(6, -7), null)
+  assert.equal(panoramaSwipe(-PANORAMA_SWIPE_SLOP, 0), 'turn')
+  assert.equal(panoramaSwipe(12, -5), 'turn')
+  assert.equal(panoramaSwipe(-3, -25), 'scroll')
+  assert.equal(panoramaSwipe(20, 20), 'scroll')
 })
