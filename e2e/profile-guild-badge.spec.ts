@@ -2,12 +2,12 @@
 // Dev URL: BASE_URL=http://127.0.0.1:3218 (a local dev server started with DUMMY env only; never prod).
 // Preconditions: none. /api/auth/me, the profile API and the image hosts are stubbed with page.route (invented member
 //   only), so the run touches no database or Discord. Navigation is client-side, as in profile-page.spec.ts.
-// Screenshots only with SHOTS=1, written to SHOTS_DIR (default docs/qa/screenshots).
+// Screenshots only with SHOTS=1, written to SHOTS_DIR (default: guild-badge-shots in this run's output folder).
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { test, expect } from './fixtures'
+import { test, expect, runFile } from './fixtures'
 import { hydrated, noHScroll } from './helpers'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64')
@@ -97,7 +97,7 @@ for (const [name, state] of Object.entries(STATES)) {
 
 test('guild badge: screenshots of the never-in-server profile (SHOTS=1)', async ({ page }) => {
   test.skip(!process.env.SHOTS || test.info().project.name !== 'desktop', 'set SHOTS=1; sizes are set here, so one project is enough')
-  const dir = process.env.SHOTS_DIR || 'docs/qa/screenshots'
+  const dir = process.env.SHOTS_DIR || runFile('guild-badge-shots')
   mkdirSync(dir, { recursive: true })
   await openProfile(page, STATES['never in server'])
   for (const width of [1280, 375]) {

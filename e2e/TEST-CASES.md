@@ -433,8 +433,10 @@ BASE_URL=https://forestwork.vercel.app pnpm e2e -g "HOME-02"    # one case by ID
 ```
 
 `BASE_URL` defaults to `http://localhost:3000`. Do not point a local dev server at production data with a service-role
-key; use a preview deployment or production itself. Reports and traces land in `test-results/` and `playwright-report/`
-(both git-ignored). Retries are off on purpose: a failure is a real failure.
+key; use a preview deployment or production itself. Traces and other run files land in `test-results/run-*/`, one folder
+per local run (`--last-failed` reuses the newest one; CI uses `test-results/` and writes the HTML report to
+`playwright-report/`). Both are git-ignored; delete old run folders only while no run is active. Retries are off on purpose:
+a failure is a real failure.
 
 ## Write specs (local stack only, WL26e #445)
 

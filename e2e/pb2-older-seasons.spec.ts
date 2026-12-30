@@ -13,15 +13,14 @@
 // Run (dev server, dummy env): BASE_URL=http://localhost:3104 npx playwright test e2e/pb2-older-seasons.spec.ts --project=desktop
 // Run (local stack): pnpm e2e:local e2e/pb2-older-seasons.spec.ts
 // Screenshots are written only when PB2_SHOTS names a folder.
-// axe results (all violations, any impact) are written to e2e/a11y-pb2-older/<case>.json.
+// axe results (all violations, any impact) are written to a11y-pb2-older/<case>.json in the run's output folder.
 import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import type { Page, Route } from '@playwright/test'
-import { test, expect } from './fixtures'
+import { test, expect, runFile } from './fixtures'
 import { hydrated, noHScroll } from './helpers'
 
 const SHOTS = process.env.PB2_SHOTS
-const AXE_DIR = 'e2e/a11y-pb2-older'
 const T = '11111111-1111-4111-8111-111111111111'
 const M = '22222222-2222-4222-8222-222222222222'
 const TOURNAMENT = `/games/plazmaburst/tournaments/${T}`
@@ -220,8 +219,7 @@ for (const scheme of ['light', 'dark'] as const) {
               // Nuxt devtools overlay: only exists on the dev server, not part of the site
               .exclude('nuxt-devtools-frame')
               .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-            mkdirSync(AXE_DIR, { recursive: true })
-            writeFileSync(`${AXE_DIR}/${view}-${scheme}-${size}.json`, JSON.stringify(violations.map(v => ({
+            writeFileSync(runFile('a11y-pb2-older', `${view}-${scheme}-${size}.json`), JSON.stringify(violations.map(v => ({
               id: v.id, impact: v.impact, count: v.nodes.length, example: v.nodes[0]?.target
             })), null, 2))
             expect(violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([])

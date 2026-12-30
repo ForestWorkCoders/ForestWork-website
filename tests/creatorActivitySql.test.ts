@@ -9,13 +9,14 @@ import { spawn, spawnSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 import { supabaseActivityDb } from '../server/utils/creatorActivity.ts'
 import { deleteLink, upsertLinks } from '../server/utils/linkedAccounts.ts'
+import { dbSkip } from './requireDb.ts'
 
 const API = 'http://127.0.0.1:54421' // fixed in supabase/config.toml
 const kong = spawnSync('docker', ['exec', 'supabase_kong_forestwork', 'cat', '/home/kong/kong.yml'], { encoding: 'utf8', env: { ...process.env, MSYS_NO_PATHCONV: '1' } })
 const secret = kong.stdout?.match(/sb_secret_[A-Za-z0-9_-]+/)?.[0]
 const db = createClient(API, secret ?? 'absent', { auth: { persistSession: false } })
 const up = !!secret && !(await db.from('member_linked_accounts').select('activity_checked_at').limit(1)).error
-const skip = up ? false : 'the local Supabase stack with the #500 migration is not running'
+const skip = dbSkip(up, 'the local Supabase stack with the #500 migration is not running')
 
 const ids = ['900000000000000611', '900000000000000612']
 const row = async () => (await db.from('member_linked_accounts').select('*').eq('discord_id', ids[0]!).single()).data!
@@ -59,7 +60,7 @@ describe('creator activity columns', { skip }, () => {
 
 // --- creator_videos (#500 item 3) ---
 const videosUp = up && !(await db.from('creator_videos').select('video_id').limit(1)).error
-const videoSkip = videosUp ? false : 'the local Supabase stack with the creator_videos migration is not running'
+const videoSkip = dbSkip(videosUp, 'the local Supabase stack with the creator_videos migration is not running')
 const publishable = kong.stdout?.match(/sb_publishable_[A-Za-z0-9_-]+/)?.[0] ?? 'absent'
 const members = ['900000000000000613', '900000000000000614']
 const [OLD, NEXT] = ['9200013', '9200099']

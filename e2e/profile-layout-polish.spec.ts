@@ -15,7 +15,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { deflateSync } from 'node:zlib'
 import type { Page, Route } from '@playwright/test'
-import { test, expect } from './fixtures'
+import { test, expect, runFile } from './fixtures'
 import { hydrated } from './helpers'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64')
@@ -253,7 +253,7 @@ test.describe('profile layout polish (#426)', () => {
   // Screenshots only with SHOTS=1 (folder from SHOTS_DIR); never part of a normal run.
   test('LAY-07 screenshots of the edit button on the banner', async ({ page, isMobile }) => {
     test.skip(!process.env.SHOTS || isMobile, 'set SHOTS=1; explicit widths on the desktop project')
-    const dir = process.env.SHOTS_DIR ?? 'test-results/layout-shots'
+    const dir = process.env.SHOTS_DIR ?? runFile('layout-shots')
     mkdirSync(dir, { recursive: true })
     await stub(page, { bond: '與森林同行', intro: '大家好，我是樹人。' })
     await page.setViewportSize({ width: 1280, height: 800 })

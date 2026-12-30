@@ -5,7 +5,7 @@
 //   month input / checkbox refetch with the right query and the numbers change; (b) lazy: no sanma request and no chart canvas
 //   before the tab is opened, both after; (c) a frequent opponent with a Discord link is a link to /profiles/<discordId>?tab=mahjong
 //   (click goes there), one without is plain text; (d) axe (wcag2a/2aa/21a/21aa, serious+critical fail, ALL violations written to
-//   e2e/a11y-violations.json) in light and dark on the profile Mahjong tab; (e) no horizontal overflow and charts inside the
+//   a11y-violations.json in the run's output folder) in light and dark on the profile Mahjong tab; (e) no horizontal overflow and charts inside the
 //   viewport at 1280 and 375. Screenshots only with SHOTS=1 (dir from SHOTS_DIR).
 // Preconditions: none. /api/auth/me, /api/members/*/profile and
 //   /api/mahjong/players/<id>/sanma are stubbed with page.route (the sanma stub answers differently per query so the filters
@@ -16,7 +16,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page, Route } from '@playwright/test'
-import { test, expect } from './fixtures'
+import { test, expect, runFile } from './fixtures'
 import { hydrated, noHScroll, watchErrors } from './helpers'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64')
@@ -288,16 +288,16 @@ test.describe('layout', () => {
 })
 
 // ---- accessibility ----
-const AXE_FILE = join(import.meta.dirname, 'a11y-violations.json')
 function record(label: string, violations: { id: string, impact?: string | null, nodes: { target: unknown[] }[] }[]) {
+  const file = runFile('a11y-violations.json')
   let all: Record<string, unknown> = {}
   try {
-    all = JSON.parse(readFileSync(AXE_FILE, 'utf8'))
+    all = JSON.parse(readFileSync(file, 'utf8'))
   } catch {
     // intentionally empty: no previous results file yet
   }
   all[label] = violations.map(v => ({ id: v.id, impact: v.impact, count: v.nodes.length, example: v.nodes[0]?.target.join(' ') }))
-  writeFileSync(AXE_FILE, JSON.stringify(all, null, 2))
+  writeFileSync(file, JSON.stringify(all, null, 2))
 }
 
 test.describe('axe', () => {
@@ -332,7 +332,7 @@ test.describe('screenshots', () => {
   for (const view of ['profile'] as const) {
     test(`PSS-10 screenshots of the ${view} view`, async ({ page, isMobile }) => {
       test.skip(isMobile, 'explicit widths on the desktop project')
-      const dir = process.env.SHOTS_DIR ?? 'test-results/profile-sanma-shots'
+      const dir = process.env.SHOTS_DIR ?? runFile('profile-sanma-shots')
       mkdirSync(dir, { recursive: true })
       await stub(page)
       await openView(page, view)
