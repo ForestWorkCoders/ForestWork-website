@@ -16,13 +16,9 @@ export function useMarkdown() {
   })
 
   // The page already has its own <h1> (the tournament title), so every
-  // Markdown heading renders one level lower: # → h2, ## → h3, ### → h4.
-  md.core.ruler.push('shift_headings', (state: { tokens: { type: string, tag: string }[] }) => {
-    for (const t of state.tokens) {
-      if (t.type === 'heading_open' || t.type === 'heading_close') {
-        t.tag = `h${Math.min(Number(t.tag[1]) + 1, 6)}`
-      }
-    }
+  // Markdown heading renders one level lower: # → h2, ## → h3, ### → h4. render(src, { headingsUnder }) nests them deeper.
+  md.core.ruler.push('shift_headings', (state: { tokens: { type: string, tag: string }[], env: { headingsUnder?: number } }) => {
+    shiftHeadings(state.tokens, state.env.headingsUnder)
   })
 
   // Every render() goes through the sanitiser. A plain function, not a bound one, so an instance made with

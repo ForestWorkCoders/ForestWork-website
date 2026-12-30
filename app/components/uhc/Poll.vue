@@ -10,9 +10,7 @@ const share = (votes: number) => (total.value ? votes / total.value * 100 : 0)
 
 <template>
   <section>
-    <h2 class="text-xl font-bold mb-4">
-      模式投票 · Mode Poll
-    </h2>
+    <TournamentSectionTitle>模式投票 · Mode Poll</TournamentSectionTitle>
     <div class="max-w-2xl border border-gray-200 dark:border-default rounded-xl p-4 sm:p-5 bg-default">
       <p class="font-bold text-lg">
         {{ poll.question }}

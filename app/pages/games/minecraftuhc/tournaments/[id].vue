@@ -3,6 +3,8 @@ const route = useRoute()
 const supabaseUrl = useRuntimeConfig().public.supabase.url
 
 const { data: tourney, pending, error } = await useFetch(`/api/uhc/tournaments/${route.params.id}`)
+// The page answers with the API's status: 404 for an unknown tournament, not a 200 error page
+if (error.value && import.meta.server) setResponseStatus(useRequestEvent()!, error.value.statusCode)
 
 const GAME = {
   name: 'Minecraft UHC',
@@ -42,7 +44,7 @@ const facts = computed(() => {
 
 const hasInfo = computed(() => {
   const t = tourney.value
-  return !!t && [t.rules.length, t.terrain, t.map_size, t.content_md, t.poll].some(Boolean)
+  return !!t && [t.banner, t.rules.length, t.terrain, t.map_size, t.content_md, t.poll].some(Boolean)
 })
 
 const TABS = computed(() => [
@@ -59,10 +61,10 @@ const round = computed({ get: () => picked.value ?? rounds.value[0] ?? 1, set: n
 const roundTeams = computed(() => tourney.value?.teams.filter(t => t.round === round.value) ?? [])
 const noWinner = computed(() => !!tourney.value?.teams.every(t => t.placement === null))
 
-const videos = computed(() => (tourney.value?.videos ?? []).map((v, i) => {
-  const id = v.url.match(/(?:v=|youtu\.be\/)([\w-]{11})/)?.[1]
-  return { id: String(i), url: v.url, title: v.title || '比賽影片', duration: '', date: '', thumbnail: id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : '' }
-}))
+// Result tab: the standings (their players looked up by team id) and the event timeline
+const standings = computed(() => uhcStandings(roundTeams.value))
+const teamPeople = computed(() => new Map(roundTeams.value.map(t => [t.id, t.players.map(uhcPerson)])))
+const timeline = computed(() => uhcTimeline(tourney.value?.events ?? [], roundTeams.value, round.value))
 
 const pageTitle = computed(() => (name.value ? `${name.value} · Minecraft UHC` : 'Minecraft UHC'))
 const pageDescription = computed(() => `查看 ${name.value || '超極限生存競賽'} 的參賽隊伍、賽事結果與比賽影片。`)
@@ -90,6 +92,7 @@ useDiscordPageEmbed(() => tourney.value
     :facts="facts"
     :has-info="hasInfo"
     :avatar-text="tourney ? uhcInitials(tourney) : undefined"
+    :not-found="error?.statusCode === 404"
   >
     <template #info>
       <UhcInfo
@@ -109,16 +112,70 @@ useDiscordPageEmbed(() => tourney.value
         v-model="round"
         :rounds="rounds"
       />
-      <UhcResult
-        :teams="roundTeams"
-        :no-winner="noWinner"
-      />
+      <p
+        v-if="noWinner"
+        class="mb-6 text-center font-bold text-toned"
+      >
+        本屆沒有勝者紀錄 · No winner recorded
+      </p>
+      <section>
+        <TournamentSectionTitle>最終結果 · Final Result</TournamentSectionTitle>
+        <!-- Phones: wider than the tab's padding, for the five columns -->
+        <div class="-mx-5 sm:mx-0">
+          <TournamentStandings
+            :phase="standings.phase"
+            :rows="standings.rows"
+            min-width-class="min-w-0"
+            compact
+          >
+            <template #entrant="{ row }">
+              <TournamentPerson
+                v-if="standings.phase.entrant === 'player'"
+                :person="teamPeople.get(row.entrant.id!)![0]!"
+                in-cell
+                class="text-xs sm:text-sm whitespace-normal"
+              />
+              <div
+                v-else
+                class="text-xs sm:text-sm whitespace-normal"
+              >
+                <p class="font-bold break-words">
+                  <span
+                    class="inline-block size-3 rounded-full mr-2"
+                    :style="{ backgroundColor: row.entrant.colour! }"
+                    aria-hidden="true"
+                  />{{ row.entrant.name }}
+                </p>
+                <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                  <TournamentPerson
+                    v-for="(person, i) in teamPeople.get(row.entrant.id!)"
+                    :key="i"
+                    :person="person"
+                    :size="20"
+                    in-cell
+                  />
+                </div>
+              </div>
+            </template>
+          </TournamentStandings>
+        </div>
+      </section>
+      <section
+        v-if="timeline.length"
+        class="mt-9"
+      >
+        <TournamentSectionTitle>事件時間軸 · Event Timeline</TournamentSectionTitle>
+        <TournamentTimeline :items="timeline" />
+      </section>
     </template>
     <template #stats>
-      <UhcAwards :awards="tourney?.awards ?? []" />
+      <UhcAwards
+        :awards="tourney?.awards ?? []"
+        :card="tourney?.mvp_image"
+      />
     </template>
     <template #vods>
-      <TournamentVods :archives="videos" />
+      <TournamentVods :videos="tourney?.videos" />
     </template>
   </TournamentLayout>
 </template>

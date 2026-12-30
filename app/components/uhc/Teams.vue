@@ -1,12 +1,14 @@
 <script setup lang="ts">
-// The teams of one round. A solo round is one open card with every player.
+// The teams of one round. A solo round is one open, full-width card with every player.
 import type { UhcPlayer, UhcTeam } from '~/types/uhc'
 
 const props = defineProps<{ teams: UhcTeam[] }>()
 
-const cards = computed(() => uhcIsSolo(props.teams)
-  ? [{ id: `solo-${props.teams[0]?.round}`, name: '參賽選手 · Players', colour: 'var(--color-forest-700)', startOpen: true, players: props.teams.flatMap(t => t.players) }]
-  : props.teams.map(t => ({ id: t.id, name: uhcTeamLabel(t), colour: uhcTeamColour(t), startOpen: false, players: t.players })))
+const solo = computed(() => uhcIsSolo(props.teams))
+const withPerson = (players: UhcPlayer[]) => players.map(p => ({ ...p, person: uhcPerson(p) }))
+const cards = computed(() => solo.value
+  ? [{ id: `solo-${props.teams[0]?.round}`, name: '參賽選手 · Players', colour: 'var(--color-forest-700)', startOpen: true, players: withPerson(props.teams.flatMap(t => t.players)) }]
+  : props.teams.map(t => ({ id: t.id, name: uhcTeamLabel(t), colour: uhcTeamColour(t), startOpen: false, players: withPerson(t.players) })))
 
 // Cards the reader has clicked: each is the opposite of how it starts
 const clicked = ref(new Set<string>())
@@ -20,7 +22,14 @@ const alias = (p: UhcPlayer) => (p.played_as === p.name ? null : p.played_as)
 </script>
 
 <template>
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+  <div
+    class="grid grid-cols-1 gap-6 items-start"
+    :class="{ 'md:grid-cols-2 lg:grid-cols-3': !solo }"
+  >
+    <!-- The cards are h3: without this they skip a level under the page's h1 -->
+    <h2 class="sr-only">
+      參賽隊伍 · Teams
+    </h2>
     <TournamentTeamCard
       v-for="card in cards"
       :key="card.id"
@@ -30,16 +39,30 @@ const alias = (p: UhcPlayer) => (p.played_as === p.name ? null : p.played_as)
       announce
       @toggle="toggle(card.id)"
     >
-      <div class="p-4 sm:p-6 flex flex-col gap-3">
+      <div
+        class="p-4 sm:p-6 grid grid-cols-1 gap-3"
+        :class="{ 'md:grid-cols-2 lg:grid-cols-3 md:gap-x-5': solo }"
+      >
         <TournamentPlayerRow
           v-for="player in card.players"
           :key="player.player_uuid"
           :badge="badge(player)"
           :tone="BADGE_TONE[badge(player)]"
-          avatar="/images/404/default-avatar.webp"
+          :avatar="player.person.avatar"
           :name="player.name"
           :alias="alias(player)"
-        />
+          :to="player.person.to"
+          :badge-class="solo ? 'max-sm:hidden' : undefined"
+        >
+          <template #picture>
+            <TournamentPicture
+              :src="player.person.avatar"
+              :fallback="player.person.fallback"
+              alt=""
+              class="size-8 shrink-0 rounded [image-rendering:pixelated]"
+            />
+          </template>
+        </TournamentPlayerRow>
       </div>
     </TournamentTeamCard>
   </div>

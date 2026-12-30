@@ -4,10 +4,21 @@
 import type { Phase, Row } from '~/types/phases'
 import { createSortableColumns } from '~/utils/table'
 
-const props = defineProps<{ phase: Phase, rows: Row[] }>()
+const props = withDefaults(defineProps<{
+  phase: Phase
+  rows: Row[]
+  minWidthClass?: string
+  /** Phones: narrow cells, small wrapping headers and no pinned columns, so a few columns fit without scrolling */
+  compact?: boolean
+}>(), { minWidthClass: 'min-w-[700px]' })
 
-// DNF and 取消 (score cancelled by a penalty ruling) share the muted look; neither has a number
-const isDnf = (rank: Row['rank']) => typeof rank !== 'number'
+const COMPACT = 'max-sm:[&_th]:px-0.5 max-sm:[&_td]:px-0.5 max-sm:[&_td>div]:px-0 max-sm:[&_td>div>div]:px-0 max-sm:[&_th_button]:px-0 max-sm:[&_th_span]:font-semibold max-sm:[&_th]:text-xs max-sm:[&_th_span]:whitespace-normal max-sm:[&_th_span]:tracking-normal max-sm:[&_th_button]:gap-0 max-sm:[&_th_svg]:hidden'
+
+// Replaces the whole name cell (picture and name)
+defineSlots<{ entrant?: (props: { row: Row }) => unknown }>()
+
+// DNF, 取消 (score cancelled by a penalty ruling) and DQ are struck through; '-' (no rank) is an ordinary row
+const isDnf = (rank: Row['rank']) => typeof rank !== 'number' && rank !== '-'
 
 // UTable wants flat rows
 interface FlatRow {
@@ -34,15 +45,15 @@ const rankClass = (rank: number) => {
   return 'text-muted'
 }
 
-// DNF and 取消 sort after every rank, 取消 last
+// Rows without a number sort after every rank, 取消 and DQ last
 const byRank = (a: { getValue: (id: string) => unknown }, b: { getValue: (id: string) => unknown }, id: string) => {
-  const n = (v: unknown) => (v === '取消' ? Infinity : typeof v === 'number' ? v : 1e9)
+  const n = (v: unknown) => (v === '取消' || v === 'DQ' ? Infinity : typeof v === 'number' ? v : 1e9)
   return n(a.getValue(id)) - n(b.getValue(id))
 }
 
 const columns = computed(() => createSortableColumns([
   {
-    id: 'rank', accessorKey: 'rank', header: 'RANK', size: 72, sortingFn: byRank,
+    id: 'rank', accessorKey: 'rank', header: props.compact ? '#' : 'RANK', size: 72, sortingFn: byRank,
     class: 'text-center w-[72px] min-w-[72px] max-w-[72px] z-[2] bg-white dark:bg-default border-r border-gray-100 dark:border-default'
   },
   {
@@ -63,17 +74,19 @@ const signedClass = (v: number | null | undefined) =>
   <BaseEsportsTable
     :columns="columns"
     :data="data"
-    :pinned-left="['rank', 'name']"
-    min-width-class="min-w-[700px]"
+    :pinned-left="compact ? [] : ['rank', 'name']"
+    :min-width-class="minWidthClass"
+    :class="compact ? COMPACT : undefined"
   >
     <template #rank-cell="{ row }">
       <div class="flex items-center justify-center w-full px-1">
         <div
-          v-if="isDnf(row.original.rank)"
+          v-if="typeof row.original.rank !== 'number'"
           :title="row.original.rank === '取消' ? '依懲處公告取消當月成績' : undefined"
           class="inline-block text-center font-bold text-xs font-mono tracking-wider px-2 py-0.5 rounded text-muted bg-gray-100 dark:bg-elevated select-none"
+          :class="{ 'whitespace-normal break-keep': row.original.rank === 'DQ' }"
         >
-          {{ row.original.rank }}
+          {{ row.original.rank === 'DQ' ? '取消資格 · DQ' : row.original.rank }}
         </div>
         <div
           v-else
@@ -86,7 +99,13 @@ const signedClass = (v: number | null | undefined) =>
     </template>
 
     <template #name-cell="{ row }">
+      <slot
+        v-if="$slots.entrant"
+        name="entrant"
+        :row="rows[row.index]!"
+      />
       <div
+        v-else
         class="flex items-center gap-2 sm:gap-3 w-full transition-opacity"
         :class="{ 'grayscale-[30%]': isDnf(row.original.rank) }"
       >
