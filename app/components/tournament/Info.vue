@@ -11,6 +11,11 @@ const props = defineProps({
   markdown: {
     type: String,
     default: null
+  },
+  // Level of the heading above the Markdown: its headings nest under it (see useMarkdown)
+  headingsUnder: {
+    type: Number,
+    default: undefined
   }
 })
 
@@ -45,7 +50,7 @@ const parsedHtml = computed(() => {
   // ★ 修復：這裡必須使用上面宣告的 markdownRaw！
   const source = props.markdown ?? markdownRaw.value
   if (!source) return ''
-  return md.render(source)
+  return md.render(source, { headingsUnder: props.headingsUnder })
 })
 </script>
 
@@ -82,7 +87,7 @@ const parsedHtml = computed(() => {
     <div
       v-else
       class="markdown-body max-w-8xl mx-auto text-gray-900 dark:text-gray-100"
-      :class="markdown === null ? 'px-4 sm:px-6 py-8' : 'markdown-inline overflow-x-auto wrap-anywhere'"
+      :class="[markdown === null ? 'px-4 sm:px-6 py-8' : 'markdown-inline overflow-x-auto wrap-anywhere', { 'markdown-nested': headingsUnder }]"
       v-html="parsedHtml"
     />
   </div>
@@ -111,6 +116,15 @@ const parsedHtml = computed(() => {
 
 .markdown-body :deep(h4) {
   @apply text-xl font-semibold mb-5 mt-6;
+}
+
+/* Under a section heading (headingsUnder, text-xl): the Markdown's headings stay smaller than it */
+.markdown-nested :deep(h3) {
+  @apply text-lg mb-4 mt-6;
+}
+
+.markdown-nested :deep(h4) {
+  @apply text-base mb-3 mt-5;
 }
 
 .markdown-body :deep(p) {

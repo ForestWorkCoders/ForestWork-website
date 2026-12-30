@@ -47,6 +47,8 @@ const props = withDefaults(defineProps<{
   hasInfo?: boolean
   /** Shown when there is no picture; default: from the title */
   avatarText?: string
+  /** The error is an unknown tournament: say so, with a way back instead of a retry */
+  notFound?: boolean
 }>(), { facts: undefined, hasInfo: undefined, avatarText: undefined })
 
 const factList = computed<TournamentFact[]>(() => {
@@ -165,13 +167,26 @@ const breadcrumb = computed(() => [
       class="w-8 h-8 text-red-700 dark:text-red-400"
       aria-hidden="true"
     />
-    <p class="text-lg font-bold text-gray-900 dark:text-white">
-      無法載入賽事資料 · Couldn't load this tournament
-    </p>
-    <p class="text-sm text-muted">
+    <h1 class="text-lg font-bold text-gray-900 dark:text-white">
+      {{ notFound ? '找不到賽事 · Tournament not found' : '無法載入賽事資料 · Couldn\'t load this tournament' }}
+    </h1>
+    <UButton
+      v-if="notFound"
+      :to="game.to"
+      color="primary"
+      variant="outline"
+      icon="i-lucide-arrow-left"
+    >
+      返回 · Back to {{ game.name }}
+    </UButton>
+    <p
+      v-if="!notFound"
+      class="text-sm text-muted"
+    >
       {{ error.message }}
     </p>
     <UButton
+      v-if="!notFound"
       color="primary"
       variant="outline"
       icon="i-lucide-refresh-cw"
@@ -185,6 +200,9 @@ const breadcrumb = computed(() => [
     v-else-if="pending || !tournament"
     class="min-h-screen flex items-center justify-center"
   >
+    <h1 class="sr-only">
+      載入中 · Loading
+    </h1>
     <UIcon
       name="i-lucide-refresh-cw"
       class="animate-spin w-8 h-8 text-dimmed"

@@ -1,100 +1,88 @@
 <script setup lang="ts">
-// One row per player with their awards. No ranking: ordered by name.
+// One row per winner, grouped by award; the winners' picture card below.
 import type { UhcAward } from '~/types/uhc'
 
-const props = defineProps<{ awards: UhcAward[] }>()
+const props = defineProps<{ awards: UhcAward[], card?: string | null }>()
 
-const LABELS: Record<string, string> = {
-  miner: '矿工', rich: '大富豪', mob_slayer: '殺怪王', first_blood: '第一滴血', first_streamer: '第一主播',
-  pvp_god: 'PvP战神', thunder_god: '雷神', gapple: '金蘋果消耗王', arrow: '弓箭神射手', blocker: '坦克'
-}
-// The icon files are named by the Chinese label; an award without one shows the medal
-const ICONS = ['miner', 'rich', 'mob_slayer', 'first_blood', 'first_streamer', 'pvp_god', 'thunder_god']
+const groups = computed(() => uhcAwardGroups(props.awards))
+const hasDetails = computed(() => groups.value.some(g => g.winners.some(w => w.details)))
+const cardFailed = ref(false)
 
-// Pictures start after hydration: an image that fails before it would never fall back
-const mounted = ref(false)
-onMounted(() => {
-  mounted.value = true
-})
-const supabaseUrl = useRuntimeConfig().public.supabase.url
-const icon = (award: string) => (mounted.value && ICONS.includes(award) ? uhcLogoUrl(supabaseUrl, `awards/award-${award}`) : undefined)
-const value = (a: UhcAward) => [a.amount, a.detail].filter(v => v !== null).join(' · ')
-
-// Not Map.groupBy: Safari has it only from 17.4
-const players = computed(() => {
-  const byPlayer = new Map<string, { id: string, name: string, awards: UhcAward[] }>()
-  for (const a of props.awards) {
-    const player = byPlayer.get(a.player_uuid) ?? { id: a.player_uuid, name: a.name, awards: [] }
-    player.awards.push(a)
-    byPlayer.set(a.player_uuid, player)
-  }
-  return [...byPlayer.values()].sort((a, b) => a.name.localeCompare(b.name, 'en'))
-})
-
-const TH = 'text-sm px-3 sm:px-4 py-3.5 font-bold tracking-wider text-muted bg-elevated border-b border-default text-left'
+const TH = 'text-xs sm:text-sm px-1.5 sm:px-4 py-3.5 font-bold text-muted bg-elevated border-b border-default'
+const TD = 'px-1.5 sm:px-4 py-3 border-b border-default'
 </script>
 
 <template>
-  <div>
-    <h2 class="text-xl sm:text-2xl font-bold tracking-wide border-b border-gray-200 dark:border-default pb-4 mb-6">
-      選手獎項 · Player Awards
-    </h2>
-    <table class="w-full border-separate border-spacing-0">
-      <thead>
-        <tr>
-          <th :class="TH">
-            PLAYER
-          </th>
-          <th :class="TH">
-            AWARDS
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="player in players"
-          :key="player.id"
+  <div class="space-y-9">
+    <section>
+      <TournamentSectionTitle>獎項 · Award</TournamentSectionTitle>
+      <table class="w-full border-separate border-spacing-0 text-sm">
+        <thead>
+          <tr>
+            <th :class="[TH, 'text-left']">
+              獎項 · Award
+            </th>
+            <th :class="[TH, 'text-left']">
+              玩家 · Player
+            </th>
+            <th
+              v-if="hasDetails"
+              :class="[TH, 'text-right']"
+            >
+              詳情 · Details
+            </th>
+          </tr>
+        </thead>
+        <tbody
+          v-for="group in groups"
+          :key="group.award"
         >
-          <td class="px-3 sm:px-4 py-3 border-b border-default">
-            <div class="flex items-center gap-3">
-              <UAvatar
-                src="/images/404/default-avatar.webp"
-                alt=""
-                size="sm"
-                class="hidden sm:inline-flex"
+          <tr
+            v-for="(winner, i) in group.winners"
+            :key="i"
+          >
+            <th
+              v-if="i === 0"
+              scope="rowgroup"
+              :rowspan="group.winners.length"
+              :class="[TD, 'text-left']"
+            >
+              <span class="flex flex-col sm:flex-row items-start sm:items-center gap-1 sm:gap-3">
+                <span class="flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <UIcon
+                    :name="group.icon"
+                    class="size-5"
+                    aria-hidden="true"
+                  />
+                </span>
+                <span class="break-words">{{ group.label }}</span>
+              </span>
+            </th>
+            <td :class="TD">
+              <TournamentPerson
+                :person="winner.person"
+                in-cell
               />
-              <span class="text-sm font-bold break-all">{{ player.name }}</span>
-            </div>
-          </td>
-          <td class="px-3 sm:px-4 py-3 border-b border-default">
-            <ul class="flex flex-wrap gap-2">
-              <li
-                v-for="a in player.awards"
-                :key="a.award"
-                class="flex items-center gap-2 p-2 rounded-lg border border-gray-200 dark:border-default bg-gray-50 dark:bg-default"
-              >
-                <UAvatar
-                  :src="icon(a.award)"
-                  alt=""
-                  icon="i-lucide-award"
-                  :ui="{ root: 'rounded-none bg-transparent shrink-0', image: 'rounded-none object-contain' }"
-                />
-                <div class="min-w-0">
-                  <p class="text-xs font-bold text-toned">
-                    {{ LABELS[a.award] ?? a.award }}
-                  </p>
-                  <p
-                    v-if="value(a)"
-                    class="text-sm font-semibold break-words"
-                  >
-                    {{ value(a) }}
-                  </p>
-                </div>
-              </li>
-            </ul>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+            </td>
+            <td
+              v-if="hasDetails"
+              :class="[TD, 'text-right font-extrabold tabular-nums break-words']"
+            >
+              {{ winner.details }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section v-if="card && !cardFailed">
+      <TournamentSectionTitle>玩家賀圖 · Player's Card</TournamentSectionTitle>
+      <TournamentPicture
+        :src="card"
+        alt="玩家賀圖 · Player's Card"
+        class="w-full rounded-xl"
+        @fail="cardFailed = true"
+      />
+    </section>
   </div>
 </template>

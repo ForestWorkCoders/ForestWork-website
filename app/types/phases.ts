@@ -23,7 +23,7 @@ export interface Column {
 }
 
 export interface Row {
-  rank: number | 'DNF' | '取消'
+  rank: number | 'DNF' | '取消' | '-' | 'DQ' // '-' = no rank
   entrant: Entrant
   stats: Record<string, number | null>
 }
