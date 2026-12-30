@@ -53,19 +53,20 @@ const FRAMES = Object.keys(FRAME_LABELS) as AdvancementFrame[]
 
 <template>
   <div class="@container min-w-0">
-    <!-- Narrow card: two rows filled column by column. From 74.5rem, 8 equal columns: the longest label (Super Challenges) needs a 143px tab.
+    <!-- Narrow card: two rows filled column by column. From 75rem, 8 equal columns of 144px: the longest label (Super Challenges) needs 141px, the rest is for wider text rendering.
+         A 1280px window with a scrollbar has a 1201px card: keep the switch below that.
          Each button is relative, or its sr-only text escapes the scrolling row and widens the page -->
     <div
       role="group"
       aria-label="分頁 · Tabs"
-      class="grid auto-cols-max grid-flow-col grid-rows-2 gap-1 overflow-x-auto border-b border-default p-2.5 @min-[74.5rem]:grid-flow-row @min-[74.5rem]:grid-cols-8 @min-[74.5rem]:grid-rows-none"
+      class="grid auto-cols-max grid-flow-col grid-rows-2 gap-1 overflow-x-auto border-b border-default p-2.5 @min-[75rem]:grid-flow-row @min-[75rem]:grid-cols-8 @min-[75rem]:grid-rows-none"
       data-testid="advancement-tabs"
     >
       <button
         v-for="t in tabs"
         :key="t.id"
         type="button"
-        class="relative flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border-2 px-1 py-1.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        class="relative flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border-2 px-1 py-1.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         :class="tabClass(t)"
         :aria-pressed="t.id === tab.id"
         @click="pickedTab = t.id"

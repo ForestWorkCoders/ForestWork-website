@@ -559,7 +559,7 @@ test.describe('profile advancement tree (needs the local seed)', () => {
     expect((await look())[0]).toBe(resting[0]) // still gold
   })
 
-  test('MCA-19 15 tabs: 8 columns at 1280 and 1256, two scrolling rows at 375, no text cut off', async ({ page }) => {
+  test('MCA-19 15 tabs: 8 columns at 1280 and 1264, two scrolling rows at 375, no text cut off', async ({ page }) => {
     // The real 15 titles are not seeded: add 12 tabs to the seed's 3, the longest label among them
     await page.route('**/api/smp/3/advancements', async (route) => {
       const response = await route.fetch()
@@ -579,8 +579,8 @@ test.describe('profile advancement tree (needs the local seed)', () => {
     await openCard(page)
     await expect(tabs(page)).toHaveCount(15)
     await page.evaluate(() => document.fonts.ready)
-    // At 1256 the card is 1192px (74.5rem), the switch width
-    for (const width of [1280, 1256]) {
+    // At 1264 the card is 1200px (75rem), the switch width
+    for (const width of [1280, 1264]) {
       await page.setViewportSize({ width, height: 900 })
       await expect(row).toHaveCSS('grid-auto-flow', 'row')
       expect(await overflow()).toBe(0)
@@ -597,7 +597,7 @@ test.describe('profile advancement tree (needs the local seed)', () => {
       await expect(tabs(page).first()).toHaveCSS('outline-offset', '-2px')
       await expect(tabs(page).first()).toBeInViewport({ ratio: 1 })
     }
-    await test.step('Keyboard focus draws an inset ring at 1256', ringOnFirstTab)
+    await test.step('Keyboard focus draws an inset ring at 1264', ringOnFirstTab)
     await test.step('No serious or critical axe violation with 15 tabs', () => axeCard(page, '15-tabs'))
     await test.step('At 1024 the two rows scroll sideways, the page does not', async () => {
       await page.setViewportSize({ width: 1024, height: 800 })
