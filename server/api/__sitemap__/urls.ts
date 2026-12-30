@@ -1,7 +1,8 @@
 // server/api/__sitemap__/urls.ts
 // Bundled at build time: server functions on Vercel have no public/ folder on disk
 import sessionIndex from '~~/public/data/index.json'
-import { serverSupabaseClient } from '#supabase/server'
+import { serverSupabaseClient, serverSupabaseServiceRole } from '#supabase/server'
+import { uhcSitemapUrls } from '../../utils/uhc'
 
 // 辅助函数：确保时间戳符合 ISO8601 且消灭 null / undefined
 function toIsoDate(dateStr?: string | null): string | undefined {
@@ -60,6 +61,9 @@ export default defineEventHandler(async (event) => {
   } catch (e) {
     console.error('[Sitemap] 資料庫拉取失敗，降級使用純靜態路由:', e)
   }
+
+  // UHC: the schema is not exposed, so ids come from the service-role function, like /api/uhc/tournaments
+  urls.push(...await uhcSitemapUrls(() => serverSupabaseServiceRole(event).rpc('uhc_tournaments')))
 
   return urls
 })

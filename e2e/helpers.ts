@@ -131,5 +131,15 @@ export async function sitemapPaths(request: APIRequestContext) {
 export const PUBLIC_PAGES = [
   '/', '/brand', '/tools/giveaway', '/games/ctf', '/games/garticphone', '/games/minecraftsmp',
   '/games/mahjongsoul', '/games/mahjongsoul/rules', '/games/mahjongsoul/how-to',
-  '/games/plazmaburst', '/games/plazmaburst/rules', '/activities/skill-test'
+  '/games/plazmaburst', '/games/plazmaburst/rules', '/activities/skill-test',
+  '/games/minecraftuhc/rules'
 ]
+
+/** The UHC tournaments of supabase/seed/90_uhc.sql: code -> uuid */
+export const UHC_SEED: Record<string, string> = Object.fromEntries(Object.entries({
+  'test-muhc-1': 1, 'test-muhc-2': 2, 'test-muhc-3': 3, 'test-muhc-4': 4, 'test-muhc-5': 5, 'test-muhc-6': 6,
+  'test-linjian-1': 11, 'test-linjian-2': 12, 'test-xingta-1': 21
+}).map(([code, n]) => [code, `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`]))
+
+/** "test-muhc-1?tab=vods" -> the same address by uuid; anything else unchanged */
+export const uhcSeedPath = (path: string) => path.replace(/^[a-z0-9-]+/, code => UHC_SEED[code] ?? code)

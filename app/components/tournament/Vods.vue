@@ -1,134 +1,79 @@
 <script setup lang="ts">
 // The VODs tab of every tournament page. Pass the tournament's videos; with none
-// it shows an empty state. The data shape (and the old placeholder content) is in
-// app/types/vods.ts.
-import type { VodStream, VodArchive, VodMontage } from '~/types/vods'
+// it shows an empty state.
+import type { TournamentVideo } from '~/types/vods'
 
-const props = withDefaults(defineProps<{
-  streams?: VodStream[]
-  archives?: VodArchive[]
-  montages?: VodMontage[]
-}>(), { streams: () => [], archives: () => [], montages: () => [] })
+const props = withDefaults(defineProps<{ videos?: TournamentVideo[] }>(), { videos: () => [] })
 
-const isEmpty = computed(() => !props.streams.length && !props.archives.length && !props.montages.length)
+const GROUPS = [
+  { kind: 'intro', label: '介紹影片 · Intro', icon: 'i-lucide-clapperboard', inPage: true },
+  { kind: 'stream', label: '實況轉播 · Stream', icon: 'i-lucide-radio', inPage: false },
+  { kind: 'archive', label: '賽事存檔 · Stream Archives', icon: 'i-lucide-archive', inPage: false },
+  { kind: 'montage', label: '精華 · Montage', icon: 'i-lucide-zap', inPage: true }
+]
+const YOUTUBE_ID = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|live\/)|youtu\.be\/)([\w-]{11})/
+
+const kindOf = (v: TournamentVideo) => (GROUPS.some(g => g.kind === v.kind) ? v.kind : 'archive')
+
+function toEntry(v: TournamentVideo, inPage: boolean) {
+  const id = v.url.match(YOUTUBE_ID)?.[1]
+  return {
+    url: v.url,
+    title: v.title || '比賽影片',
+    thumbnail: id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : '',
+    playerId: inPage && v.embed ? id : undefined
+  }
+}
+
+function toGroup(group: typeof GROUPS[number]) {
+  const entries = props.videos.filter(v => kindOf(v) === group.kind).map(v => toEntry(v, group.inPage))
+  return { ...group, players: entries.filter(e => e.playerId), cards: entries.filter(e => !e.playerId) }
+}
+
+const groups = computed(() => GROUPS.map(toGroup).filter(g => g.players.length || g.cards.length))
 </script>
 
 <template>
   <div class="px-4 md:px-6 mt-8 space-y-12 animate-fade-in pb-12">
     <div
-      v-if="isEmpty"
+      v-if="!videos.length"
       class="text-muted text-center py-8"
     >
       尚未有影音記錄。
     </div>
 
-    <section v-if="streams.length > 0">
-      <div class="flex items-center justify-between mb-4 border-b border-gray-200 dark:border-default pb-2">
-        <h2 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-          <span class="relative flex h-3 w-3">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-            <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500" />
-          </span>
-          實況轉播 <span class="text-muted font-normal text-sm ml-1">Live Streams</span>
-        </h2>
-      </div>
+    <section
+      v-for="group in groups"
+      :key="group.kind"
+    >
+      <TournamentSectionTitle :icon="group.icon">
+        {{ group.label }}
+      </TournamentSectionTitle>
 
-      <div class="flex overflow-x-auto gap-5 pb-4 snap-x [&::-webkit-scrollbar]:hidden">
-        <a
-          v-for="stream in streams"
-          :key="stream.id"
-          :href="stream.url"
-          target="_blank"
-          class="snap-start shrink-0 w-[300px] md:w-[400px] group flex flex-col gap-3"
-        >
-          <div class="relative aspect-video rounded-xl overflow-hidden bg-gray-200 dark:bg-accented border border-gray-200 dark:border-default">
-            <img
-              :src="stream.thumbnail"
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            >
-            <div class="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex items-center justify-center">
-              <UIcon
-                name="i-lucide-play"
-                class="w-12 h-12 text-white opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all drop-shadow-lg"
-              />
-            </div>
-            <div class="absolute top-3 left-3 px-2 py-1 rounded bg-black/70 backdrop-blur-sm flex items-center gap-1.5 text-xs font-bold text-white">
-              <span :class="stream.platform === 'twitch' ? 'text-purple-700 dark:text-purple-400' : 'text-red-700 dark:text-red-500'">●</span>
-              {{ stream.platform === 'twitch' ? 'Twitch' : 'YouTube' }}
-            </div>
-            <div class="absolute bottom-3 left-3 px-2 py-1 rounded bg-red-600 text-white text-xs font-bold tracking-wider flex items-center gap-1">
-              <UIcon
-                name="i-lucide-users"
-                class="w-3.5 h-3.5"
-              /> {{ stream.viewers }}
-            </div>
-          </div>
-          <h3 class="font-bold text-gray-900 dark:text-gray-100 line-clamp-2 group-hover:text-amber-700 dark:group-hover:text-amber-500 transition-colors">{{ stream.title }}</h3>
-        </a>
-      </div>
-    </section>
-
-    <section v-if="archives.length > 0">
-      <div class="flex items-center justify-between mb-4 border-b border-gray-200 dark:border-default pb-2">
-        <h2 class="text-xl font-bold text-gray-900 dark:text-white">
-          賽事存檔 <span class="text-muted font-normal text-sm ml-1">Archives</span>
-        </h2>
-      </div>
-
-      <div class="flex overflow-x-auto gap-5 pb-4 snap-x [&::-webkit-scrollbar]:hidden">
-        <VideoCard
-          v-for="arc in archives"
-          :key="arc.id"
-          :url="arc.url"
-          :title="arc.title"
-          :thumbnail="arc.thumbnail"
-          :duration="arc.duration"
-          :date="arc.date"
+      <div
+        v-if="group.players.length"
+        class="space-y-4 mb-4"
+      >
+        <TournamentYouTubePlayer
+          v-for="video in group.players"
+          :id="video.playerId!"
+          :key="video.url"
+          :title="video.title"
         />
       </div>
-    </section>
-
-    <section v-if="montages.length > 0">
-      <div class="flex items-center justify-between mb-4 border-b border-gray-200 dark:border-default pb-2">
-        <h2 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-          <UIcon
-            name="i-lucide-zap"
-            class="w-5 h-5 text-amber-500"
-          />
-          精華短片 <span class="text-muted font-normal text-sm ml-1">Shorts & Highlights</span>
-        </h2>
-      </div>
-
-      <div class="flex overflow-x-auto gap-4 pb-4 snap-x [&::-webkit-scrollbar]:hidden">
-        <a
-          v-for="montage in montages"
-          :key="montage.id"
-          :href="montage.url"
-          target="_blank"
-          class="snap-start shrink-0 w-[140px] md:w-[180px] group flex flex-col gap-2"
-        >
-          <div class="relative aspect-[9/16] rounded-xl overflow-hidden bg-gray-200 dark:bg-elevated border border-gray-200 dark:border-default shadow-sm">
-            <img
-              :src="montage.thumbnail"
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            >
-            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-80 group-hover:opacity-100 transition-opacity" />
-
-            <div class="absolute bottom-3 left-3 right-3 flex justify-between items-end">
-              <span class="text-white text-xs font-bold tracking-wider flex items-center gap-1">
-                <UIcon
-                  name="i-lucide-eye"
-                  class="w-3.5 h-3.5"
-                /> {{ montage.views }}
-              </span>
-              <UIcon
-                name="i-lucide-circle-play"
-                class="w-6 h-6 text-white/80 group-hover:text-white transition-colors"
-              />
-            </div>
-          </div>
-          <h3 class="font-semibold text-xs md:text-sm text-gray-800 dark:text-gray-300 line-clamp-2 leading-snug group-hover:text-amber-700 dark:group-hover:text-amber-500 transition-colors">{{ montage.title }}</h3>
-        </a>
+      <div
+        v-if="group.cards.length"
+        class="flex overflow-x-auto gap-5 pb-4 snap-x [&::-webkit-scrollbar]:hidden"
+      >
+        <VideoCard
+          v-for="video in group.cards"
+          :key="video.url"
+          :url="video.url"
+          :title="video.title"
+          :thumbnail="video.thumbnail"
+          duration=""
+          :date="null"
+        />
       </div>
     </section>
   </div>

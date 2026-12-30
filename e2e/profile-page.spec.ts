@@ -234,6 +234,22 @@ test.describe('profile page', () => {
     expect(keyRequests).toHaveLength(3) // ofetch retries a failed GET once, then the Retry click
   })
 
+  test('PROF-05b own view: a key without a Steam app id, or whose picture fails, shows the default capsule', async ({ page }) => {
+    await stub(page, { me: signedInAs(OWNER_ID), profiles: { [OWNER_ID]: { body: profile() } }, keys: () => ({ body: [...KEYS, { ...KEYS[0], game_name: 'Fern Vale', steam_app_id: 654321 }] }) })
+    await page.route('**/steam/apps/654321/**', route => route.abort())
+    await openProfile(page, OWNER_ID)
+    await keysTab(page).click()
+    const capsules = page.locator('img[width="116"]')
+    const src = [/apps\/123456\//, /default-steam-capsule\.svg$/, /default-steam-capsule\.svg$/]
+    await expect(capsules).toHaveCount(src.length)
+    for (const [i, url] of src.entries()) {
+      await capsules.nth(i).scrollIntoViewIfNeeded()
+      await expect(capsules.nth(i)).toHaveAttribute('src', url)
+      await expect.poll(() => capsules.nth(i).evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
+    }
+    await shot(page, 'keys-default-capsule')
+  })
+
   test('PROF-06 signed out on a profile id: no keys tab and no keys request', async ({ page }) => {
     const keyRequests = await stub(page, { me: signedOut, profiles: { [OWNER_ID]: { body: profile() } } })
     await openProfile(page, OWNER_ID)

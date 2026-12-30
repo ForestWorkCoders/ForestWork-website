@@ -1508,7 +1508,7 @@ export type Database = {
           global_name: string | null
           guild_banner: string | null
           in_guild: boolean
-          joined_at: string
+          joined_at: string | null
           server_nick: string | null
           synced_at: string | null
           username: string
@@ -1523,7 +1523,7 @@ export type Database = {
           global_name?: string | null
           guild_banner?: string | null
           in_guild?: boolean
-          joined_at?: string
+          joined_at?: string | null
           server_nick?: string | null
           synced_at?: string | null
           username: string
@@ -1537,7 +1537,7 @@ export type Database = {
           global_name?: string | null
           guild_banner?: string | null
           in_guild?: boolean
-          joined_at?: string
+          joined_at?: string | null
           server_nick?: string | null
           synced_at?: string | null
           username?: string
@@ -1814,6 +1814,8 @@ export type Database = {
         }[]
       }
       sync_xp_awards: { Args: never; Returns: Json }
+      uhc_tournament: { Args: { p_id: string }; Returns: Json }
+      uhc_tournaments: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never

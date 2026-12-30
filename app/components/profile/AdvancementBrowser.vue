@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The loaded advancements: tab row, toolbar, tree and detail panel. The picks live here.
 import type { AdvancementFrame, SeasonTree, Unlock } from '~/types/minecraft'
-import { FRAME_LABELS, iconUrl, matches, rootOf, tabName, tabSummaries, type AdvancementFilter } from '~/utils/advancements'
+import { FRAME_LABELS, iconUrl, matches, plainTitle, rootOf, tabName, tabSummaries, type AdvancementFilter, type AdvancementTab } from '~/utils/advancements'
 
 const props = defineProps<{ tree: SeasonTree, unlocks: Unlock[] }>()
 
@@ -38,23 +38,36 @@ async function select(id: string) {
   detail.value?.$el.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 }
 
+const finished = (t: AdvancementTab) => t.earned === t.total
+
+/** Finished is gold, with the amber of AdvancementShape; the selected gold tab also gets a ring */
+function tabClass(t: AdvancementTab) {
+  const on = t.id === tab.value.id
+  if (!finished(t)) return on ? 'border-primary bg-primary/10' : 'border-transparent hover:bg-elevated'
+  const gold = 'border-amber-700 bg-amber-100 text-amber-800 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-300'
+  return [gold, on && 'ring-2 ring-amber-700 dark:ring-amber-400']
+}
+
 const FRAMES = Object.keys(FRAME_LABELS) as AdvancementFrame[]
 </script>
 
 <template>
-  <div class="min-w-0">
+  <div class="@container min-w-0">
+    <!-- Narrow card: two rows filled column by column. From 75rem, 8 equal columns of 144px: the longest label (Super Challenges) needs 141px, the rest is for wider text rendering.
+         A 1280px window with a scrollbar has a 1201px card: keep the switch below that.
+         Each button is relative, or its sr-only text escapes the scrolling row and widens the page -->
     <div
       role="group"
       aria-label="分頁 · Tabs"
-      class="flex gap-1 overflow-x-auto border-b border-default p-2.5"
+      class="grid auto-cols-max grid-flow-col grid-rows-2 gap-1 overflow-x-auto border-b border-default p-2.5 @min-[75rem]:grid-flow-row @min-[75rem]:grid-cols-8 @min-[75rem]:grid-rows-none"
       data-testid="advancement-tabs"
     >
       <button
         v-for="t in tabs"
         :key="t.id"
         type="button"
-        class="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border-2 py-1.5 pr-3 pl-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-        :class="t.id === tab.id ? 'border-primary bg-primary/10' : 'border-transparent hover:bg-elevated'"
+        class="relative flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border-2 px-1 py-1.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        :class="tabClass(t)"
         :aria-pressed="t.id === tab.id"
         @click="pickedTab = t.id"
       >
@@ -64,8 +77,26 @@ const FRAMES = Object.keys(FRAME_LABELS) as AdvancementFrame[]
           class="size-7"
         />
         <span>
-          <span class="block text-sm font-bold">{{ tabName(t) }}</span>
-          <span class="block font-mono text-xs text-toned">{{ t.earned }} / {{ t.total }}</span>
+          <span
+            v-for="(name, i) in [t.title_zh, t.title_en].map(plainTitle).filter(Boolean)"
+            :key="i"
+            class="block"
+            :class="i ? ['text-xs', !finished(t) && 'text-toned'] : 'text-sm font-bold'"
+          >{{ name }}</span>
+          <span
+            class="flex items-center gap-1 font-mono text-xs"
+            :class="!finished(t) && 'text-toned'"
+          >
+            {{ t.earned }} / {{ t.total }}
+            <template v-if="finished(t)">
+              <UIcon
+                name="i-lucide-check"
+                class="size-3.5"
+                data-testid="advancement-tab-done"
+              />
+              <span class="sr-only">已完成 · Completed</span>
+            </template>
+          </span>
         </span>
       </button>
     </div>

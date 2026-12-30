@@ -353,7 +353,7 @@ const levelPct = computed(() => {
             class="mt-2"
             color="neutral"
             variant="subtle"
-            label="已離開伺服器 · Left the server"
+            :label="profile.joined_at ? '已離開伺服器 · Left the server' : '不在伺服器 · Not in the server'"
           />
         </div>
       </div>

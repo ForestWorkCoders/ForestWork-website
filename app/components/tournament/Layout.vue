@@ -29,13 +29,38 @@ export interface TournamentHeader {
   content_url?: string
 }
 
-const props = defineProps<{
+export interface TournamentFact {
+  label: string
+  value?: string
+  class?: string
+}
+
+const props = withDefaults(defineProps<{
   tournament: TournamentHeader | null | undefined
   pending: boolean
   error: { message: string } | null | undefined
   game: TournamentGame
   tabs: TournamentTab[]
-}>()
+  /** The header's facts; default: duration, status, organizer, venue, tier */
+  facts?: TournamentFact[]
+  /** Show the Information tab; default: the tournament has a content_url */
+  hasInfo?: boolean
+  /** Shown when there is no picture; default: from the title */
+  avatarText?: string
+  /** The error is an unknown tournament: say so, with a way back instead of a retry */
+  notFound?: boolean
+}>(), { facts: undefined, hasInfo: undefined, avatarText: undefined })
+
+const factList = computed<TournamentFact[]>(() => {
+  const t: TournamentHeader = props.tournament ?? {}
+  return props.facts ?? [
+    { label: '時程 · Duration', value: t.duration },
+    { label: '狀態 · Status', value: t.status, class: t.status?.includes('進行中') ? 'text-green-700 dark:text-green-400' : '' },
+    { label: '主辦方 · Organizer', value: t.organizer },
+    { label: '參賽賽區 · Venue', value: t.region },
+    { label: '賽事級別 · Tier', value: `Tier ${t.tier ?? ''}` }
+  ]
+})
 
 const route = useRoute()
 const router = useRouter()
@@ -44,7 +69,7 @@ const router = useRouter()
 useHead({ link: [{ rel: 'preload', as: 'image', href: props.game.background, fetchpriority: 'high' }] })
 
 const allTabs = computed<TournamentTab[]>(() => [
-  { label: '賽事資訊 · Information', slot: 'info', hidden: !props.tournament?.content_url },
+  { label: '賽事資訊 · Information', slot: 'info', hidden: !(props.hasInfo ?? !!props.tournament?.content_url) },
   ...props.tabs
 ])
 const visibleTabs = computed(() =>
@@ -142,13 +167,26 @@ const breadcrumb = computed(() => [
       class="w-8 h-8 text-red-700 dark:text-red-400"
       aria-hidden="true"
     />
-    <p class="text-lg font-bold text-gray-900 dark:text-white">
-      無法載入賽事資料 · Couldn't load this tournament
-    </p>
-    <p class="text-sm text-muted">
+    <h1 class="text-lg font-bold text-gray-900 dark:text-white">
+      {{ notFound ? '找不到賽事 · Tournament not found' : '無法載入賽事資料 · Couldn\'t load this tournament' }}
+    </h1>
+    <UButton
+      v-if="notFound"
+      :to="game.to"
+      color="primary"
+      variant="outline"
+      icon="i-lucide-arrow-left"
+    >
+      返回 · Back to {{ game.name }}
+    </UButton>
+    <p
+      v-if="!notFound"
+      class="text-sm text-muted"
+    >
       {{ error.message }}
     </p>
     <UButton
+      v-if="!notFound"
       color="primary"
       variant="outline"
       icon="i-lucide-refresh-cw"
@@ -162,6 +200,9 @@ const breadcrumb = computed(() => [
     v-else-if="pending || !tournament"
     class="min-h-screen flex items-center justify-center"
   >
+    <h1 class="sr-only">
+      載入中 · Loading
+    </h1>
     <UIcon
       name="i-lucide-refresh-cw"
       class="animate-spin w-8 h-8 text-dimmed"
@@ -191,6 +232,7 @@ const breadcrumb = computed(() => [
             <UAvatar
               :src="tournament.imageUrl"
               :alt="tournament.title"
+              :text="avatarText"
               size="3xl"
               class="row-start-1 col-start-1 w-16 h-16 text-xl md:w-48 md:h-48 md:text-5xl shrink-0 drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]"
             />
@@ -213,47 +255,19 @@ const breadcrumb = computed(() => [
             </h1>
 
             <div class="row-start-3 col-span-2 grid grid-cols-2 lg:grid-cols-3 gap-y-3 gap-x-4 md:gap-y-8 md:gap-x-6">
-              <div class="space-y-1">
+              <div
+                v-for="fact in factList"
+                :key="fact.label"
+                class="space-y-1"
+              >
                 <p class="text-xs font-bold text-toned tracking-wider">
-                  時程 · Duration
-                </p>
-                <p class="text-sm font-semibold">
-                  {{ tournament.duration }}
-                </p>
-              </div>
-              <div class="space-y-1">
-                <p class="text-xs font-bold text-toned tracking-wider">
-                  狀態 · Status
+                  {{ fact.label }}
                 </p>
                 <p
                   class="text-sm font-semibold"
-                  :class="tournament.status?.includes('進行中') ? 'text-green-700 dark:text-green-400' : ''"
+                  :class="fact.class"
                 >
-                  {{ tournament.status }}
-                </p>
-              </div>
-              <div class="space-y-1">
-                <p class="text-xs font-bold text-toned tracking-wider">
-                  主辦方 · Organizer
-                </p>
-                <p class="text-sm font-semibold">
-                  {{ tournament.organizer }}
-                </p>
-              </div>
-              <div class="space-y-1">
-                <p class="text-xs font-bold text-toned tracking-wider">
-                  參賽賽區 · Venue
-                </p>
-                <p class="text-sm font-semibold">
-                  {{ tournament.region }}
-                </p>
-              </div>
-              <div class="space-y-1">
-                <p class="text-xs font-bold text-toned tracking-wider">
-                  賽事級別 · Tier
-                </p>
-                <p class="text-sm font-semibold">
-                  Tier {{ tournament.tier }}
+                  {{ fact.value }}
                 </p>
               </div>
             </div>

@@ -1,4 +1,4 @@
-// Minecraft tab on the member profile (WL20 part 1). Date: 2026-12-28.
+// Minecraft tab on the member profile (WL20 part 1; MCP-18 to MCP-20: the 13 extra SMP figures, #294). Date: 2026-12-29.
 // Dev URL: BASE_URL from `pnpm e2e:local` (local production build + local Supabase stack with the invented seed; never prod).
 // Why a write spec, although it writes nothing: it needs the invented seed (80_smp.sql), so it must not run on a deployed site.
 // Scenarios: MCP-01 tab only for members with data; MCP-02 nothing Minecraft fetched before the tab opens; MCP-03 account
@@ -8,7 +8,9 @@
 //   axe also scans the fallback (MCP-07a) and error (MCP-08) states.
 //   MCP-12 cape and elytra are drawn and switch; MCP-13 no cape, no switch; MCP-14 cape image fails; MCP-15 the cape
 //   leaves and returns with the account, also when it arrives late. MCP-16 while paused, a press on the back switch shows the
-//   back, also on the active button after a drag; MCP-17 while rotating it turns nothing.
+//   back, also on the active button after a drag; MCP-17 while rotating it turns nothing. MCP-18 the tiles of each group,
+//   zeros shown, no Warden before season 3, grid columns; MCP-19 a null figure has no tile and an empty group is hidden;
+//   MCP-20 light and dark at the project width and 375px: no sideways scroll, no text under 12px, nothing clipped, axe.
 // mc-heads.net and textures.minecraft.net are never reached: every request to them is answered here with a generated PNG
 // (skin 64x64, cape 64x32 magenta). Mojang's cape lookup is answered in the server by scripts/e2e-discord-stub.mjs.
 // Projects: desktop and phone (Pixel 7). axe results are attached to the test.
@@ -168,6 +170,14 @@ test.describe('profile Minecraft tab (needs the local seed)', () => {
     await expect(tile(page, 'Run')).toHaveText('512.1 km')
     await expect(tile(page, 'Elytra')).toHaveText('640.5 km')
     await expect(tile(page, 'Ancient debris')).toHaveText('24')
+    await expect(tile(page, 'Swim')).toHaveText('18.25 km')
+    await expect(tile(page, 'Crouch')).toHaveText('15.5 km')
+    await expect(tile(page, 'Villager trades')).toHaveText('1,250')
+    await expect(tile(page, 'Jumps')).toHaveText('21,000')
+    await expect(tile(page, 'Fish caught')).toHaveText('47')
+    await expect(tile(page, 'Ender Dragon')).toHaveText('2')
+    await expect(tile(page, 'Elder Guardian')).toHaveText('1')
+    await expect(tile(page, 'Warden')).toHaveText('0')
     await expect(tile(page, 'Earned / total')).toHaveText('5 / 9')
 
     await seasons(page).getByRole('button', { name: /S1/ }).click()
@@ -179,6 +189,9 @@ test.describe('profile Minecraft tab (needs the local seed)', () => {
     await expect(tile(page, 'Run')).toHaveText('321 km')
     await expect(tile(page, 'Walked')).toHaveText('210 km')
     await expect(tile(page, 'Elytra')).toHaveText('0 km')
+    await expect(tile(page, 'Boat')).toHaveText('30.1 km')
+    await expect(tile(page, 'Wither')).toHaveText('0')
+    await expect(tile(page, 'Warden')).toHaveCount(0)
     await expect(tile(page, 'Earned / total')).toHaveText('2 / 3')
   })
 
@@ -445,4 +458,103 @@ test.describe('profile Minecraft tab (needs the local seed)', () => {
     await backButton(page, 'Cape').click()
     await expect.poll(async () => front.equals(await frame(page))).toBe(true)
   })
+
+  const DISTANCE = ['奔跑 · Run', '步行 · Walked', '鞘翅 · Elytra', '游泳 · Swim', '坐船 · Boat', '騎馬 · Horse', '騎豬 · Pig', '礦車 · Minecart', '蹲行 · Crouch']
+  const ACTIVITIES = ['村民交易次數 · Villager trades', '跳躍次數 · Jumps', '捕獲魚量 · Fish caught']
+  const BOSSES = ['終界龍 · Ender Dragon', '凋零怪 · Wither', '遠古深海守衛 · Elder Guardian', '伏守者 · Warden']
+  const GROUPS = ['綜合 · Overall', '移動距離 · Distance', '生活 · Activities', '擊殺頭目 · Bosses killed', '挖掘礦物 · Ores mined', '進度 · Advancements']
+
+  const stats = (page: Page) => page.getByTestId('minecraft-stats')
+  const headings = (page: Page) => stats(page).getByRole('heading', { level: 3 })
+  const group = (page: Page, name: string) => stats(page).locator('section').filter({ has: page.getByRole('heading', { name }) })
+  /** How many columns and rows the tiles of one group are laid out in */
+  async function grid(page: Page, name: string) {
+    const boxes = await group(page, name).locator('dt').evaluateAll(els => els.map((el) => {
+      const r = el.parentElement!.getBoundingClientRect()
+      return { x: Math.round(r.x), y: Math.round(r.y) }
+    }))
+    return { columns: new Set(boxes.map(b => b.x)).size, rows: new Set(boxes.map(b => b.y)).size }
+  }
+
+  test('MCP-18 every figure has its tile in its group, also at 0; no Warden tile before season 3', async ({ page }) => {
+    const wide = page.viewportSize()!.width >= 640
+    await test.step('Season 3 shows all six groups and every tile in order', async () => {
+      await openReady(page)
+      await expect(headings(page)).toHaveText(GROUPS)
+      await expect(group(page, '移動距離 · Distance').locator('dt')).toHaveText(DISTANCE)
+      await expect(group(page, '移動距離 · Distance').locator('dd')).toHaveText(['512.1 km', '305 km', '640.5 km', '18.25 km', '22 km', '3.9 km', '1.7 km', '1.6 km', '15.5 km'])
+      await expect(group(page, '生活 · Activities').locator('dt')).toHaveText(ACTIVITIES)
+      await expect(group(page, '生活 · Activities').locator('dd')).toHaveText(['1,250', '21,000', '47'])
+      await expect(group(page, '擊殺頭目 · Bosses killed').locator('dt')).toHaveText(BOSSES)
+      await expect(group(page, '擊殺頭目 · Bosses killed').locator('dd')).toHaveText(['2', '3', '1', '0'])
+    })
+    await test.step('Distance is 3 by 3 on a wide screen and 2 columns on a phone', async () => {
+      expect(await grid(page, '移動距離 · Distance')).toEqual(wide ? { columns: 3, rows: 3 } : { columns: 2, rows: 5 })
+      expect(await grid(page, '擊殺頭目 · Bosses killed')).toEqual(wide ? { columns: 4, rows: 1 } : { columns: 2, rows: 2 })
+    })
+    for (const [season, pig, bosses] of [['S1', '0 km', ['1', '0', '2']], ['S2', '0.4 km', ['0', '1', '0']]] as const) {
+      await test.step(`${season} shows its zeros and three bosses, without the Warden`, async () => {
+        await seasons(page).getByRole('button', { name: new RegExp(season) }).click()
+        await expect(tile(page, 'Pig')).toHaveText(pig)
+        await expect(group(page, '擊殺頭目 · Bosses killed').locator('dt')).toHaveText(BOSSES.slice(0, 3))
+        await expect(group(page, '擊殺頭目 · Bosses killed').locator('dd')).toHaveText([...bosses])
+      })
+    }
+    await test.step('An account with zeros in almost everything still shows every tile', async () => {
+      await accounts(page).getByRole('button', { name: 'EmberAlt' }).click()
+      await expect(headings(page)).toHaveText(GROUPS)
+      await expect(group(page, '移動距離 · Distance').locator('dt')).toHaveText(DISTANCE)
+      await expect(group(page, '生活 · Activities').locator('dd')).toHaveText(['0', '450', '0'])
+      await expect(group(page, '擊殺頭目 · Bosses killed').locator('dd')).toHaveText(['0', '0', '0'])
+    })
+  })
+
+  test('MCP-19 a null figure has no tile, and a group with none is hidden', async ({ page }) => {
+    await test.step('Answer the tab request with null boat, activity and boss figures', async () => {
+      await page.route('**/api/members/*/minecraft', async (route) => {
+        const body = await (await route.fetch()).json()
+        for (const account of body.accounts) {
+          for (const season of account.smp) {
+            Object.assign(season, { boat_km: null, villager_trades: null, jumps: null, fish_caught: null, ender_dragon_kills: null, wither_kills: null, elder_guardian_kills: null, warden_kills: null })
+          }
+        }
+        await route.fulfill({ json: body })
+      })
+      await open(page, EMBER) // client-side navigation to the tab, so the browser makes the request
+      await page.getByRole('tab', TAB).click()
+    })
+    await test.step('The boat tile and both empty groups are gone, the rest stays', async () => {
+      await expect(headings(page)).toHaveText(['綜合 · Overall', '移動距離 · Distance', '挖掘礦物 · Ores mined', '進度 · Advancements'])
+      await expect(group(page, '移動距離 · Distance').locator('dt')).toHaveText(DISTANCE.filter(label => !label.endsWith('Boat')))
+      await expect(stats(page)).not.toContainText('null')
+    })
+  })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test.describe(colorScheme, () => {
+      test.use({ colorScheme })
+
+      test(`MCP-20 layout and axe with all tiles, at the project width and 375px (${colorScheme})`, async ({ page }) => {
+        await openReady(page)
+        await expect(page.locator('html')).toHaveClass(new RegExp(colorScheme))
+        for (const width of [page.viewportSize()!.width, 375]) {
+          await test.step(`At ${width}px: no sideways scroll, no text under 12px, no tile text clipped, axe passes`, async () => {
+            await page.setViewportSize({ width, height: 800 })
+            await expect(tile(page, 'Warden')).toBeVisible()
+            await noHScroll(page)
+            const small = await panel(page).evaluate(root => [...root.querySelectorAll<HTMLElement>('*')]
+              .filter(el => el.checkVisibility() && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()))
+              .filter(el => parseFloat(getComputedStyle(el).fontSize) < 12)
+              .map(el => `${getComputedStyle(el).fontSize} ${el.textContent!.trim()}`))
+            expect(small, 'text under 12px').toEqual([])
+            const clipped = await stats(page).locator('dt, dd').evaluateAll(els => els
+              .filter(el => el.scrollWidth > el.clientWidth || el.getBoundingClientRect().right > el.parentElement!.getBoundingClientRect().right)
+              .map(el => el.textContent!.trim()))
+            expect(clipped, 'tile text wider than its tile').toEqual([])
+            await axeTab(page, `${colorScheme}-${width}`)
+          })
+        }
+      })
+    })
+  }
 })

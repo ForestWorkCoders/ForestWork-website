@@ -200,6 +200,23 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | SMP-05 | No horizontal overflow | overflow check | v5.5 minecraft-smp-page | automated (smp.spec.ts) |
 | SMP-06 | Transfer size on first visit stays small | network panel | #166 | manual (needs a transfer-size budget) |
 
+## Minecraft UHC links (#289)
+
+| ID | Case | How | Source | Status |
+|---|---|---|---|---|
+| UHC-L01 | Desktop 麥塊系列 menu lists the UHC list and rules pages, same tab | hover the menu | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-L02 | Phone menu lists them too and the rules entry navigates | open the menu | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-L03 | Home UHC card goes to the list page in the same tab, like the SMP card | click the card | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-L04 | Sitemap lists the UHC list, rules and every tournament once | parse XML | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-L05 | Desktop keyboard opens the menu, reaches both UHC entries, follows one; Escape closes it | Enter, Tab, Escape | #289 | automated (minecraftuhc-links.spec.ts) |
+
+## Minecraft UHC logos (#289)
+
+| ID | Case | How | Source | Status |
+|---|---|---|---|---|
+| UHC-G01 | List sidebar logo and background are the repo files | image src and computed style | #289 | automated (minecraftuhc-list.spec.ts) |
+| UHC-G02 | Tournament page shows the logo credit when stored, no line without one | seeded credit, seeded blank | #289 | automated (minecraftuhc-tournament.spec.ts) |
+
 ## CTF terminal
 
 | ID | Behaviour | How to check | Source | Status |
@@ -386,6 +403,7 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | A11Y-F7b | PB2 Teams tab team-tag text meets AA contrast | axe color-contrast | axe | automated (a11y-axe.spec.ts) |
 | A11Y-20 | Keyboard focus ring is visible on every interactive control | Tab through pages | #309 | manual (visual) |
 | A11Y-21 | Screen-reader reading order of tournament tabs and tables | NVDA / VoiceOver | #309 | manual (assistive technology) |
+| A11Y-22 | UHC rules page: none beyond the recorded findings | axe | #289 | automated (a11y-axe.spec.ts) |
 
 ## Findings recorded by this suite
 
@@ -459,7 +477,7 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | MCP-01 | The Minecraft tab exists only for members with server records; `?tab=minecraft` on others shows the Overview | automated (profile-minecraft.write.spec.ts) |
 | MCP-02 | No Minecraft data, mc-heads.net or cape image, or three.js is requested before the tab opens | automated (profile-minecraft.write.spec.ts) |
 | MCP-03 | Account switch only with more than one account, most played first; name, skin and seasons follow | automated (profile-minecraft.write.spec.ts) |
-| MCP-04 | Season switch lists played seasons, newest selected; dates, version and figures follow | automated (profile-minecraft.write.spec.ts) |
+| MCP-04 | Season switch lists played seasons, newest selected; dates, version and figures follow; no Warden tile in seasons 1 and 2 | automated (profile-minecraft.write.spec.ts) |
 | MCP-05 | The skin turns; the pause button (`aria-pressed`) stops and resumes it | automated (profile-minecraft.write.spec.ts) |
 | MCP-06 | Reduced motion starts without rotation | automated (profile-minecraft.write.spec.ts) |
 | MCP-07 | Skin failure shows the head, then the name box; no WebGL shows the head | automated (profile-minecraft.write.spec.ts) |
@@ -473,6 +491,9 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | MCP-15 | The cape leaves and returns with the account; a late cape never lands on another account | automated (profile-minecraft.write.spec.ts) |
 | MCP-16 | While paused, pressing Cape or Elytra (also the active one, after a drag) shows the back, with the same framing | automated (profile-minecraft.write.spec.ts) |
 | MCP-17 | While rotating, pressing Cape or Elytra turns nothing | automated (profile-minecraft.write.spec.ts) |
+| MCP-18 | Every SMP figure has a tile in its group, also at 0; no Warden tile in seasons 1 and 2; Distance is 3x3 on desktop | automated (profile-minecraft.write.spec.ts) |
+| MCP-19 | A null figure has no tile, and a group with none is hidden | automated (profile-minecraft.write.spec.ts) |
+| MCP-20 | Light and dark, project width and 375px: no sideways scroll, no text under 12px, no clipped tile text, axe serious/critical | automated (profile-minecraft.write.spec.ts) |
 | MCA-01 | No advancement tree, unlocks or icon is requested until the card is on screen | automated (profile-minecraft-advancements.write.spec.ts) |
 | MCA-02 | The card follows the season switch: tree, totals; search and picks reset | automated (profile-minecraft-advancements.write.spec.ts) |
 | MCA-03 | The card follows the account switch; a late answer for another season changes nothing | automated (profile-minecraft-advancements.write.spec.ts) |

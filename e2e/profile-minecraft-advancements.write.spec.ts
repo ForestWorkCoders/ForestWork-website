@@ -5,7 +5,8 @@
 //   MCA-03 account switch and a late answer; MCA-04 tabs, totals, frames; MCA-05 detail panel (date in UTC+8, players,
 //   Hidden, empty texts); MCA-06 search, filter, match count; MCA-07 zoom out; MCA-08 keyboard; MCA-09 mouse drag;
 //   MCA-10 phone tap; MCA-11 375px width and 44px targets; MCA-12 error and retry; MCA-13 missing icon; MCA-14 footer
-//   credits; MCA-15 axe light and dark; MCA-16 reduced motion; MCA-17 struck words in a title.
+//   credits; MCA-15 axe light and dark; MCA-16 reduced motion; MCA-17 struck words in a title; MCA-18
+//   finished (gold) tabs; MCA-19 15 tabs, wide and narrow, 1024, keyboard focus ring, axe.
 // Every **/minecraft-icons/** request is answered here (generated WebP, or 404): no bucket is ever reached, and no icon
 // file is in the repo. mc-heads.net and textures.minecraft.net get a 404 (the skin is not under test).
 // Projects: desktop and phone (Pixel 7). axe results are attached to the test.
@@ -111,7 +112,7 @@ test.describe('profile advancement tree (needs the local seed)', () => {
       await season(page, 1).click()
       await showCard(page)
       await expect(total(page)).toHaveText('2 / 3')
-      await expect(tabs(page)).toHaveText([/種子起點 · Seed Start\s*2 \/ 3/])
+      await expect(tabs(page)).toHaveText([/種子起點\s*Seed Start\s*2 \/ 3/])
       await expect(nodes(page)).toHaveCount(3)
       await expect(search(page)).toHaveValue('')
       await expect(title(page)).toHaveText('種子起點')
@@ -121,7 +122,7 @@ test.describe('profile advancement tree (needs the local seed)', () => {
       await season(page, 3).click()
       await showCard(page)
       await expect(total(page)).toHaveText('5 / 9')
-      await expect(tabs(page)).toHaveCount(4)
+      await expect(tabs(page)).toHaveCount(3)
     })
   })
 
@@ -168,13 +169,14 @@ test.describe('profile advancement tree (needs the local seed)', () => {
 
   test('MCA-04 tabs in order with earned / total, and the three frames', async ({ page }) => {
     await openCard(page)
-    await test.step('Tabs: mining, building, overview, then the unknown ones', async () => {
+    await test.step('Tabs: mining, building, then the unknown ones; no overview tab', async () => {
       await expect(tabs(page)).toHaveText([
-        /測試挖掘 · Test Digging\s*2 \/ 4/,
-        /測試建築 · Test Building\s*1 \/ 2/,
-        /總覽 · BACAP\s*0 \/ 1/,
-        /種子起點 · Seed Start\s*2 \/ 2/
+        /測試挖掘\s*Test Digging\s*2 \/ 4/,
+        /測試建築\s*Test Building\s*1 \/ 2/,
+        /種子起點\s*Seed Start\s*2 \/ 2/
       ])
+      // The header counts the hidden overview node too: 9, while the tabs add up to 4 + 2 + 2 = 8
+      await expect(total(page)).toHaveText('5 / 9')
       await expect(tabs(page).first()).toHaveAttribute('aria-pressed', 'true')
     })
     await test.step('Task, goal and challenge nodes each draw their own frame', async () => {
@@ -466,6 +468,10 @@ test.describe('profile advancement tree (needs the local seed)', () => {
 
       test(`MCA-15 axe serious/critical on the card (${colorScheme})`, async ({ page }) => {
         await openCard(page)
+        // The finished (gold) Seed Start tab is in view: resting here, selected below. Checked before the node click,
+        // which scrolls the page on a phone; only the page is scrolled here, not the tab row sideways
+        await page.getByTestId('advancement-tabs').evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+        await expect(tabs(page).filter({ hasText: 'Seed Start' })).toBeInViewport()
         await tree(page).scrollIntoViewIfNeeded()
         await node(page, '測試祕密').click()
         await expect(title(page)).toHaveText('測試祕密')
@@ -480,6 +486,10 @@ test.describe('profile advancement tree (needs the local seed)', () => {
         await zoomOut(page).click()
         await expect(zoomOut(page)).toHaveAttribute('aria-pressed', 'true')
         await axeCard(page, `${colorScheme}-zoomed`)
+
+        await tabs(page).filter({ hasText: 'Seed Start' }).click()
+        await expect(tabs(page).filter({ hasText: 'Seed Start' })).toHaveAttribute('aria-pressed', 'true')
+        await axeCard(page, `${colorScheme}-gold-selected`)
       })
     })
   }
@@ -528,9 +538,97 @@ test.describe('profile advancement tree (needs the local seed)', () => {
     })
   }
 
-  test('MCA-17 a title with struck words shows <s>, never a code, and both words are searchable', async ({ page }) => {
+  test('MCA-18 a finished tab is gold with a check and says so; selected differs from unselected', async ({ page }) => {
     await openCard(page)
-    await tabs(page).filter({ hasText: 'BACAP' }).click()
+    const done = tabs(page).filter({ hasText: 'Seed Start' })
+    const check = (tab: Locator) => tab.getByTestId('advancement-tab-done')
+    await expect(done).toHaveAccessibleName(/已完成 · Completed/)
+    await expect(check(done)).toBeVisible()
+    for (const name of ['Test Digging', 'Test Building']) {
+      const other = tabs(page).filter({ hasText: name })
+      await expect(other).not.toHaveAccessibleName(/Completed/)
+      await expect(check(other)).toHaveCount(0)
+    }
+
+    const look = () => done.evaluate(el => [getComputedStyle(el).borderTopColor, getComputedStyle(el).boxShadow])
+    const resting = await look()
+    await done.click()
+    await expect(done).toHaveAttribute('aria-pressed', 'true')
+    await page.mouse.move(0, 0)
+    await expect.poll(async () => (await look())[1]).not.toBe(resting[1])
+    expect((await look())[0]).toBe(resting[0]) // still gold
+  })
+
+  test('MCA-19 15 tabs: 8 columns at 1280 and 1264, two scrolling rows at 375, no text cut off', async ({ page }) => {
+    // The real 15 titles are not seeded: add 12 tabs to the seed's 3, the longest label among them
+    await page.route('**/api/smp/3/advancements', async (route) => {
+      const response = await route.fetch()
+      const body = await response.json()
+      const root = body.nodes.find((n: { id: string }) => n.id === 'test:mining/root')
+      for (let i = 1; i <= 12; i++) body.nodes.push({ ...root, id: `test:extra${i}/root`, tab: `test:extra${i}`, parent: null, title_zh: '超級挑戰', title_en: 'Super Challenges' })
+      await route.fulfill({ response, json: body })
+    })
+    const row = page.getByTestId('advancement-tabs')
+    const overflow = () => row.evaluate(el => el.scrollWidth - el.clientWidth)
+    const cut = () => row.locator('span').evaluateAll(l => l.filter(s => s.clientWidth > 1 && s.scrollWidth > s.clientWidth).map(s => s.textContent))
+    // A tab whose text runs past its own padding
+    const spills = () => tabs(page).evaluateAll(l => l.filter(b => b.lastElementChild!.getBoundingClientRect().right > b.getBoundingClientRect().right - parseFloat(getComputedStyle(b).borderRightWidth) - parseFloat(getComputedStyle(b).paddingRight) + 0.5).map(b => b.textContent))
+    const rows = () => tabs(page).evaluateAll(l => new Set(l.map(b => Math.round(b.getBoundingClientRect().top))).size)
+
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await openCard(page)
+    await expect(tabs(page)).toHaveCount(15)
+    await page.evaluate(() => document.fonts.ready)
+    // At 1264 the card is 1200px (75rem), the switch width
+    for (const width of [1280, 1264]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(row).toHaveCSS('grid-auto-flow', 'row')
+      expect(await overflow()).toBe(0)
+      expect(await cut()).toEqual([])
+      expect(await spills()).toEqual([])
+    }
+
+    /** The focus ring is drawn inside the button, so the scrolling row cannot cut it */
+    const ringOnFirstTab = async () => {
+      await tabs(page).nth(1).focus()
+      await page.keyboard.press('Shift+Tab')
+      await expect(tabs(page).first()).toBeFocused()
+      await expect(tabs(page).first()).toHaveCSS('outline-style', 'solid')
+      await expect(tabs(page).first()).toHaveCSS('outline-offset', '-2px')
+      await expect(tabs(page).first()).toBeInViewport({ ratio: 1 })
+    }
+    await test.step('Keyboard focus draws an inset ring at 1264', ringOnFirstTab)
+    await test.step('No serious or critical axe violation with 15 tabs', () => axeCard(page, '15-tabs'))
+    await test.step('At 1024 the two rows scroll sideways, the page does not', async () => {
+      await page.setViewportSize({ width: 1024, height: 800 })
+      await expect(row).toHaveCSS('grid-auto-flow', 'column')
+      expect(await rows()).toBe(2)
+      expect(await overflow()).toBeGreaterThan(0)
+      expect(await cut()).toEqual([])
+      await noHScroll(page)
+    })
+
+    await page.setViewportSize({ width: 375, height: 800 })
+    await expect(row).toHaveCSS('grid-auto-flow', 'column')
+    expect(await rows()).toBe(2)
+    expect(await overflow()).toBeGreaterThan(0)
+    expect(await cut()).toEqual([])
+    expect(await spills()).toEqual([])
+    await noHScroll(page)
+    await test.step('Keyboard focus draws an inset ring at 375', ringOnFirstTab)
+  })
+
+  test('MCA-17 a title with struck words shows <s>, never a code, and both words are searchable', async ({ page }) => {
+    // The seed's struck title is on the overview node, which has no tab: give it to the mining root
+    await page.route('**/api/smp/3/advancements', async (route) => {
+      const response = await route.fetch()
+      const body = await response.json()
+      const mining = body.nodes.find((n: { id: string }) => n.id === 'test:mining/root')
+      Object.assign(mining, { title_zh: '測試§m舊版§r總覽', title_en: 'Test §mOld§r Overview', description_zh: '', description_en: '' })
+      await route.fulfill({ response, json: body })
+    })
+    await openCard(page)
+    await expect(tabs(page).first()).toHaveText(/測試舊版總覽\s*Test Old Overview/)
     const root = node(page, '測試舊版總覽')
 
     await test.step('Node label and detail titles: a real strikethrough, no added space', async () => {

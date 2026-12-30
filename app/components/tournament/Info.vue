@@ -6,6 +6,16 @@ const props = defineProps({
     type: String,
     default: null,
     required: false
+  },
+  // Markdown given by the page: nothing is fetched, and no full-height or own padding
+  markdown: {
+    type: String,
+    default: null
+  },
+  // Level of the heading above the Markdown: its headings nest under it (see useMarkdown)
+  headingsUnder: {
+    type: Number,
+    default: undefined
   }
 })
 
@@ -38,13 +48,17 @@ const { data: markdownRaw, pending, error } = await useAsyncData(
 // 3. 將抓下來的純文字轉換為 HTML
 const parsedHtml = computed(() => {
   // ★ 修復：這裡必須使用上面宣告的 markdownRaw！
-  if (!markdownRaw.value) return ''
-  return md.render(markdownRaw.value)
+  const source = props.markdown ?? markdownRaw.value
+  if (!source) return ''
+  return md.render(source, { headingsUnder: props.headingsUnder })
 })
 </script>
 
 <template>
-  <div class="text-gray-900 dark:text-gray-100 min-h-screen transition-colors duration-300">
+  <div
+    class="text-gray-900 dark:text-gray-100 transition-colors duration-300"
+    :class="{ 'min-h-screen': markdown === null }"
+  >
     <div
       v-if="pending"
       class="flex flex-col items-center justify-center py-12 text-muted"
@@ -64,7 +78,7 @@ const parsedHtml = computed(() => {
     </div>
 
     <div
-      v-else-if="!contentUrl"
+      v-else-if="!contentUrl && markdown === null"
       class="text-muted text-center py-8"
     >
       尚未設定賽事內容。
@@ -72,7 +86,8 @@ const parsedHtml = computed(() => {
 
     <div
       v-else
-      class="markdown-body max-w-8xl mx-auto px-4 sm:px-6 py-8 text-gray-900 dark:text-gray-100"
+      class="markdown-body max-w-8xl mx-auto text-gray-900 dark:text-gray-100"
+      :class="[markdown === null ? 'px-4 sm:px-6 py-8' : 'markdown-inline overflow-x-auto wrap-anywhere', { 'markdown-nested': headingsUnder }]"
       v-html="parsedHtml"
     />
   </div>
@@ -101,6 +116,15 @@ const parsedHtml = computed(() => {
 
 .markdown-body :deep(h4) {
   @apply text-xl font-semibold mb-5 mt-6;
+}
+
+/* Under a section heading (headingsUnder, text-xl): the Markdown's headings stay smaller than it */
+.markdown-nested :deep(h3) {
+  @apply text-lg mb-4 mt-6;
+}
+
+.markdown-nested :deep(h4) {
+  @apply text-base mb-3 mt-5;
 }
 
 .markdown-body :deep(p) {
@@ -134,6 +158,16 @@ const parsedHtml = computed(() => {
 .markdown-body :deep(> *:first-child) {
   @apply mt-0;
 }
+/* Inline Markdown (the `markdown` prop): code wraps instead of scrolling a phone sideways, and a quoted
+   paragraph keeps AA contrast (60% of 85% is too faint in light mode) */
+.markdown-inline :deep(pre) {
+  white-space: pre-wrap;
+}
+
+.markdown-inline :deep(blockquote) {
+  color: color-mix(in srgb, currentColor 85%, transparent);
+}
+
 /* 1. 表格外壳：重置边距、加上圆角、边框和阴影，防止超宽挤破版面 */
 .markdown-body :deep(table) {
   @apply w-full text-sm text-left border-collapse table-auto;

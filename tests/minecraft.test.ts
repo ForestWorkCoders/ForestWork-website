@@ -7,6 +7,9 @@ const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
 const season = {
   season: 1, mc_version: '1.17.1', pack_version: '1.12.4', started_on: '2021-09-10', ended_on: '2021-11-27',
   play_time_hours: 123.5, mob_kills: 4567, player_kills: 8, deaths: 42, sprint_km: 321, walk_km: 210, elytra_km: 0,
+  swim_km: 1.5, boat_km: 2, horse_km: 3, pig_km: 0, minecart_km: 4, crouch_km: 5,
+  villager_trades: 6, jumps: 7, fish_caught: 8,
+  ender_dragon_kills: 1, wither_kills: 2, elder_guardian_kills: 0, warden_kills: null,
   mined_diamond: 1, mined_iron: 2, mined_gold: 3, mined_coal: 4, mined_ancient_debris: 5,
   advancements_earned: 2, advancements_total: 3
 }
@@ -16,6 +19,13 @@ test('toMinecraftAccounts: maps every field, numbers from strings and junk coerc
   assert.deepEqual(toMinecraftAccounts([{ uuid: uuid(1), name: 'A', smp: [raw] }]), [
     { uuid: uuid(1), name: 'A', smp: [{ ...season, mc_version: null, ended_on: null, deaths: 0 }] }
   ])
+})
+
+test('toMinecraftAccounts: a missing or null figure stays null, never 0', () => {
+  const { swim_km: _, ...noSwim } = season
+  const [out] = toMinecraftAccounts([{ uuid: uuid(1), smp: [{ ...noSwim, jumps: null, fish_caught: '0' }] }])
+  const s = out!.smp[0]!
+  assert.deepEqual([s.swim_km, s.jumps, s.warden_kills, s.fish_caught], [null, null, null, 0])
 })
 
 test('toMinecraftAccounts: unknown keys and any discord_id are dropped', () => {
