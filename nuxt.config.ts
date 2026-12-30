@@ -121,6 +121,14 @@ export default defineNuxtConfig({
     // The one browser query (pb2/PlayerStats.vue) builds its own anonymous client.
     'app:resolve'(app) {
       app.plugins = app.plugins.filter(p => !/@nuxtjs[\\/]supabase[\\/].*plugins[\\/]supabase\.(client|server)/.test(p.src))
+    },
+
+    // The 360° viewer is for the few tournaments with such a photo: do not prefetch its drawing module.
+    // It is imported when such a banner is on screen.
+    'build:manifest': (manifest) => {
+      for (const chunk of Object.values(manifest)) {
+        chunk.dynamicImports = chunk.dynamicImports?.filter(id => !id.endsWith('utils/panoramaGl.ts'))
+      }
     }
   },
 

@@ -15,8 +15,14 @@ const CELL = 'px-3 sm:px-4 py-3 border-b border-default align-top break-words'
 
 <template>
   <div class="px-4 sm:px-6 py-4 space-y-8 text-gray-900 dark:text-gray-100">
+    <TournamentPanorama
+      v-if="tournament.banner && tournament.banner_360"
+      :key="tournament.banner"
+      :src="tournament.banner"
+      :label="`${tournament.theme || tournament.title} · 360° 全景 panorama`"
+    />
     <TournamentPicture
-      v-if="tournament.banner"
+      v-else-if="tournament.banner"
       :src="tournament.banner"
       alt=""
       class="w-full aspect-[1400/520] object-cover object-center rounded-xl"

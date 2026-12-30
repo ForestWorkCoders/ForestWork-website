@@ -632,7 +632,8 @@ test('UHC-17 information: title, sections and banner', async ({ page }) => {
     await borders()
   })
   await test.step('a banner that loads is shown', async () => {
-    await page.route(/\/seed\/banner\.webp$/, r => r.fulfill({ contentType: 'image/png', body: PNG }))
+    // the banner is asked for with CORS (the 360° viewer reads its pixels); the real bucket sends this header
+    await page.route(/\/seed\/banner\.webp$/, r => r.fulfill({ contentType: 'image/png', body: PNG, headers: { 'access-control-allow-origin': '*' } }))
     await openChanged(page, 'test-muhc-1', 'info', () => {})
     // decorative (alt=""), so it has no role to find it by
     await expect(panel(page).locator('img[src$="/seed/banner.webp"]')).toBeVisible()
