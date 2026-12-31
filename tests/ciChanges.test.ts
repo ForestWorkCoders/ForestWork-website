@@ -36,6 +36,13 @@ test('anything under public/ is code, even a .md', () => {
   assert.equal(classify(['docs/public/notes.md']), 'false') // only a top-level public/ is served
 })
 
+test('the test case and test list files are test inputs, so code', () => {
+  assert.equal(classify(['e2e/TEST-CASES.md']), 'true')
+  assert.equal(classify(['e2e/TEST-LIST.md']), 'true')
+  assert.equal(classify(['e2e/TEST-CASES.md', 'e2e/TEST-LIST.md']), 'true')
+  assert.equal(classify(['README.md']), 'false')
+})
+
 test('lookalikes are code', () => {
   for (const f of ['LICENSE.txt', 'docs/LICENSE', 'README.md.bak', 'notes.mdx', '.github/CODEOWNERS.bak',
     '.github/ISSUE_TEMPLATE', 'x/.github/ISSUE_TEMPLATE/a.yml', 'package.json', 'pnpm-lock.yaml', 'public/logo.png']) {

@@ -329,7 +329,7 @@ the file, which the listing does not show.
 | PB-09 | phone: tabs readable and no sideways scroll on every tab | plazmaburst.spec.ts | both |  |
 | PB-10 | match page: title pattern, both teams, per-player tables, no overflow | plazmaburst.spec.ts | both |  |
 | PB-11 | phone: match page stays inside 375px | plazmaburst.spec.ts | both |  |
-| PB-12 | unknown match id answers 404, not 500 | plazmaburst.spec.ts | both |  |
+| PB-12 | unknown or malformed match id answers 404, not 500 | plazmaburst.spec.ts | both |  |
 | CARDS-01 | the Cards tab exists only for a member who owns cards, and nothing is fetched until it opens | profile-cards.write.spec.ts | both |  |
 | CARDS-02 | the grid shows two sections in display order with copy counts only where there are several | profile-cards.write.spec.ts | both |  |
 | CARDS-03 | a direct load of ?tab=cards selects the Cards tab and shows the cards; Overview removes the param | profile-cards.write.spec.ts | both |  |
