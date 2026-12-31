@@ -400,7 +400,8 @@ async function scanExtraStates(page: Page, scheme: string, scan: (state: string)
     await button(page, '播放 · Play: Seed intro').click()
     await expect(panel(page).getByTitle('Seed intro')).toBeVisible()
     await scan('vods playing')
-    await page.unrouteAll()
+    // only the changed API answer goes: the third-party stubs must stay for the dark-scheme pass
+    await page.unroute(new RegExp(`/api/uhc/tournaments/${UHC_SEED['test-muhc-1']}$`))
   })
 }
 

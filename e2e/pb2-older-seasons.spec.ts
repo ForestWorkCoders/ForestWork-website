@@ -11,7 +11,7 @@
 // test loads the game page and then navigates client-side through the Nuxt router (as mahjong-gauntlet.spec.ts does).
 // NOTE: the phases mock returns what phases.get.ts would produce for the data (promotedRanks = ranks of teams in the bracket);
 // the server-side rule itself is pinned by tests/pb2Qualified.test.ts.
-// Run (dev server, dummy env): BASE_URL=http://localhost:3104 npx playwright test e2e/pb2-older-seasons.spec.ts --project=desktop
+// Run (dev server, dummy env): BASE_URL=http://localhost:3104 npx playwright test e2e/pb2-older-seasons.spec.ts
 // Run (local stack): pnpm e2e:local e2e/pb2-older-seasons.spec.ts
 // Screenshots are written only when PB2_SHOTS names a folder.
 // axe results (all violations, any impact) are written to a11y-pb2-older/<case>.json in the run's output folder.
