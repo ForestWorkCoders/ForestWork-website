@@ -54,7 +54,7 @@ const player = (name: string, extra: Partial<UhcPlayer> = {}): UhcPlayer =>
 const team = (id: string, extra: Partial<UhcTeam> = {}): UhcTeam =>
   ({ id, round: 1, name: null, colour: null, placement: null, disqualified: false, players: [player(`test-${id}`)], ...extra })
 const event = (extra: Partial<UhcEvent>): UhcEvent =>
-  ({ round: 1, position: 1, type: 'death', clock_s: null, victim: null, killer: null, cause: null, video_url: null, video_s: null, ...extra })
+  ({ round: 1, position: 1, type: 'death', clock_s: null, clock_approx: false, victim: null, killer: null, cause: null, video_url: null, video_s: null, ...extra })
 
 test('uhcHeadUrl: no mc-heads request for a UUID without an account', () => {
   for (const uuid of [FAKE, '00000000-0001-0001-0001-999999999901']) assert.equal(uhcHeadUrl(uuid), '/images/404/default-avatar.webp')
@@ -92,6 +92,25 @@ test('uhcTimeline: clock and video time', () => {
   assert.equal(at(0, 'https://youtu.be/AAAAAAAAAAA', 100).href, 'https://youtu.be/AAAAAAAAAAA?t=90s')
   assert.equal(at(0, 'https://www.youtube.com/watch?v=AAAAAAAAAAA&t=1s', 4).href, 'https://www.youtube.com/watch?v=AAAAAAAAAAA&t=0s')
   assert.equal(at(0, 'https://youtu.be/AAAAAAAAAAA', null).href, undefined)
+})
+
+test('uhcTimeline: a rough time is whole minutes and marked; an exact one is unchanged', () => {
+  const at = (clock_s: number, clock_approx: boolean) => uhcTimeline([event({ clock_s, clock_approx })], [], 1)[0]!
+  for (const [s, time] of [[45, '~0 min'], [2625, '~43 min'], [7259, '~120 min']] as const) {
+    assert.deepEqual([at(s, true).time, at(s, true).rough], [time, true])
+  }
+  assert.deepEqual([at(2625, false).time, at(2625, false).rough], ['43:45', false])
+})
+
+test('uhcTimeline: a video moment without a time still has its link', () => {
+  const [item] = uhcTimeline([event({ video_url: 'https://youtu.be/AAAAAAAAAAA', video_s: 100 })], [], 1)
+  assert.deepEqual([item!.time, item!.href], [undefined, 'https://youtu.be/AAAAAAAAAAA?t=90s'])
+})
+
+test('uhcTimeline: the winner line keeps a rough time and its link', () => {
+  const death = event({ clock_s: 2625, clock_approx: true, video_url: 'https://youtu.be/AAAAAAAAAAA', video_s: 100 })
+  const last = uhcTimeline([death], [team('a', { placement: 1 })], 1).at(-1)!
+  assert.deepEqual([last.time, last.rough, last.href], ['~43 min', true, 'https://youtu.be/AAAAAAAAAAA?t=90s'])
 })
 
 test('uhcTimeline: causes, killer and the other rounds', () => {

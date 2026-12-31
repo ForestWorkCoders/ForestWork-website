@@ -46,7 +46,7 @@ test('toTournament: missing numbers stay null, unknown keys and non-http links n
   const player = { ...person, played_as: null, survival_points: 0, kills: null, role: null }
   const team = { id: 't', round: 3, name: null, colour: 'red', placement: null, disqualified: true }
   const award = { ...person, award: 'miner', amount: null, detail: null }
-  const event = { round: 1, position: 2, type: 'death', clock_s: null, victim: person, killer: null, cause: null, video_url: null, video_s: null }
+  const event = { round: 1, position: 2, type: 'death', clock_s: null, clock_approx: false, victim: person, killer: null, cause: null, video_url: null, video_s: null }
   const out = toTournament({
     ...summary,
     season: null,

@@ -2,7 +2,10 @@
 // Events on a vertical line, each with a round icon marker.
 import type { TimelineItem } from '~/types/timeline'
 
-defineProps<{ items: TimelineItem[] }>()
+const props = defineProps<{ items: TimelineItem[] }>()
+
+// One width for every time in the list; a rough time such as "~120 min" needs more
+const slot = computed(() => props.items.some(i => i.rough) ? 'w-20' : 'w-12')
 </script>
 
 <template>
@@ -23,16 +26,22 @@ defineProps<{ items: TimelineItem[] }>()
         />
       </span>
       <a
-        v-if="item.time && item.href"
+        v-if="item.href"
         :href="item.href"
         target="_blank"
         rel="noopener noreferrer"
-        :aria-label="`${item.time} 開啟影片 · Open the video`"
-        class="w-12 font-bold tabular-nums text-primary hover:underline"
-      >{{ item.time }}</a>
+        :aria-label="`${item.time ?? ''} 開啟影片 · Open the video`.trim()"
+        class="font-bold tabular-nums text-primary hover:underline"
+        :class="slot"
+      ><template v-if="item.time">{{ item.time }}</template><UIcon
+        v-else
+        name="i-lucide-play"
+        class="size-4 align-middle"
+      /></a>
       <span
         v-else-if="item.time"
-        class="w-12 tabular-nums"
+        class="tabular-nums"
+        :class="slot"
       >{{ item.time }}</span>
       <TournamentPerson
         v-for="(person, n) in item.people"

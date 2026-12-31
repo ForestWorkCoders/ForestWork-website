@@ -126,6 +126,8 @@ export interface UhcEvent {
   type: 'death' | 'border_start' | 'mobs_cleared' | 'glowing'
   /** Match clock in seconds; null = unknown */
   clock_s: number | null
+  /** true: clock_s is only a rough time */
+  clock_approx: boolean
   /** Set exactly for a death */
   victim: UhcPerson | null
   killer: UhcPerson | null
