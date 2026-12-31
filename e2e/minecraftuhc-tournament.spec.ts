@@ -25,6 +25,7 @@
 //   UHC-19 keyboard: tabs, round switch, team card, time link, play button
 //   UHC-24 event timeline rough times (2026-12-31): one wider time column, "~120 min" on one line, a normal column without
 //          a rough time, the play-icon link by keyboard, 360px (phone project), axe on the section in light and dark
+//   UHC-25 a lost connection is the last timeline node, with its time, icon and video link, and no winner line
 // The seed has no picture files, no YouTube intro/montage and no shared award: those states are made by changing the API
 // answer (or serving a 1px picture) in the browser and navigating client side. Third-party image and video hosts are stubbed.
 // Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, codes test-*). Skipped anywhere else
@@ -71,7 +72,7 @@ async function open(page: Page, path: string) {
 type Data = {
   videos: { url: string, title: string, kind?: string, embed?: boolean }[]
   awards: { award: string, name: string, amount: number | null, detail: string | null }[]
-  events: { video_s: number | null, clock_s: number | null, clock_approx: boolean }[]
+  events: { round: number, type: string, video_url: string | null, video_s: number | null, clock_s: number | null, clock_approx: boolean }[]
   teams: { players: { player_uuid: string, kills: number | null }[] }[]
 }
 
@@ -548,6 +549,52 @@ test('UHC-21 event timeline', async ({ page }) => {
     await expect(sectionTitle(page, FINAL)).toBeVisible()
     await expect(page.getByRole('heading', { name: TIMELINE })).toHaveCount(0)
   })
+})
+
+test('UHC-25 event timeline: a lost connection is the last node, without a winner line', async ({ page }, info) => {
+  // the phone project runs at the narrowest width the site supports
+  if (info.project.name === 'phone') await page.setViewportSize({ width: 360, height: 780 })
+  const errors = watchErrors(page)
+  const section = page.locator('section').filter({ has: page.getByRole('heading', { name: TIMELINE }) })
+  const last = section.getByRole('listitem').last()
+  const link = last.getByRole('link', { name: '~50 min 開啟影片 · Open the video', exact: true })
+
+  await test.step('the last node is the lost connection, with its rough time, icon and video link, and nobody won', async () => {
+    await openChanged(page, 'test-muhc-1', 'result', d => d.events.push({
+      round: 1, type: 'connection_lost', clock_s: 3000, clock_approx: true, video_url: 'https://example.com/seed-archive', video_s: 3100
+    }))
+    await expect(last).toHaveText(/^\s*~50 min\s*連線中斷 · Lost connection\s*$/)
+    await expect(section.getByText('獲勝 · Won')).toHaveCount(0)
+    await expect(link).toHaveAttribute('href', 'https://example.com/seed-archive?t=3090s')
+    await expect(last.locator('[class*="lucide"][class*="wifi-off"]')).toBeVisible()
+    await noHScroll(page)
+  })
+  await test.step('Tab reaches the link and Enter opens the video', async () => {
+    await page.context().route('https://example.com/**', r => r.fulfill({ contentType: 'text/html', body: '<title>stub</title>' }))
+    await section.getByRole('link', { name: '開啟影片 · Open the video', exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(link).toBeFocused()
+    const opened = page.waitForEvent('popup')
+    await page.keyboard.press('Enter')
+    const video = await opened
+    await expect(video).toHaveURL('https://example.com/seed-archive?t=3090s')
+    await video.close()
+  })
+  await test.step('axe finds nothing serious in the section, light and dark', async () => {
+    const all = []
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect(page.locator('html')).toHaveClass(new RegExp(scheme))
+      await settled(page)
+      await noHScroll(page)
+      const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).include('section:has(ol)').analyze()
+      expect(res.passes.map(p => p.id), 'the section was scanned').toContain('link-name')
+      all.push(...res.violations.map(v => ({ scheme, id: v.id, impact: v.impact ?? '', count: v.nodes.length, example: v.nodes[0]!.target.join(' ') })))
+    }
+    await info.attach('a11y-violations', { body: JSON.stringify(all, null, 2), contentType: 'application/json' })
+    expect(all.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
+  })
+  expect(errors).toEqual([])
 })
 
 test('UHC-22 player stats: award table and player\'s card', async ({ page }) => {

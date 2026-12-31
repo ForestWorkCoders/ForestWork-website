@@ -145,6 +145,18 @@ test('uhcTimeline: the winner line needs a death and one winning team', () => {
   assert.equal(uhcTimeline([events[1]!], [winner], 1).length, 1)
 })
 
+test('uhcTimeline: a lost connection ends its round without a winner line; another round keeps it', () => {
+  const events = [1, 2].map(round => event({ round, clock_s: 60 }))
+  events.push(event({ type: 'connection_lost', clock_s: 2625, clock_approx: true, video_url: 'https://youtu.be/AAAAAAAAAAA', video_s: 100 }))
+  const winner = [team('a', { placement: 1 })]
+  const items = uhcTimeline(events, winner, 1)
+  assert.equal(items.length, 2)
+  const last = items.at(-1)!
+  assert.deepEqual([last.icon, last.text], ['i-lucide-wifi-off', '連線中斷 · Lost connection'])
+  assert.deepEqual([last.time, last.rough, last.href], ['~43 min', true, 'https://youtu.be/AAAAAAAAAAA?t=90s'])
+  assert.equal(uhcTimeline(events, winner, 2).at(-1)!.text, '獲勝 · Won')
+})
+
 test('uhcTimeline: a disqualified team is never the winner', () => {
   const events = [event({ clock_s: 60 })]
   const out = team('a', { placement: 1, disqualified: true })

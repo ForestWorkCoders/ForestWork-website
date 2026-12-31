@@ -79,6 +79,10 @@ test('toTournament: missing numbers stay null, unknown keys and non-http links n
   })
 })
 
+test('toTournament: a lost connection event is kept', () => {
+  assert.equal(toTournament({ events: [{ type: 'connection_lost' }] }, BASE)!.events[0]?.type, 'connection_lost')
+})
+
 test('toTournament: the four video kinds pass, any other is stream; embed is strictly true', () => {
   const video = (v: object) => toTournament({ videos: [{ url: 'https://example.com/v', ...v }] }, BASE)!.videos[0]!
   assert.deepEqual(['intro', 'stream', 'archive', 'montage', 'clip', undefined].map(kind => video({ kind }).kind),

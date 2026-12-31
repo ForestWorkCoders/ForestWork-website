@@ -123,7 +123,7 @@ export interface UhcAward extends UhcPerson {
 export interface UhcEvent {
   round: number
   position: number
-  type: 'death' | 'border_start' | 'mobs_cleared' | 'glowing'
+  type: 'death' | 'border_start' | 'mobs_cleared' | 'glowing' | 'connection_lost'
   /** Match clock in seconds; null = unknown */
   clock_s: number | null
   /** true: clock_s is only a rough time */
