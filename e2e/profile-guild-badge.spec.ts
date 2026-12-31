@@ -63,8 +63,7 @@ async function seriousViolations(page: Page) {
     .exclude('nuxt-devtools-frame') // dev server only
     .analyze()
   return res.violations
-    // html-has-lang is a known site-wide finding (A11Y-F1 in a11y-axe.spec.ts)
-    .filter(v => (v.impact === 'serious' || v.impact === 'critical') && v.id !== 'html-has-lang')
+    .filter(v => v.impact === 'serious' || v.impact === 'critical')
     .map(v => `${v.id} (${v.impact}): ${v.nodes[0]!.target.join(' ')}`)
 }
 

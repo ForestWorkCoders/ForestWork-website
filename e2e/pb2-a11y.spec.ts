@@ -18,13 +18,11 @@ const MATCH = `/games/plazmaburst/tournaments/${T}/matches/55555555-0000-4000-80
 const STATS = `/games/plazmaburst/tournaments/${T}?tab=stats`
 // Screenshots are written only when PB2_SHOTS names a folder
 const SHOTS = process.env.PB2_SHOTS
-// html-has-lang is a site-wide known finding (A11Y-F1, see a11y-axe.spec.ts); no other rule is ignored.
-const LANG = 'html-has-lang'
 
 async function violations(page: Page) {
   const res = await new AxeBuilder({ page }).analyze()
   return res.violations
-    .filter(v => (v.impact === 'serious' || v.impact === 'critical') && v.id !== LANG)
+    .filter(v => v.impact === 'serious' || v.impact === 'critical')
     .map(v => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0].target.join(' ')}`)
 }
 
