@@ -9,7 +9,6 @@ import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import { PUBLIC_PAGES, firstTournament } from './helpers'
 
-const LANG = 'html-has-lang' // A11Y-F1, every page
 // Seeded member linked to a Mahjong account (supabase/seed): the sanma stats now live on the profile Mahjong tab (WL35, #447)
 const MAHJONG_TAB = '/profiles/900000000000000001?tab=mahjong'
 const KNOWN_LIGHT: Record<string, string[]> = {
@@ -32,7 +31,7 @@ async function violations(page: Page, known: string[] = [], only?: string[]) {
   const builder = new AxeBuilder({ page })
   const res = await (only ? builder.withRules(only) : builder).analyze()
   return res.violations
-    .filter(v => (v.impact === 'serious' || v.impact === 'critical') && ![LANG, ...known].includes(v.id))
+    .filter(v => (v.impact === 'serious' || v.impact === 'critical') && !known.includes(v.id))
     .map(v => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0].target.join(' ')}`)
 }
 
@@ -85,26 +84,18 @@ test.describe('axe (desktop, dark)', () => {
   }
 })
 
-// ---- Findings: each runs ONE axe rule on the affected pages and is expected to pass once the app is fixed. ----
+// ---- Single-rule checks: F2 is an open finding, expected to pass once the app is fixed; F7/F7b cover the PB2 Teams tab, which no sweep above opens. ----
 test.describe('known accessibility findings', () => {
-  const sweep = (rule: string, pages: string[]) => async ({ page }: { page: Page }) => {
+  // FINDING: low-contrast text (brand eyebrows/code, ctf h1, gartic cards, status-tab sublabels, rules eyebrows, skill-test cards).
+  test.fixme('A11Y-F2 colour contrast meets WCAG AA on the listed pages', async ({ page }) => {
     const found: string[] = []
-    for (const p of pages) {
+    for (const p of Object.keys(KNOWN_LIGHT)) {
       await page.goto(p)
       await expect(page.locator('h1, h2').first()).toBeVisible()
-      if (p === MAHJONG_TAB) await expect(page.getByRole('heading', { name: '極限戰局記錄 · Major Hands' })).toBeVisible() // the stats load after the profile
-      found.push(...(await violations(page, [], [rule])).map(v => `${p}: ${v}`))
+      found.push(...(await violations(page, [], ['color-contrast'])).map(v => `${p}: ${v}`))
     }
     expect(found).toEqual([])
-  }
-  const lightPages = (rule: string) => Object.entries(KNOWN_LIGHT).filter(([, r]) => r.includes(rule)).map(([p]) => p)
-
-  test('A11Y-F1 every page sets <html lang>', sweep(LANG, PUBLIC_PAGES))
-  // FINDING: low-contrast text (brand eyebrows/code, ctf h1, gartic cards, status-tab sublabels, rules eyebrows, skill-test cards).
-  test.fixme('A11Y-F2 colour contrast meets WCAG AA on the listed pages', sweep('color-contrast', lightPages('color-contrast')))
-  test('A11Y-F3 giveaway buttons have an accessible name', sweep('button-name', ['/tools/giveaway']))
-  test('A11Y-F4 form inputs have labels', sweep('label', ['/games/ctf', MAHJONG_TAB]))
-  test('A11Y-F5 icon-only links have a name', sweep('link-name', ['/games/mahjongsoul', '/games/plazmaburst']))
+  })
   test('A11Y-F7 PB2 Teams tab images have alt text', async ({ page, request }) => {
     await page.goto(`${await firstTournament(request, 'plazmaburst')}?tab=teams`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -116,5 +107,4 @@ test.describe('known accessibility findings', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(await violations(page, [], ['color-contrast'])).toEqual([])
   })
-  test('A11Y-F6 accessible names contain the visible label', sweep('label-content-name-mismatch', [MAHJONG_TAB, '/activities/skill-test']))
 })

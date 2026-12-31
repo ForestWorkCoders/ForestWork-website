@@ -146,6 +146,17 @@ describe('uhc functions', { skip }, () => {
     assert.match(insert('type, victim', `'death', '${PLAYERS}0000000000ff'`), /violates foreign key constraint/)
   })
 
+  test('clock_approx comes through, is off by default and needs a clock', async () => {
+    const set = (round: number, position: number) =>
+      run(`update uhc.events set clock_approx = true where tournament_id = '${ID}' and round = ${round} and position = ${position};`)
+    const flags = async () => (await detail(ID))!.events.map(e => e.clock_approx)
+    assert.deepEqual(await flags(), [false, false, false])
+    assert.match(set(2, 1).stderr, /events_clock_approx_check/)
+    assert.equal(set(1, 2).status, 0)
+    assert.deepEqual(await flags(), [false, true, false])
+    seed()
+  })
+
   test('videos, banner and MvP picture come through the detail; the list leaves them out', async () => {
     psql(`update uhc.tournaments set banner = 'banner/x.webp', mvp_image = 'mvp/x.webp',
       videos = '[{"url": "https://example.com/v", "title": "V", "kind": "montage", "embed": true}]' where id = '${ID}';`)

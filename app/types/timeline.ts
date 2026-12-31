@@ -11,7 +11,9 @@ export interface Person {
 
 export interface TimelineItem {
   time?: string
-  /** The time links to the video at this moment */
+  /** `time` is only approximate, and longer than an exact one */
+  rough?: boolean
+  /** Link to the video at this moment, on the time or else on a play icon */
   href?: string
   icon: string
   text: string

@@ -217,6 +217,12 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | UHC-G01 | List sidebar logo and background are the repo files | image src and computed style | #289 | automated (minecraftuhc-list.spec.ts) |
 | UHC-G02 | Tournament page shows the logo credit when stored, no line without one | seeded credit, seeded blank | #289 | automated (minecraftuhc-tournament.spec.ts) |
 
+## Minecraft UHC event timeline
+
+| ID | Case | How | Source | Status |
+|---|---|---|---|---|
+| UHC-24 | Rough times ("~43 min", "~120 min") stay on one line in one wider time column, a list without one keeps the narrower column, the play-icon link works by keyboard | seeded rows, changed API answer, desktop and 360px, axe light and dark | #289 | automated (minecraftuhc-tournament.spec.ts) |
+
 ## CTF terminal
 
 | ID | Behaviour | How to check | Source | Status |
@@ -483,6 +489,18 @@ a failure is a real failure.
 | CHN-22 | Inside a same-origin frame the cards stay new-tab links | automated (profile-channels.write.spec.ts) |
 | CHN-23 | axe with the player open, light and dark | automated (profile-channels.write.spec.ts) |
 | CHN-24 | Screenshots with the player open (desktop, light and dark) and the 375px links (`SHOTS=1`) | automated (profile-channels.write.spec.ts) |
+| CHN-25 | Real `GET /api/members/:id/live` (no Twitch credentials): shown, inactive, YouTube-only, account gone, override off, hidden link and unknown members answer exactly `{live:false,title:null,started_at:null}` with the same `cache-control`; no account id; a bad id is 400 | automated (profile-channels.write.spec.ts) |
+| CHN-26 | "Live now" is requested only when the Channels tab opens (not on Overview), once across tab switches and on the `?tab=channels` deep link; never for a creator without a Twitch channel | automated (profile-channels.write.spec.ts) |
+| CHN-27 | Navigating from member A to member B resets badge, button and player; each member is asked when its tab opens | automated (profile-channels.write.spec.ts) |
+| CHN-28 | Live (stubbed): 「直播中 · Live」 badge (Inactive hidden), 「觀看直播 · Watch live」 button; Enter and Space open the player with `channel`, `parent`, `autoplay`, at least 400x300, uncovered, focused, inside the window at 1280x800 and 1366x768; Close returns focus to the button | automated (profile-channels.write.spec.ts) |
+| CHN-29 | The live stream and a past video share one player | automated (profile-channels.write.spec.ts) |
+| CHN-30 | A live creator with a channel and no videos can play it (throwaway member) | automated (profile-channels.write.spec.ts) |
+| CHN-31 | Not live, a 500 or a lost connection: no badge or button, past videos still play, no other console errors | automated (profile-channels.write.spec.ts) |
+| CHN-32 | 375px and 565px: live badge, no button, no sideways scroll (with a control showing the check can fail); button from 566px | automated (profile-channels.write.spec.ts) |
+| CHN-33 | Inside a same-origin frame a live channel has the badge and no button | automated (profile-channels.write.spec.ts) |
+| CHN-34 | Narrowing the window or leaving the tab removes the live player; it does not come back | automated (profile-channels.write.spec.ts) |
+| CHN-35 | axe with the badge and button, and with the live player open, light and dark | automated (profile-channels.write.spec.ts) |
+| CHN-36 | Screenshots with the live badge and player (desktop, light and dark) and the 375px badge (`SHOTS=1`) | automated (profile-channels.write.spec.ts) |
 | MCP-01 | The Minecraft tab exists only for members with server records; `?tab=minecraft` on others shows the Overview | automated (profile-minecraft.write.spec.ts) |
 | MCP-02 | No Minecraft data, mc-heads.net or cape image, or three.js is requested before the tab opens | automated (profile-minecraft.write.spec.ts) |
 | MCP-03 | Account switch only with more than one account, most played first; name, skin and seasons follow | automated (profile-minecraft.write.spec.ts) |

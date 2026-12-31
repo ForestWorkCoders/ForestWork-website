@@ -518,8 +518,7 @@ test.describe('profile page', () => {
         .exclude('nuxt-devtools-frame')
         .analyze()
       const bad = res.violations
-        // html-has-lang is a known site-wide finding (A11Y-F1 in a11y-axe.spec.ts), not part of this page.
-        .filter(v => (v.impact === 'serious' || v.impact === 'critical') && v.id !== 'html-has-lang')
+        .filter(v => v.impact === 'serious' || v.impact === 'critical')
         .map(v => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0]!.target.join(' ')}`)
       expect(bad).toEqual([])
     })
@@ -576,8 +575,7 @@ test.describe('profile page', () => {
       // aria-hidden-focus on #__nuxt while a menu is open: Nuxt UI / Reka UI aria-hides the page behind an open dropdown or
       // slideover but leaves the header controls focusable. Shared kit behaviour, not this feature; reported, not asserted.
       .filter(v => !(menuOpen && v.id === 'aria-hidden-focus'))
-      // html-has-lang is a known site-wide finding (A11Y-F1 in a11y-axe.spec.ts), not part of this page.
-      .filter(v => (v.impact === 'serious' || v.impact === 'critical') && v.id !== 'html-has-lang')
+      .filter(v => v.impact === 'serious' || v.impact === 'critical')
       .map(v => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0]!.target.join(' ')}`)
   }
   const setScheme = async (page: Page, scheme: 'light' | 'dark') => {

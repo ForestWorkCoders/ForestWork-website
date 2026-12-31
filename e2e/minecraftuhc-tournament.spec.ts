@@ -24,6 +24,8 @@
 //   UHC-19 keyboard: tabs, round switch, team card, time link, play button
 //   UHC-20 Mahjong Soul and PB2 tournament pages: every tab renders
 //   UHC-23 the Teams tab keeps the heading order
+//   UHC-24 event timeline rough times (2026-12-31): one wider time column, "~120 min" on one line, a normal column without
+//          a rough time, the play-icon link by keyboard, 360px (phone project), axe on the section in light and dark
 // The seed has no picture files, no YouTube intro/montage and no shared award: those states are made by changing the API
 // answer (or serving a 1px picture) in the browser and navigating client side. Third-party image and video hosts are stubbed.
 // Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, codes test-*). Skipped anywhere else
@@ -69,7 +71,7 @@ async function open(page: Page, path: string) {
 type Data = {
   videos: { url: string, title: string, kind?: string, embed?: boolean }[]
   awards: { award: string, name: string, amount: number | null, detail: string | null }[]
-  events: { video_s: number | null }[]
+  events: { video_s: number | null, clock_s: number | null, clock_approx: boolean }[]
   teams: { players: { player_uuid: string }[] }[]
 }
 
@@ -523,16 +525,20 @@ test('UHC-21 event timeline', async ({ page }) => {
       /^\s*40:00\s*邊界開始收縮 · The border starts to shrink/,
       /^\s*50:00\s*怪物清除 · Mobs are cleared/,
       /^\s*玩家開始發光，時間暫停 · Players start to glow, time stops\s*$/,
+      /^\s*~43 min\s*怪物清除 · Mobs are cleared/,
+      /^\s*玩家開始發光，時間暫停 · Players start to glow, time stops\s*$/,
       /3:20\s*Acorn\s*Birch\s*獲勝 · Won/
     ])
   })
-  await test.step('only the moment with a video is a link, 10 seconds early', async () => {
-    await expect(section.getByRole('link', { name: /開啟影片/ })).toHaveCount(1)
+  await test.step('only the moments with a video are links, 10 seconds early', async () => {
+    await expect(section.getByRole('link', { name: /開啟影片/ })).toHaveCount(3)
+    await expect(section.getByRole('link', { name: '~43 min 開啟影片 · Open the video' })).toHaveAttribute('href', 'https://example.com/seed-archive?t=2690s')
+    await expect(section.getByRole('link', { name: '開啟影片 · Open the video', exact: true })).toHaveAttribute('href', 'https://example.com/seed-archive?t=2890s')
     await expect(section.getByRole('link', { name: '1:40 開啟影片 · Open the video' })).toHaveAttribute('href', 'https://example.com/seed-archive?t=150s')
   })
   await test.step('a moment in the first 10 seconds starts at 0', async () => {
     await openChanged(page, 'test-muhc-1', 'result', d => d.events[0]!.video_s = 4)
-    await expect(section.getByRole('link', { name: /開啟影片/ })).toHaveAttribute('href', 'https://example.com/seed-archive?t=0s')
+    await expect(section.getByRole('link', { name: '1:40 開啟影片 · Open the video' })).toHaveAttribute('href', 'https://example.com/seed-archive?t=0s')
   })
   await test.step('no events: no section', async () => {
     await page.unrouteAll()
@@ -739,4 +745,71 @@ test('UHC-23 the Teams tab keeps the heading order', async ({ page }) => {
   await settled(page)
   const res = await new AxeBuilder({ page }).withRules(['heading-order']).analyze()
   expect(res.violations.flatMap(v => v.nodes.map(n => n.html))).toEqual([])
+})
+
+test('UHC-24 event timeline: rough times, one time column and the play-icon link', async ({ page }, info) => {
+  // the phone project runs at the narrowest width the site supports
+  if (info.project.name === 'phone') await page.setViewportSize({ width: 360, height: 780 })
+  const section = page.locator('section').filter({ has: page.getByRole('heading', { name: TIMELINE }) })
+  const link = (time: string) => section.getByRole('link', { name: `${time} 開啟影片 · Open the video`, exact: true })
+  const play = section.getByRole('link', { name: '開啟影片 · Open the video', exact: true })
+  /** Left edge and width of a linked time, a plain time, the rough time and the play icon */
+  const column = async (rough: string) => {
+    const boxes = []
+    for (const slot of [link('1:40'), section.getByText('40:00', { exact: true }), link(rough), play]) {
+      await expect(slot).toBeVisible()
+      const { x, width } = (await slot.boundingBox())!
+      boxes.push({ x: Math.round(x), width: Math.round(width) })
+    }
+    return boxes
+  }
+  const oneColumn = (boxes: { x: number, width: number }[], width: number) => expect(boxes).toEqual(boxes.map(() => ({ x: boxes[0]!.x, width })))
+  const oneLine = (time: string) => expect.poll(() => link(time).evaluate(e => e.getBoundingClientRect().height <= parseFloat(getComputedStyle(e).lineHeight) && e.scrollWidth <= e.clientWidth), `${time} wraps or overflows`).toBe(true)
+
+  await test.step('the rough time reads in whole minutes, on one line', async () => {
+    await open(page, 'test-muhc-1?tab=result')
+    await expect(link('~43 min')).toHaveText('~43 min')
+    await oneLine('~43 min')
+  })
+  await test.step('every time and the play icon share one wider column, with no sideways scroll', async () => {
+    await expect(play).toHaveText('')
+    oneColumn(await column('~43 min'), 80)
+    await noHScroll(page)
+  })
+  await test.step('Tab reaches the play-icon link and Enter opens the video at that moment', async () => {
+    await page.context().route('https://example.com/**', r => r.fulfill({ contentType: 'text/html', body: '<title>stub</title>' }))
+    await link('~43 min').focus()
+    await page.keyboard.press('Tab')
+    await expect(play).toBeFocused()
+    const opened = page.waitForEvent('popup')
+    await page.keyboard.press('Enter')
+    const video = await opened
+    await expect(video).toHaveURL('https://example.com/seed-archive?t=2890s')
+    await video.close()
+  })
+  await test.step('axe finds nothing serious in the section, light and dark', async () => {
+    const all = []
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect(page.locator('html')).toHaveClass(new RegExp(scheme))
+      await settled(page)
+      const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).include('section:has(ol)').analyze()
+      expect(res.passes.map(p => p.id), 'the section was scanned').toContain('link-name')
+      all.push(...res.violations.map(v => ({ scheme, id: v.id, impact: v.impact ?? '', count: v.nodes.length, example: v.nodes[0]!.target.join(' ') })))
+    }
+    await info.attach('a11y-violations', { body: JSON.stringify(all, null, 2), contentType: 'application/json' })
+    expect(all.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
+  })
+  await test.step('"~120 min" fits the same column on one line', async () => {
+    await openChanged(page, 'test-muhc-1', 'result', d => d.events.filter(e => e.clock_approx).forEach(e => e.clock_s = 7200))
+    await expect(link('~120 min')).toHaveText('~120 min')
+    await oneLine('~120 min')
+    oneColumn(await column('~120 min'), 80)
+    await noHScroll(page)
+  })
+  await test.step('a list without a rough time keeps the narrower column', async () => {
+    await page.unrouteAll()
+    await openChanged(page, 'test-muhc-1', 'result', d => d.events.forEach(e => e.clock_approx = false))
+    oneColumn(await column('43:45'), 48)
+  })
 })
