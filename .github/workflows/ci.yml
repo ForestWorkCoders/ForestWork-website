@@ -68,7 +68,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      # No local Supabase on the runner, so the SQL suites skip here and say so in the log.
+      # No local Supabase on the runner, so the SQL suites skip here and say so in the log. They run in job `e2e-shard` (e2e-release.yml).
       - run: pnpm test
       - run: pnpm build
         env:

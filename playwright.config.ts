@@ -18,7 +18,7 @@ const WRITE_SPECS_EXCEPT_PROFILE_TABS = /^(?!.*profile-(cards|minecraft)).*\.wri
 const BYPASS_STATE = 'node_modules/.cache/e2e-bypass-state.json'
 
 // One output folder per local run, so two runs cannot delete or overwrite each other's files. CI keeps test-results/
-// (e2e.yml and scripts/e2e-summary.mjs read it). Set once in the environment: workers reload this file and inherit it.
+// (scripts/e2e-summary.mjs, run by both e2e workflows, reads it). Set once in the environment: workers reload this file and inherit it.
 function newestFinishedRun() {
   const root = join(import.meta.dirname, 'test-results')
   if (!existsSync(root)) return undefined

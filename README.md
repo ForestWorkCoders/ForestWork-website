@@ -117,7 +117,7 @@ CI (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm typecheck`, `pnpm test` 
 
 ## Tests
 
-`pnpm test` runs the unit tests and the SQL tests in `tests/`. The SQL ones need the local stack (`pnpm db:start`) and are skipped when it is down, as in CI. `REQUIRE_DB=1` makes that a failure instead. In PowerShell (the variable stays set in that session):
+`pnpm test` runs the unit tests and the SQL tests in `tests/`. The SQL ones need the local stack (`pnpm db:start`) and are skipped when it is down, as in the `ci` job; on the release PR they also run, in job `e2e-shard`. `REQUIRE_DB=1` makes that a failure instead. In PowerShell (the variable stays set in that session):
 
 ```powershell
 $env:REQUIRE_DB=1; pnpm test
@@ -142,12 +142,14 @@ A full run (about 400 tests, desktop and phone) costs roughly **20,000 Vercel CD
 
 | Trigger | What runs | Command |
 | --- | --- | --- |
-| Pull request into `main` (the release PR) | Full suite, both projects, on a local Supabase stack inside the runner (job `e2e-local`; no Vercel requests, no secrets) | `pnpm e2e:local` |
+| Pull request into `main` (the release PR) | Full suite, both projects, split over two machines, each with a local Supabase stack (job `e2e-shard`; `e2e-local` reports the result; no Vercel requests, no secrets). One machine also runs `pnpm test` with the SQL tests | `pnpm e2e:local` |
 | After a Production deploy | Smoke, desktop only | `playwright test --project=desktop --grep @smoke` |
 | Nightly, 03:23 UTC | Smoke, desktop only | same |
 | Manual (Actions tab, "Run workflow") | `suite` input: `smoke` (default) or `full`; optional `base_url` | as above |
 
-The deploy, nightly and manual runs test a deployed site; the release PR tests a local build against a throwaway local Supabase stack. None needs Supabase secrets (`scripts/e2e-guard.mjs` fails the PR job if the environment holds production credentials). It is informational and not a required check. Staging merges alone do not run it. GitHub only fires the deploy and nightly triggers (and fills the badge) from the workflow file on `main`, so before the next release start it by hand. Each run's job summary shows the suite, the number of tests run, the number of page loads and the number of requests it made to the site (browser requests are an upper bound: route-mocked ones are counted too), and the HTML report is uploaded as an artifact for 14 days. The badge at the top shows the nightly production run. Before launching a manual `full` run against production, remember it is ~20K requests.
+The release PR run is in [`e2e-release.yml`](.github/workflows/e2e-release.yml) (workflow `E2E release`, pull requests only); the deploy, nightly and manual runs are in [`e2e.yml`](.github/workflows/e2e.yml) (workflow `E2E`, the one to pick for "Run workflow").
+
+The deploy, nightly and manual runs test a deployed site; the release PR tests a local build against a throwaway local Supabase stack. None needs Supabase secrets (`scripts/e2e-guard.mjs` fails the PR job if the environment holds production credentials). `e2e-local` is a required check on `main`; the deployed-site runs are informational. Staging merges alone do not run the suite. GitHub only fires the deploy and nightly triggers (and fills the badge) from the workflow file on `main`, so before the next release start it by hand. Each run's job summary shows the suite, the number of tests run, the number of page loads and the number of requests it made to the site (browser requests are an upper bound: route-mocked ones are counted too), and the HTML report is uploaded as an artifact for 14 days (the release PR has two, one per machine). The badge at the top shows the nightly production run. Before launching a manual `full` run against production, remember it is ~20K requests.
 
 ## Branches and releases
 
