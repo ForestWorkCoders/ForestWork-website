@@ -38,7 +38,7 @@ test.describe('gartic list', () => {
     expect(worst).toBeLessThanOrEqual(3)
   })
 
-  test('GP-04 data index is served and robots lets it through', async ({ request }) => {
+  test('GP-04 data index is served as a list of sessions', async ({ request }) => {
     const res = await get(request, '/data/index.json')
     expect(res.status()).toBe(200)
     const list = await res.json()

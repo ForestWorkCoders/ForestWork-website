@@ -1,12 +1,12 @@
 // PB2 accessibility: axe sweep of a PB2 match page and the PB2 stats tab, light and dark, desktop and phone projects.
-// Date: 2026-12-24. Dev URL: BASE_URL (local build served by scripts/e2e-nodb.mjs).
+// Date: 2026-12-24. Dev URL: BASE_URL (a local build).
 // Scenarios:
 //   PB2A11Y-1 match page: 0 serious/critical axe violations (light)
 //   PB2A11Y-2 stats tab: 0 serious/critical axe violations (light)
 //   PB2A11Y-3 / 4 same two pages in dark mode
 //   PB2A11Y-5 match page: the Clutches header tooltip opens by keyboard focus and by tap (phone project)
 // Preconditions: local DB seeded by supabase/seed/40_plazmaburst.sql. Read-only: nothing is written.
-// Run: node scripts/e2e-nodb.mjs e2e/pb2-a11y.spec.ts
+// Run: BASE_URL=<url> npx playwright test e2e/pb2-a11y.spec.ts
 import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync } from 'node:fs'
 import type { Page } from '@playwright/test'

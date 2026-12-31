@@ -1,5 +1,8 @@
 # ForestWork regression case list
 
+The full list of automated tests, with the devices each runs on, is generated in [`TEST-LIST.md`](TEST-LIST.md). The rows
+here hold the source, how to check, the manual cases, the `fixme` findings and notes; an automated test needs no row.
+
 Every automated test title starts with its case ID (`HOME-02 ...`), so a row maps to a test with
 `pnpm e2e -g "HOME-02"`. Status is `automated (<spec>)`, `manual (<reason>)` or `fixme (finding)`.
 Source is the PR slug (or `W`/`WL` number) from the PR notes, and/or the closed issue number.
@@ -35,7 +38,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | HOME-02 | Cards lead to every game page and to a tournament record | link hrefs in main | #308 | automated (home.spec.ts) |
 | HOME-03 | No requests to api.iconify.design and no console errors on load | request and console listeners | W42, #194 | automated (home.spec.ts) |
 | HOME-04 | Server HTML has exactly one Discord embed block with a banner (type 12) | GET html | v5.5 discord-link-preview | automated (home.spec.ts) |
-| HOME-05 | Phone: no sideways scroll | scrollWidth vs innerWidth | v5.8 WL1-B11 | automated (home.spec.ts) |
+| HOME-05 | Phone: no sideways scroll | scrollWidth vs clientWidth | v5.8 WL1-B11 | automated (home.spec.ts) |
 | HOME-06 | No stray quote character in the home markup | read the page | v5.5 fix-extra-quote | manual (visual) |
 | HOME-07 | Live-dot background equals the primary token | compare computed colour with `--ui-primary` | v5.12 fix-site-consistency-home | manual (token lookup) |
 | HOME-08 | No Simplified Chinese strings in rendered text on home and game pages | text scan with a dictionary | v5.8 WL1-B9, #164 | manual (needs a script-detection dictionary) |
@@ -68,7 +71,7 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | MJ-21 | VODs tab shows 尚未有影音記錄 | open a tournament | v5.10 WL2b | manual (the tab is not present on current pages) |
 | MJ-22 | Light: panel white, tab bar slate-100; dark: panel #0d1117, tab bar #161b22; active tab equals primary | computed colours | v5.10 fix-tournament-colours, #310 | manual (token comparison) |
 | MJ-23 | Dark mode has no off-palette opaque surfaces on game pages | heavy scan | WL1-B4b | manual (heavy scan) |
-| MJ-24 | Every text node meets 4.5:1 on tournament Info, Result, Player Stats | axe color-contrast (light only; dark not covered) | v5.12 fix-contrast-muted-medals, #306 | automated (covered by A11Y-14 in a11y-axe.spec.ts, no MJ-24 test) |
+| MJ-24 | Every text node meets 4.5:1 on tournament Info, Result, Player Stats | axe color-contrast (light only; dark not covered) | v5.12 fix-contrast-muted-medals, #306 | covered (A11Y-14, a11y-axe.spec.ts) |
 | MJ-25 | Game description paragraphs are 14px at 1280 and 375 | computed font-size | WL1-B7 | manual (selector unstable) |
 | MJ-26 | Linked-player state (personal record) after login | log in with a linked account | v5.7 sanma-personal-record | manual (needs login) |
 
@@ -123,27 +126,26 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 ## Mahjong penalty notices (Result tab)
 
 Phases, posts and the markdown file are route-mocked and the page is reached by client-side navigation (see the spec header).
-`pending deploy` rows skip on forestwork.vercel.app until the build with the feature is live; remove the skip then.
 
 | ID | Behaviour | How to check | Source | Status |
 |---|---|---|---|---|
-| MJP-01 | Result tab order: 排名規則說明 alert, leaderboard, penalty row, 對局紀錄 · Matches heading; row collapsed, summary `2024-05-22 · <title>` | compareDocumentPosition, `open` attribute | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
-| MJP-02 | Expanding a row shows the ruling and two game.maj-soul.com paipu links; no `<img>` renders | click summary, link and img counts | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
-| MJP-03 | No posts: no row and no empty wrapper between the leaderboard and the Matches section | sibling adjacency | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
+| MJP-01 | Result tab order: 排名規則說明 alert, leaderboard, penalty row, 對局紀錄 · Matches heading; row collapsed, summary `2024-05-22 · <title>` | compareDocumentPosition, `open` attribute | WL23a #362 | automated (mahjong-penalties.spec.ts) |
+| MJP-02 | Expanding a row shows the ruling and two game.maj-soul.com paipu links; no `<img>` renders | click summary, link and img counts | WL23a #362 | automated (mahjong-penalties.spec.ts) |
+| MJP-03 | No posts: no row and no empty wrapper between the leaderboard and the Matches section | sibling adjacency | WL23a #362 | automated (mahjong-penalties.spec.ts) |
 | MJP-04 | PB2 Result tab has no penalty row and never requests the posts API | request listener | WL23a #362 | automated (mahjong-penalties.spec.ts) |
-| MJP-05 | Posts API: `?kind=bogus` is 400; a non-UUID tournament id is 200 `[]` | GET | WL23a #362 | automated (mahjong-penalties.spec.ts), pending deploy |
+| MJP-05 | Posts API: `?kind=bogus` is 400; a non-UUID tournament id is 200 `[]` | GET | WL23a #362 | automated (mahjong-penalties.spec.ts) |
 | MJP-06 | Posts API: a valid unknown tournament UUID is 200 `[]`; a real tournament lists its notices oldest first | GET against a deploy with the service-role key | WL23a #362 | manual (needs the service-role key and the migration; not reachable from a keyless local server) |
-| MJDQ-01 | Standings with a penalty-cancelled player: rank cell `取消` (title `依懲處公告取消當月成績`), total struck through, row after the DNF row, ranked players `#1..#3` with no gap, player still in the match list | mocked phases API, computed `text-decoration-line`, row order | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
-| MJDQ-02 | Tournament with no exclusions renders as before (`#1..#3`, `DNF`) and shows no `取消` text or tooltip | mocked phases API, text counts | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
-| MJDQ-03 | axe wcag2a/2aa on the standings table with a `取消` row, light mode: no serious/critical violations (incl. colour-contrast) | AxeBuilder `include('table')` | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
-| MJDQ-04 | Same axe check in dark mode (`colorScheme: 'dark'`, `html.dark`) | AxeBuilder `include('table')` | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts), pending deploy |
-| MJYK-01 | Player Stats tab: `役滿紀錄 · Yakuman` section follows the `綜合數據 · Overall Statistics` section (DOM order); a monthly cup requests `/yakuman` with no `phase`; no writes, no console errors | mocked APIs, `compareDocumentPosition`, request URL capture | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
-| MJYK-02 | Mocked rows: id-based (starekingz 大三元, `2024-02-28 · Game 3 · 東1局`, 榮和, `+33,800`), counted (`累計役滿 (13翻)`, 自摸) and double yakuman (`字一色 + 小四喜`, `東2局 1本場`); row count 3, no empty text | mocked yakuman API, `yakuman-row` text | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
-| MJYK-03 | Empty list `[]`: `本階段無役滿 · No yakuman in this phase` shown, zero rows | mocked yakuman API, `yakuman-empty` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
-| MJYK-04 | Invitational with 2 phases: first request carries the default (final) phase `?phase=<id>`; clicking the other phase sub-tab (and back) requests that phase id | mocked phases + yakuman APIs, request URL capture, `aria-pressed` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
+| MJDQ-01 | Standings with a penalty-cancelled player: rank cell `取消` (title `依懲處公告取消當月成績`), total struck through, row after the DNF row, ranked players `#1..#3` with no gap, player still in the match list | mocked phases API, computed `text-decoration-line`, row order | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts) |
+| MJDQ-02 | Tournament with no exclusions renders as before (`#1..#3`, `DNF`) and shows no `取消` text or tooltip | mocked phases API, text counts | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts) |
+| MJDQ-03 | axe wcag2a/2aa on the standings table with a `取消` row, light mode: no serious/critical violations (incl. colour-contrast) | AxeBuilder `include('table')` | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts) |
+| MJDQ-04 | Same axe check in dark mode (`colorScheme: 'dark'`, `html.dark`) | AxeBuilder `include('table')` | mahjong result exclusions | automated (mahjong-result-exclusions.spec.ts) |
+| MJYK-01 | Player Stats tab: `役滿紀錄 · Yakuman` section follows the `綜合數據 · Overall Statistics` section (DOM order); a monthly cup requests `/yakuman` with no `phase`; no writes, no console errors | mocked APIs, `compareDocumentPosition`, request URL capture | mahjong yakuman list | automated (mahjong-yakuman.spec.ts) |
+| MJYK-02 | Mocked rows: id-based (starekingz 大三元, `2024-02-28 · Game 3 · 東1局`, 榮和, `+33,800`), counted (`累計役滿 (13翻)`, 自摸) and double yakuman (`字一色 + 小四喜`, `東2局 1本場`); row count 3, no empty text | mocked yakuman API, `yakuman-row` text | mahjong yakuman list | automated (mahjong-yakuman.spec.ts) |
+| MJYK-03 | Empty list `[]`: `本階段無役滿 · No yakuman in this phase` shown, zero rows | mocked yakuman API, `yakuman-empty` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts) |
+| MJYK-04 | Invitational with 2 phases: first request carries the default (final) phase `?phase=<id>`; clicking the other phase sub-tab (and back) requests that phase id | mocked phases + yakuman APIs, request URL capture, `aria-pressed` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts) |
 | MJYK-05 | Plazma Burst 2 stats tab is unaffected: panel loads, no yakuman section, no request to the mahjong yakuman endpoint, no writes or console errors | mocked PB2 APIs and RPC, request listener | mahjong yakuman list | automated (mahjong-yakuman.spec.ts) |
-| MJYK-06 | axe wcag2a/2aa/21a/21aa (incl. colour-contrast) on `[data-testid=yakuman-section]` with mocked rows, light mode, desktop | AxeBuilder `include` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
-| MJYK-07 | Same axe check in dark mode (`colorScheme: 'dark'`, `html.dark`) | AxeBuilder `include` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts), pending deploy |
+| MJYK-06 | axe wcag2a/2aa/21a/21aa (incl. colour-contrast) on `[data-testid=yakuman-section]` with mocked rows, light mode, desktop | AxeBuilder `include` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts) |
+| MJYK-07 | Same axe check in dark mode (`colorScheme: 'dark'`, `html.dark`) | AxeBuilder `include` | mahjong yakuman list | automated (mahjong-yakuman.spec.ts) |
 
 ## Plazma Burst 2
 
@@ -203,18 +205,18 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 
 | ID | Case | How | Source | Status |
 |---|---|---|---|---|
-| UHC-L01 | Desktop 麥塊系列 menu lists the UHC list and rules pages, same tab | hover the menu | #289 | automated (minecraftuhc-links.spec.ts) |
-| UHC-L02 | Phone menu lists them too and the rules entry navigates | open the menu | #289 | automated (minecraftuhc-links.spec.ts) |
-| UHC-L03 | Home UHC card goes to the list page in the same tab, like the SMP card | click the card | #289 | automated (minecraftuhc-links.spec.ts) |
-| UHC-L04 | Sitemap lists the UHC list, rules and every tournament once | parse XML | #289 | automated (minecraftuhc-links.spec.ts) |
-| UHC-L05 | Desktop keyboard opens the menu, reaches both UHC entries, follows one; Escape closes it | Enter, Tab, Escape | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-N01 | Desktop 麥塊系列 menu lists the UHC list and rules pages, same tab | hover the menu | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-N02 | Phone menu lists them too and the rules entry navigates | open the menu | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-N03 | Home UHC card goes to the list page in the same tab, like the SMP card | click the card | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-N04 | Sitemap lists the UHC list, rules and every tournament once | parse XML | #289 | automated (minecraftuhc-links.spec.ts) |
+| UHC-N05 | Desktop keyboard opens the menu, reaches both UHC entries, follows one; Escape closes it | Enter, Tab, Escape | #289 | automated (minecraftuhc-links.spec.ts) |
 
 ## Minecraft UHC logos (#289)
 
 | ID | Case | How | Source | Status |
 |---|---|---|---|---|
-| UHC-G01 | List sidebar logo and background are the repo files | image src and computed style | #289 | automated (minecraftuhc-list.spec.ts) |
-| UHC-G02 | Tournament page shows the logo credit when stored, no line without one | seeded credit, seeded blank | #289 | automated (minecraftuhc-tournament.spec.ts) |
+| UHC-L08 | List sidebar logo and background are the repo files | image src and computed style | #289 | automated (minecraftuhc-list.spec.ts) |
+| UHC-13 | Tournament page shows the logo credit when stored, no line without one | seeded credit, seeded blank | #289 | automated (minecraftuhc-tournament.spec.ts) |
 
 ## Minecraft UHC event timeline
 
@@ -398,31 +400,32 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | A11Y-17 | Dark mode: Mahjong list | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
 | A11Y-18 | Dark mode: PB2 list | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
 | A11Y-19 | Dark mode: brand | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
-| A11Y-F1 | Every page sets `<html lang>` | axe html-has-lang | axe | automated (a11y-axe.spec.ts) |
 | A11Y-F2 | Colour contrast meets AA on brand, ctf, gartic, game lists, rules, how-to, skill-test | axe color-contrast | #306 | fixme (FINDING F-06) |
-| A11Y-F3 | Giveaway buttons have an accessible name | axe button-name | axe | automated (a11y-axe.spec.ts) |
-| A11Y-F4 | CTF terminal input and the profile Mahjong tab's month inputs have labels | axe label | #309 | automated (a11y-axe.spec.ts) |
-| A11Y-F5 | Icon-only links on Mahjong and PB2 list pages have names | axe link-name | axe | automated (a11y-axe.spec.ts) |
-| A11Y-F6 | Profile Mahjong tab opponent links and a skill-test link names contain their visible text | axe label-content-name-mismatch | #309 | automated (a11y-axe.spec.ts) |
 | A11Y-20 | Keyboard focus ring is visible on every interactive control | Tab through pages | #309 | manual (visual) |
 | A11Y-21 | Screen-reader reading order of tournament tabs and tables | NVDA / VoiceOver | #309 | manual (assistive technology) |
 | A11Y-22 | UHC rules page: none beyond the recorded findings | axe | #289 | automated (a11y-axe.spec.ts) |
 
+## Test helpers
+
+| ID | Behaviour | How to check | Source | Status |
+|---|---|---|---|---|
+| HELP-01 | The shared `noHScroll` check passes a page that fits and fails one that scrolls sideways | two static pages served by `page.route`: full width passes, 1400px throws | test tooling | automated (helpers.spec.ts) |
+
 ## Findings recorded by this suite
 
-| Finding | Where | Evidence | Test |
-|---|---|---|---|
-| F-01 | `server/api/plazmaburst/tournaments/[id]/matches/[matchId].get.ts:52` | unknown or malformed match id returns 500 "Failed to fetch match details"; page shows 加載失敗 | PB-12 |
-| F-02 | `app/pages/games/garticphone/[id].vue` | unknown session id renders not-found text with HTTP 200 (soft 404) | GP-09 |
-| F-03 | `app/app.vue` | home head has no `og:type` or `og:site_name` | SEO-12 |
-| F-04 | `app/app.vue` / `nuxt.config.ts` | no `<link rel="manifest">` or icon links in the head | SEO-13 |
-| F-05 | `app/app.vue` | `<html>` has no `lang` on every page (axe html-has-lang) | A11Y-F1 |
-| F-06 | brand, ctf, gartic list, game lists, rules, how-to, skill-test | axe color-contrast | A11Y-F2 |
-| F-07 | `/tools/giveaway` | button without a name | A11Y-F3 |
-| F-08 | `/games/ctf`, profile Mahjong tab | inputs without labels | A11Y-F4 |
-| F-09 | `/games/mahjongsoul`, `/games/plazmaburst` | icon-only links without names | A11Y-F5 |
-| F-10 | profile Mahjong tab, skill-test | label-content-name-mismatch | A11Y-F6 |
-| F-11 | PB2 tournament Teams tab | team logos without alt; low contrast (both fixed: alt in v5.21, neutral tags 2026-12-02) | A11Y-14 |
+| Finding | Where | Evidence | Test | Status |
+|---|---|---|---|---|
+| F-01 | `server/api/plazmaburst/tournaments/[id]/matches/[matchId].get.ts:52` | unknown or malformed match id returns 500 "Failed to fetch match details"; page shows 加載失敗 | PB-12 | fixed |
+| F-02 | `app/pages/games/garticphone/[id].vue` | unknown session id renders not-found text with HTTP 200 (soft 404) | GP-09 | fixed |
+| F-03 | `app/app.vue` | home head has no `og:type` or `og:site_name` | SEO-12 | fixed |
+| F-04 | `app/app.vue` / `nuxt.config.ts` | no `<link rel="manifest">` or icon links in the head | SEO-13 | open |
+| F-05 | `app/app.vue` | `<html>` has no `lang` on every page (axe html-has-lang) | A11Y-01 to A11Y-12, A11Y-22 (page scans) | fixed |
+| F-06 | brand, ctf, gartic list, game lists, rules, how-to, skill-test | axe color-contrast | A11Y-F2 | open |
+| F-07 | `/tools/giveaway` | button without a name | A11Y-03 | fixed |
+| F-08 | `/games/ctf`, profile Mahjong tab | inputs without labels | A11Y-04, A11Y-13 | fixed |
+| F-09 | `/games/mahjongsoul`, `/games/plazmaburst` | icon-only links without names | A11Y-07, A11Y-10 | fixed |
+| F-10 | profile Mahjong tab, skill-test | label-content-name-mismatch | A11Y-12, A11Y-13 | fixed |
+| F-11 | PB2 tournament Teams tab | team logos without alt; low contrast (both fixed: alt in v5.21, neutral tags 2026-12-02) | A11Y-14 | fixed |
 
 ## How to run
 
@@ -551,8 +554,10 @@ The guarantee covers every spec except the write specs above.
 
 ## How to add a case
 
-1. Add a row to the right table here with the next free ID in its prefix, a Source (PR slug or issue number) and a Status.
-2. Add `test('PREFIX-NN what it checks', ...)` to the spec for that page. The title must start with the ID.
+1. Take the next free ID in its prefix (see [`TEST-LIST.md`](TEST-LIST.md) and the tables here). Add a row here only for a manual
+   or `fixme` case, or when the source or how to check needs recording.
+2. Add `test('PREFIX-NN what it checks', ...)` to the spec for that page (the title must start with the ID), then run
+   `node scripts/test-list.mjs`.
 3. Use `e2e/helpers.ts` (`get`, `html`, `firstTournament`, `noHScroll`, `stubClipboard`, `watchErrors`). Use web-first
    assertions; avoid `waitForTimeout`. Phone-only or desktop-only: `test.skip(!isMobile, 'phone project only')`.
 4. If the assertion fails on production, decide: wrong test (fix it) or app bug (keep it as `test.fixme` with a

@@ -85,7 +85,7 @@ async function expectBadgeAndDates(page: Page, { joined_at, badge }: State) {
 }
 
 for (const [name, state] of Object.entries(STATES)) {
-  test(`guild badge, ${name}: badge and join date, no horizontal scroll, axe light + dark`, async ({ page }) => {
+  test(`GLD-01 guild badge, ${name}: badge and join date, no horizontal scroll, axe light + dark`, async ({ page }) => {
     await openProfile(page, state)
     await expectBadgeAndDates(page, state)
     for (const scheme of ['light', 'dark'] as const) {
@@ -98,7 +98,7 @@ for (const [name, state] of Object.entries(STATES)) {
   })
 }
 
-test('guild badge: screenshots of the never-in-server profile (SHOTS=1)', async ({ page }) => {
+test('GLD-02 guild badge: screenshots of the never-in-server profile (SHOTS=1)', async ({ page }) => {
   test.skip(!process.env.SHOTS || test.info().project.name !== 'desktop', 'set SHOTS=1; sizes are set here, so one project is enough')
   const dir = process.env.SHOTS_DIR || runFile('guild-badge-shots')
   mkdirSync(dir, { recursive: true })

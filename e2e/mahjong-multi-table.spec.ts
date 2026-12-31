@@ -14,7 +14,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { isPreview, watchWrites } from './helpers'
+import { watchWrites } from './helpers'
 
 const ID = 'ce54da96-2df6-433c-a0c8-1c684041ef3e'
 const TOURNAMENT = `/games/mahjongsoul/tournaments/${ID}`
@@ -104,10 +104,6 @@ const headers = (t: ReturnType<Page['getByRole']>) => t.locator('thead th').eval
 const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}`, fullPage: true })
 }
-
-test.beforeEach(() => {
-  test.skip(!isPreview(), 'feature not deployed to production yet')
-})
 
 test('MJMT-01 Result tab opens on the final: one table, columns TOTAL G1 G2 G3', async ({ page }) => {
   const writes = watchWrites(page)

@@ -1,5 +1,5 @@
 // PB2 clutches: the `headshots` column was renamed `clutches` (1vN rounds won); the UI now says Clutches.
-// Date: 2026-12-23. Dev URL: BASE_URL (local build served by scripts/e2e-nodb.mjs).
+// Date: 2026-12-23. Dev URL: BASE_URL (a local build).
 // Scenarios:
 //   PB2CL-1 match page: per-player tables have a `Clutches` header (accessible name "Clutches (1vN rounds won)") with a focusable tooltip, no title attr, no `HS` header
 //   PB2CL-2 match page: each player's CL cell equals the seeded clutches (player n has n, 1..4 in this match)
@@ -7,7 +7,7 @@
 //   PB2CL-4 tournament stats tab: `Clutches` column shows the seeded non-zero numbers and the 1vN legend is visible
 // Preconditions: local DB seeded by supabase/seed/40_plazmaburst.sql (tournament 1111..., match 5555...0001,
 // players seed_player_1..8, clutches = player number). Read-only: no login, nothing is written.
-// Run: node scripts/e2e-nodb.mjs e2e/pb2-clutches.spec.ts   (or BASE_URL=<url> npx playwright test e2e/pb2-clutches.spec.ts --project=desktop)
+// Run: BASE_URL=<url> npx playwright test e2e/pb2-clutches.spec.ts --project=desktop
 import { test, expect } from './fixtures'
 import { hydrated } from './helpers'
 
@@ -38,7 +38,7 @@ async function expectMatchClutches(page: import('@playwright/test').Page) {
 }
 
 test.describe('PB2 clutches', () => {
-  test('PB2CL-1/2 match page: CL header with tooltip, no HS, seeded values', async ({ page }) => {
+  test('PB2CL-1, PB2CL-2 match page: CL header with tooltip, no HS, seeded values', async ({ page }) => {
     await test.step('open the seeded match', async () => {
       await page.goto(MATCH)
       await expect(page.getByRole('heading', { level: 4 })).toHaveCount(2)

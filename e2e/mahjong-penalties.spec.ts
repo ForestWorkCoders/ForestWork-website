@@ -1,5 +1,5 @@
 // Mahjong tournament Result tab: penalty notice rows between the leaderboard and the matches list (WL23a #362).
-// Read-only. The notices are not live in production yet, so the posts API and the markdown file are MOCKED with page.route.
+// Read-only. The posts API and the markdown file are MOCKED with page.route.
 //
 // SSR vs mocking: page.route cannot intercept requests the Nuxt server makes while rendering. The tournament page fetches
 // its phases (page level) and the row component fetches the posts (useFetch) during SSR when the page is loaded directly,
@@ -7,10 +7,9 @@
 // for phases). Robust approach used here: load the Mahjong list page, then navigate CLIENT-SIDE with the Nuxt router to the
 // tournament and click the Result tab (UTabs unmounts hidden tabs). Every fetch then runs in the browser, so the phases,
 // posts and markdown mocks all apply, and the suite needs no database for these cases.
-// Cases 1-3 (feature present) skip on production until the build with the feature is deployed; the PB2 case runs everywhere.
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { firstTournament, get, isPreview, watchErrors, watchWrites } from './helpers'
+import { firstTournament, get, watchErrors, watchWrites } from './helpers'
 
 const MONTHLY = '/games/mahjongsoul/tournaments/ce54da96-2df6-433c-a0c8-1c684041ef3e' // 2024 5月 monthly cup (issue #362)
 const MD_URL = 'https://mock.test/posts/penalties/2024-05-22.md'
@@ -26,9 +25,6 @@ const MARKDOWN = [
   '',
   '![x](https://mock.test/evidence.png)'
 ].join('\n')
-
-const onProd = () => !isPreview() // true on forestwork.vercel.app
-const PROD_SKIP = 'feature not deployed to production yet (WL23a)'
 
 /** Mock the posts API (and the markdown file) before any navigation. Returns the list of posts requests seen. */
 async function mockPosts(page: Page, posts: unknown[]) {
@@ -82,10 +78,6 @@ async function openResultClientSide(page: Page, path: string) {
 const row = (page: Page) => page.locator('main details')
 
 test.describe('mahjong penalty notices (mocked)', () => {
-  test.beforeEach(() => {
-    test.skip(onProd(), PROD_SKIP)
-  })
-
   test('MJP-01 result tab order: rule alert, leaderboard, collapsed penalty row, Matches heading', async ({ page }) => {
     const writes = watchWrites(page)
     const posts = await mockPosts(page, [POST])
@@ -157,10 +149,6 @@ test('MJP-04 PB2 result tab has no penalty row and never requests the posts API'
 })
 
 test.describe('posts endpoint contract', () => {
-  test.beforeEach(() => {
-    test.skip(onProd(), 'endpoint not deployed yet (WL23a)')
-  })
-
   test('MJP-05 invalid kind is 400 and a non-UUID tournament id is 200 with an empty list', async ({ request }) => {
     expect((await get(request, `${MONTHLY.replace('/games/mahjongsoul/tournaments/', '/api/mahjong/tournaments/')}/posts?kind=bogus`)).status()).toBe(400)
     const res = await get(request, '/api/mahjong/tournaments/not-a-uuid/posts')

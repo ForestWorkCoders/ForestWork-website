@@ -1,11 +1,11 @@
 // The site's ways into the UHC pages (#289): header menus, home card, sitemap. Read-only, desktop and phone projects.
-// Written 2026-12-29 against http://127.0.0.1:3217 (local seeded Supabase for UHC-L04's tournaments). No login.
-//   UHC-L01 desktop 麥塊系列 menu lists the UHC list and rules pages, same tab
-//   UHC-L02 phone menu lists them too, and the rules entry navigates
-//   UHC-L03 home card goes to the list page in the same tab, like the SMP card
-//   UHC-L04 sitemap lists the two UHC pages and every tournament, each once
-//   UHC-L05 desktop keyboard opens the menu, reaches both entries, follows one, and Escape closes it
-// L01 and L02 also run axe on the open menu in light and dark.
+// Written 2026-12-29 against http://127.0.0.1:3217 (local seeded Supabase for UHC-N04's tournaments). No login.
+//   UHC-N01 desktop 麥塊系列 menu lists the UHC list and rules pages, same tab
+//   UHC-N02 phone menu lists them too, and the rules entry navigates
+//   UHC-N03 home card goes to the list page in the same tab, like the SMP card
+//   UHC-N04 sitemap lists the two UHC pages and every tournament, each once
+//   UHC-N05 desktop keyboard opens the menu, reaches both entries, follows one, and Escape closes it
+// N01 and N02 also run axe on the open menu in light and dark.
 // Run: BASE_URL=http://127.0.0.1:3217 npx playwright test e2e/minecraftuhc-links.spec.ts
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
@@ -34,7 +34,7 @@ async function expectUhcEntries(menu: Locator) {
   }
 }
 
-test('UHC-L01 desktop 麥塊系列 menu lists the UHC list and rules pages', async ({ page, isMobile }) => {
+test('UHC-N01 desktop 麥塊系列 menu lists the UHC list and rules pages', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop project only')
   await page.goto('/')
   await hydrated(page)
@@ -43,7 +43,7 @@ test('UHC-L01 desktop 麥塊系列 menu lists the UHC list and rules pages', asy
   await expectAccessible(page, 'header')
 })
 
-test('UHC-L02 phone menu lists the UHC pages and the rules entry navigates', async ({ page, isMobile }) => {
+test('UHC-N02 phone menu lists the UHC pages and the rules entry navigates', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phone project only')
   await page.goto('/')
   await hydrated(page)
@@ -58,7 +58,7 @@ test('UHC-L02 phone menu lists the UHC pages and the rules entry navigates', asy
   })
 })
 
-test('UHC-L03 home card goes to the list page like the SMP card', async ({ page }) => {
+test('UHC-N03 home card goes to the list page like the SMP card', async ({ page }) => {
   await page.goto('/')
   await hydrated(page)
   const main = page.getByRole('main')
@@ -72,7 +72,7 @@ test('UHC-L03 home card goes to the list page like the SMP card', async ({ page 
   })
 })
 
-test('UHC-L04 sitemap lists the UHC pages and every tournament once', async ({ request, isMobile }) => {
+test('UHC-N04 sitemap lists the UHC pages and every tournament once', async ({ request, isMobile }) => {
   test.skip(isMobile, 'HTTP only')
   test.skip(isPreview() && !isLocal(), 'preview deployments are noindex, so their sitemap is empty')
   const res = await get(request, '/api/uhc/tournaments')
@@ -84,7 +84,7 @@ test('UHC-L04 sitemap lists the UHC pages and every tournament once', async ({ r
   expect(uhc).toEqual([LIST, RULES, ...tournaments.map(t => `${LIST}/tournaments/${t.id}`)].sort())
 })
 
-test('UHC-L05 desktop keyboard reaches the UHC entries', async ({ page, isMobile }) => {
+test('UHC-N05 desktop keyboard reaches the UHC entries', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop project only')
   await page.goto('/')
   await hydrated(page)
