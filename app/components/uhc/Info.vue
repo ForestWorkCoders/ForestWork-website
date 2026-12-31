@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Banner, title, special rules, mode poll and the story, each shown when the tournament has it.
+// Banner, title, map seed, special rules, mode poll and the story, each shown when the tournament has it.
 import type { UhcTournament } from '~/types/uhc'
 
 const props = defineProps<{ tournament: UhcTournament }>()
@@ -9,6 +9,26 @@ const subtitle = computed(() => {
   const t = props.tournament
   return [t.mc_version, t.terrain, t.map_size, t.team_format].filter(Boolean).join(' · ')
 })
+
+// The copied seed, not a flag: another tournament's seed never reads as copied
+const copiedSeed = ref<string | null>(null)
+let copyTimer: ReturnType<typeof setTimeout> | undefined
+const copied = computed(() => !!copiedSeed.value && copiedSeed.value === props.tournament.map_seed)
+
+async function copySeed(seed: string) {
+  try {
+    await navigator.clipboard.writeText(seed)
+  } catch (err) {
+    // shortcut: no fallback without the clipboard API, the seed can still be selected; add one if visitors need it
+    console.error('複製地圖種子失敗:', err)
+    return
+  }
+  copiedSeed.value = seed
+  clearTimeout(copyTimer)
+  copyTimer = setTimeout(() => (copiedSeed.value = null), 2000)
+}
+
+onBeforeUnmount(() => clearTimeout(copyTimer))
 
 const CELL = 'px-3 sm:px-4 py-3 border-b border-default align-top break-words'
 </script>
@@ -38,6 +58,30 @@ const CELL = 'px-3 sm:px-4 py-3 border-b border-default align-top break-words'
       >
         {{ subtitle }}
       </p>
+      <div
+        v-if="tournament.map_seed"
+        class="mt-2 text-sm"
+      >
+        <p class="flex flex-wrap items-center justify-center gap-x-2">
+          <span class="text-toned">地圖種子 · Map Seed</span>
+          <span class="font-mono break-all">{{ tournament.map_seed }}</span>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            class="justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
+            aria-label="複製地圖種子 · Copy map seed"
+            @click="copySeed(tournament.map_seed)"
+          />
+        </p>
+        <!-- Always there, so screen readers hear the change and nothing below moves -->
+        <p
+          class="h-4 text-xs text-toned"
+          aria-live="polite"
+        >
+          {{ copied ? '已複製 · Copied' : '' }}
+        </p>
+      </div>
     </div>
 
     <section v-if="tournament.rules.length">

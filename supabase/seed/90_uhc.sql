@@ -4,7 +4,7 @@
 -- (no Minecraft account), at the top of that range. Daisy is linked to a seed member (10_members.sql), so she shows as
 -- MossKnight; Fern's Discord ID has no member.
 -- test-muhc-1: teams, a captain and a spy, a missing date and placement, a disqualified team, rules, videos, images, awards,
--- a logo credit, a 360 banner, an MvP picture, all four video kinds and every event type.
+-- a logo credit, a map seed (beyond 2^53), a 360 banner, an MvP picture, all four video kinds and every event type.
 -- test-muhc-2: three rounds, a poll. test-linjian-1: a month-only date, solo (teams of one) with survival points and kills.
 insert into uhc.tournaments (id, code, series_id, season, title, theme, played_on, played_on_month_only, mc_version, terrain, map_size, player_count, team_format, rules, videos, images, content_md)
 values
@@ -29,6 +29,8 @@ update uhc.tournaments set logo_credit = 'Invented Artist Mossfernwillowbrackent
 where code = 'test-muhc-1';
 
 update uhc.tournaments set banner = 'seed/banner.webp', banner_360 = true, mvp_image = 'seed/mvp.webp' where code = 'test-muhc-1';
+
+update uhc.tournaments set map_seed = '-8123456789012345679' where code = 'test-muhc-1';
 
 insert into uhc.players (player_uuid, display_name, minecraft_name, discord_id)
 values
