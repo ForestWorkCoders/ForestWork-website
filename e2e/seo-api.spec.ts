@@ -20,7 +20,7 @@ test.describe('seo', () => {
 
   // Preview builds send X-Robots-Tag: noindex on every route (nuxt.config.ts routeRules '/**'), and @nuxtjs/sitemap drops noindex routes: the preview sitemap is empty by design.
   test('SEO-02 sitemap lists static pages, tournaments and Gartic replays at their real URLs', async ({ request }) => {
-    test.skip(isPreview(), 'preview deployments are noindex, so their sitemap is empty; production is checked')
+    test.skip(isPreview() && !isLocal(), 'preview deployments are noindex, so their sitemap is empty; production and local are checked')
     const paths = await sitemapPaths(request)
     expect(paths.length).toBeGreaterThanOrEqual(60)
     for (const p of ['/', '/brand', '/games/ctf', '/games/garticphone', '/games/mahjongsoul', '/games/plazmaburst', '/games/minecraftsmp']) expect(paths).toContain(p)
@@ -31,7 +31,7 @@ test.describe('seo', () => {
   })
 
   test('SEO-03 a sample of sitemap URLs answers 200', async ({ request }) => {
-    test.skip(isPreview(), 'preview deployments are noindex, so their sitemap is empty; production is checked')
+    test.skip(isPreview() && !isLocal(), 'preview deployments are noindex, so their sitemap is empty; production and local are checked')
     const paths = await sitemapPaths(request)
     const pick = (re: RegExp, n: number) => paths.filter(p => re.test(p)).slice(0, n)
     const sample = [...pick(/^\/($|brand|games\/[a-z]+$)/, 8), ...pick(/\/tournaments\//, 3), ...pick(/garticphone\/\d/, 3), ...pick(/\/(rules|how-to|players)/, 3)]

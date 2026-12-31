@@ -185,7 +185,7 @@ test('upsertLinks: any other database error throws', async () => {
 })
 
 // --- SQL level: creator_overrides (#500). Needs the local Supabase stack (pnpm db:start); skips itself when it is not running.
-// Uses the LOCAL keys read from the kong container, never anything else. Invented member 900000000000000621.
+// Uses the LOCAL keys read from the kong container, never anything else. Invented member 900000000000000631.
 
 const API = 'http://127.0.0.1:54421' // fixed in supabase/config.toml
 const kong = spawnSync('docker', ['exec', 'supabase_kong_forestwork', 'cat', '/home/kong/kong.yml'], { encoding: 'utf8', env: { ...process.env, MSYS_NO_PATHCONV: '1' } })
@@ -195,7 +195,7 @@ const service = createClient(API, secret ?? 'absent', { auth: { persistSession: 
 const up = !!secret && !!publishable && !(await service.from('creator_overrides').select('setting').limit(1)).error
 const skip = dbSkip(up, 'the local Supabase stack with the creator_overrides migration is not running')
 
-const MEMBER = '900000000000000621'
+const MEMBER = '900000000000000631'
 const ACCOUNT = { provider: 'twitch', provider_account_id: '9300001' }
 
 async function clean() {
