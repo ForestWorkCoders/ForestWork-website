@@ -1,6 +1,6 @@
-# Playwright regression suite (e2e/, see README "Tests"). Informational: never a required check.
-#   - on pull requests into main (the release PR): job `e2e-local` runs the FULL suite (both projects) on a throwaway local Supabase
-#     stack and a local build inside the runner. No Preview deployment, no Vercel requests, no secrets. (`gh workflow disable E2E` is no longer needed.)
+# Playwright regression suite (e2e/, see README "Tests"). `e2e-local` is a required check on main (ruleset); the deployed-site runs are informational.
+#   - on pull requests into main (the release PR): job `e2e-shard` runs the FULL suite (both projects), split over two machines, each on a throwaway
+#     local Supabase stack and local build; job `e2e-local` reports the result. No Preview deployment, no Vercel requests, no secrets.
 #   - after every successful Production deploy (main): job `e2e`, SMOKE only (@smoke tests, desktop project) against the deployed site
 #   - nightly on production: job `e2e`, SMOKE only (scheduled workflows only run from the default branch, i.e. after the next release)
 #   - by hand: job `e2e`, `suite` input, smoke (default) or full, optionally against another URL
@@ -127,17 +127,21 @@ jobs:
 
   # Release PR: the full suite on a local Supabase stack (pnpm e2e:local), no Vercel, no secrets.
   # No Docker image cache: not reliably practical on hosted runners, so the Supabase images are pulled each run.
-  e2e-local:
-    name: e2e-local
+  e2e-shard:
+    name: e2e-shard
     needs: changes
     # Docs-only PRs skip the suite (allow-list in scripts/ci-changes.mjs). If `changes` failed, run it anyway.
     if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     permissions:
       contents: read
     concurrency:
-      group: e2e-local-${{ github.event.pull_request.number }}
+      group: e2e-local-${{ github.event.pull_request.number }}-${{ matrix.shard }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v5
@@ -156,7 +160,17 @@ jobs:
         run: node scripts/e2e-guard.mjs
       - name: Run the suite
         id: suite
-        run: pnpm e2e:local
+        # Tests are split by count and the first ones are slower, so shard 1 gets fewer. PWTEST_SHARD_WEIGHTS is internal to
+        # Playwright; without it the split is even and only slower.
+        env:
+          PWTEST_SHARD_WEIGHTS: '42:58'
+        run: pnpm e2e:local --shard=${{ matrix.shard }}/2
+      # The only place the SQL suites run in CI, on the stack the suite left up. Shard 1 because it is the shorter one.
+      - name: Unit and SQL tests
+        if: ${{ matrix.shard == 1 && !cancelled() && steps.suite.outcome != 'skipped' }}
+        env:
+          REQUIRE_DB: '1'
+        run: pnpm test
       - name: Scoreboard
         if: ${{ !cancelled() && steps.suite.outcome != 'skipped' }}
         run: |
@@ -169,7 +183,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 14
           if-no-files-found: ignore
@@ -181,3 +195,24 @@ jobs:
             echo "--- $c"
             docker logs --tail 50 "$c" || true
           done
+
+  # Required status check on main (ruleset): never rename.
+  # always(): a skipped required job counts as passed, so this one must run even when a shard failed.
+  e2e-local:
+    name: e2e-local
+    needs: [changes, e2e-shard]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the shards
+        env:
+          RESULT: ${{ needs.e2e-shard.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+        run: |
+          if [ "$RESULT" = success ] || { [ "$RESULT" = skipped ] && [ "$CODE" = false ]; }; then
+            echo "e2e-shard: $RESULT"
+          else
+            echo "::error::e2e-shard result is '$RESULT' (code=$CODE)"
+            exit 1
+          fi
