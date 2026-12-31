@@ -69,6 +69,8 @@ export interface UhcTournament extends UhcTournamentSummary {
   content_md: string | null
   /** Who drew the tournament's logo */
   logo_credit: string | null
+  /** Minecraft world seed. Digits as text: 64-bit, never a number */
+  map_seed: string | null
   poll: UhcPoll | null
   /** By round, then placement (none last). The winners of a round are its teams with placement 1 */
   teams: UhcTeam[]

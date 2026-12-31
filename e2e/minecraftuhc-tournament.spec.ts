@@ -27,6 +27,8 @@
 //   UHC-24 event timeline rough times (2026-12-31): one wider time column, "~120 min" on one line, a normal column without
 //          a rough time, the play-icon link by keyboard, 360px (phone project), axe on the section in light and dark
 //   UHC-25 a lost connection is the last timeline node, with its time, icon and video link, and no winner line
+//   UHC-26 map seed on the information tab: exact text, copy button (click and keyboard), none without a seed, a seed
+//          alone gives the tab, 360px (phone project), axe on the panel in light and dark
 // The seed has no picture files, no YouTube intro/montage and no shared award: those states are made by changing the API
 // answer (or serving a 1px picture) in the browser and navigating client side. Third-party image and video hosts are stubbed.
 // Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, codes test-*). Skipped anywhere else
@@ -74,6 +76,13 @@ type Data = {
   awards: { award: string, name: string, amount: number | null, detail: string | null }[]
   events: { round: number, type: string, video_url: string | null, video_s: number | null, clock_s: number | null, clock_approx: boolean }[]
   teams: { players: { player_uuid: string, kills: number | null }[] }[]
+  banner: string | null
+  rules: { name: string, note: string }[]
+  terrain: string | null
+  map_size: string | null
+  map_seed: string | null
+  content_md: string | null
+  poll: object | null
 }
 
 /** Opens a seed tournament with its API answer changed (or failed): a client-side visit, so the browser does the fetch */
@@ -853,4 +862,63 @@ test('UHC-24 event timeline: rough times, one time column and the play-icon link
     await openChanged(page, 'test-muhc-1', 'result', d => d.events.forEach(e => e.clock_approx = false))
     oneColumn(await column('43:45'), 48)
   })
+})
+
+test('UHC-26 map seed: shown and copied, none without one', async ({ page, context }, info) => {
+  if (info.project.name === 'phone') await page.setViewportSize({ width: 360, height: 780 })
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  // the seed has no picture files: stand-ins keep the console clean
+  await page.route(/\/storage\/v1\/object\/public\/minecraft-uhc\//, r => r.fulfill({ contentType: 'image/png', body: PNG, headers: { 'access-control-allow-origin': '*' } }))
+  const errors = watchErrors(page)
+  const seed = '-8123456789012345679'
+  const label = text(page, '地圖種子 · Map Seed')
+  const copy = button(page, '複製地圖種子 · Copy map seed')
+  const done = text(page, '已複製 · Copied')
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+
+  await test.step('the exact seed, and a click copies it', async () => {
+    await open(page, 'test-muhc-1?tab=info')
+    await expect(label).toBeVisible()
+    await expect(text(page, seed)).toBeVisible()
+    await copy.click()
+    await expect(done).toBeVisible()
+    expect(await clipboard()).toBe(seed)
+    await expect(done).toHaveCount(0)
+  })
+  await test.step('Tab reaches the button and Enter copies', async () => {
+    await page.evaluate(() => navigator.clipboard.writeText(''))
+    await page.getByRole('tab', { name: INFO }).focus()
+    for (let i = 0; i < 10 && !await copy.evaluate(e => e === document.activeElement); i++) await page.keyboard.press('Tab')
+    await expect(copy).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(done).toBeVisible()
+    expect(await clipboard()).toBe(seed)
+  })
+  await test.step('axe finds nothing serious in the panel and nothing scrolls sideways, light and dark', async () => {
+    const all = []
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect(page.locator('html')).toHaveClass(new RegExp(scheme))
+      await settled(page)
+      await noHScroll(page)
+      const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).include('[role="tabpanel"]').analyze()
+      all.push(...res.violations.map(v => ({ scheme, id: v.id, impact: v.impact ?? '', count: v.nodes.length, example: v.nodes[0]!.target.join(' ') })))
+    }
+    await info.attach('a11y-violations', { body: JSON.stringify(all, null, 2), contentType: 'application/json' })
+    expect(all.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
+  })
+  await test.step('a tournament without a seed has no line and no button', async () => {
+    await open(page, 'test-muhc-3?tab=info')
+    await expect(text(page, 'Nobody won this invented cup.')).toBeVisible()
+    await expect(label).toHaveCount(0)
+    await expect(copy).toHaveCount(0)
+  })
+  await test.step('a seed alone gives the information tab', async () => {
+    await openChanged(page, 'test-muhc-3', 'info', (d) => {
+      Object.assign(d, { banner: null, rules: [], terrain: null, map_size: null, content_md: null, poll: null, map_seed: seed })
+    })
+    await expect(page.getByRole('tab', { name: INFO })).toHaveAttribute('aria-selected', 'true')
+    await expect(text(page, seed)).toBeVisible()
+  })
+  expect(errors).toEqual([])
 })
