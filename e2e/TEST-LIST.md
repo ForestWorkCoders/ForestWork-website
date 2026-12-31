@@ -257,6 +257,7 @@ the file, which the listing does not show.
 | UHC-14 | members, Discord IDs without a member, and award keys | minecraftuhc-tournament.spec.ts | both |  |
 | UHC-15 | the logo file is named by the tournament code | minecraftuhc-tournament.spec.ts | both |  |
 | UHC-21 | event timeline | minecraftuhc-tournament.spec.ts | both |  |
+| UHC-25 | event timeline: a lost connection is the last node, without a winner line | minecraftuhc-tournament.spec.ts | both |  |
 | UHC-22 | player stats: award table and player's card | minecraftuhc-tournament.spec.ts | both |  |
 | UHC-16 | VOD groups; players load only after a click | minecraftuhc-tournament.spec.ts | both |  |
 | UHC-17 | information: title, sections and banner | minecraftuhc-tournament.spec.ts | both |  |
