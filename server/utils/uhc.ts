@@ -159,6 +159,7 @@ export function toTournament(data: unknown, base: string): UhcTournament | null 
     mvp_image: toFileUrl(t.mvp_image, base),
     content_md: str(t.content_md),
     logo_credit: str(t.logo_credit),
+    map_seed: str(t.map_seed),
     poll: toPoll(t.poll),
     teams: rows(t.teams).map(toTeam),
     awards: rows(t.awards).map(toAward),

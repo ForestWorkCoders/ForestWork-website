@@ -232,6 +232,18 @@ describe('uhc functions', { skip }, () => {
     assert.equal((await detail(ID))!.logo_credit, 'Invented Artist')
   })
 
+  test('map_seed is text: a 19-digit seed comes through exactly, none is null, anything but digits is refused', async () => {
+    const set = (value: string) => run(`update uhc.tournaments set map_seed = ${value} where id = '${ID}';`)
+    assert.equal(psql(`select data_type from information_schema.columns
+      where table_schema = 'uhc' and table_name = 'tournaments' and column_name = 'map_seed'`), 'text')
+    assert.equal((await detail(ID))!.map_seed, null)
+    assert.equal(set(`'-8123456789012345679'`).status, 0)
+    assert.equal((await detail(ID))!.map_seed, '-8123456789012345679')
+    for (const bad of ['', '-', '12a', '1.5', ' 1', '+1', '--1']) assert.match(set(`'${bad}'`).stderr, /tournaments_map_seed_check/, `'${bad}'`)
+    assert.equal(set('null').status, 0)
+    seed()
+  })
+
   test('an unknown id gives null', async () => {
     assert.equal(await detail(`${PLAYERS}00000000dead`), null)
   })
