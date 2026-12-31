@@ -132,7 +132,8 @@ type Line = Pick<TimelineItem, 'icon' | 'text'>
 const MATCH_EVENTS: Record<Exclude<UhcEvent['type'], 'death'>, Line> = {
   border_start: { icon: 'i-lucide-shrink', text: '邊界開始收縮 · The border starts to shrink' },
   mobs_cleared: { icon: 'i-lucide-ghost', text: '怪物清除 · Mobs are cleared' },
-  glowing: { icon: 'i-lucide-sparkles', text: '玩家開始發光，時間暫停 · Players start to glow, time stops' }
+  glowing: { icon: 'i-lucide-sparkles', text: '玩家開始發光，時間暫停 · Players start to glow, time stops' },
+  connection_lost: { icon: 'i-lucide-wifi-off', text: '連線中斷 · Lost connection' }
 }
 
 const CAUSES: Record<string, Line> = {
@@ -162,11 +163,11 @@ const eventItem = (e: UhcEvent): TimelineItem => ({
   by: e.killer ? uhcPerson(e.killer) : undefined
 })
 
-/** The winners' line, at the time of the last death; none without a death or a single winning team */
+/** The winners' line, at the time of the last death; none without a death or a single winning team, or after a lost connection */
 function trophy(events: UhcEvent[], teams: UhcTeam[]): TimelineItem[] {
   const last = events.findLast(e => e.type === 'death')
   const winners = teams.filter(t => t.placement === 1 && !t.disqualified)
-  if (!last || winners.length !== 1) return []
+  if (!last || winners.length !== 1 || events.some(e => e.type === 'connection_lost')) return []
   const { time, rough, href } = eventItem(last)
   return [{ icon: 'i-lucide-trophy', text: '獲勝 · Won', time, rough, href, people: winners[0]!.players.map(uhcPerson), highlight: true }]
 }

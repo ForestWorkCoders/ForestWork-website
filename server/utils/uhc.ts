@@ -94,7 +94,7 @@ const toAward = (r: Row): UhcAward => ({
   detail: str(r.detail)
 })
 
-const EVENT_TYPES: UhcEvent['type'][] = ['death', 'border_start', 'mobs_cleared', 'glowing']
+const EVENT_TYPES: UhcEvent['type'][] = ['death', 'border_start', 'mobs_cleared', 'glowing', 'connection_lost']
 
 const toPersonOrNull = (v: unknown) => (v && typeof v === 'object' ? toPerson(v as Row) : null)
 
