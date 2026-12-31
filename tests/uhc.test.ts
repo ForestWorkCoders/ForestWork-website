@@ -72,11 +72,21 @@ test('toTournament: missing numbers stay null, unknown keys and non-http links n
     mvp_image: null,
     content_md: null,
     logo_credit: null,
+    map_seed: null,
     poll: null,
     teams: [{ ...team, players: [player] }],
     awards: [award],
     events: [event]
   })
+})
+
+test('toTournament: a map seed beyond 2^53 stays the same string; none is null', () => {
+  const seed = (map_seed: unknown) => toTournament({ map_seed }, BASE)!.map_seed
+  assert.deepEqual(['-8123456789012345679', null, undefined].map(seed), ['-8123456789012345679', null, null])
+})
+
+test('toTournament: a lost connection event is kept', () => {
+  assert.equal(toTournament({ events: [{ type: 'connection_lost' }] }, BASE)!.events[0]?.type, 'connection_lost')
 })
 
 test('toTournament: the four video kinds pass, any other is stream; embed is strictly true', () => {

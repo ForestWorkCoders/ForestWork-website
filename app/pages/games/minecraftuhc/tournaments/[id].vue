@@ -44,7 +44,7 @@ const facts = computed(() => {
 
 const hasInfo = computed(() => {
   const t = tourney.value
-  return !!t && [t.banner, t.rules.length, t.terrain, t.map_size, t.content_md, t.poll].some(Boolean)
+  return !!t && [t.banner, t.rules.length, t.terrain, t.map_size, t.map_seed, t.content_md, t.poll].some(Boolean)
 })
 
 const TABS = computed(() => [

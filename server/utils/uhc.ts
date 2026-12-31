@@ -94,7 +94,7 @@ const toAward = (r: Row): UhcAward => ({
   detail: str(r.detail)
 })
 
-const EVENT_TYPES: UhcEvent['type'][] = ['death', 'border_start', 'mobs_cleared', 'glowing']
+const EVENT_TYPES: UhcEvent['type'][] = ['death', 'border_start', 'mobs_cleared', 'glowing', 'connection_lost']
 
 const toPersonOrNull = (v: unknown) => (v && typeof v === 'object' ? toPerson(v as Row) : null)
 
@@ -159,6 +159,7 @@ export function toTournament(data: unknown, base: string): UhcTournament | null 
     mvp_image: toFileUrl(t.mvp_image, base),
     content_md: str(t.content_md),
     logo_credit: str(t.logo_credit),
+    map_seed: str(t.map_seed),
     poll: toPoll(t.poll),
     teams: rows(t.teams).map(toTeam),
     awards: rows(t.awards).map(toAward),

@@ -4,13 +4,13 @@
 //            MJYK-02 mocked rows (id-based, counted 累計役滿, double yakuman + 本場): count and texts;
 //            MJYK-03 empty state; MJYK-04 phase switch sends ?phase=<id> (default phase on first load too);
 //            MJYK-05 PB2 stats tab never calls the mahjong yakuman endpoint; MJYK-06/07 axe colour-contrast, light and dark.
-// Preconditions: none. The yakuman RPC is not live on the prod/dev database, so the endpoint is MOCKED, together with the
+// Preconditions: none. The yakuman endpoint is MOCKED, together with the
 // tournament, phases, stats and playstyle APIs. Navigation is client-side via the Nuxt router (page.route cannot intercept the
-// Nuxt server's SSR fetches; see mahjong-penalties.spec.ts). MJYK-01..04, 06, 07 skip on production until deployed; MJYK-05 runs everywhere.
+// Nuxt server's SSR fetches; see mahjong-penalties.spec.ts).
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { isPreview, watchErrors, watchWrites } from './helpers'
+import { watchErrors, watchWrites } from './helpers'
 
 const ID = 'ce54da96-2df6-433c-a0c8-1c684041ef3e'
 const PATH = `/games/mahjongsoul/tournaments/${ID}`
@@ -72,10 +72,6 @@ const section = (page: Page) => page.getByTestId('yakuman-section')
 const yrows = (page: Page) => page.getByTestId('yakuman-row')
 
 test.describe('mahjong yakuman list (mocked)', () => {
-  test.beforeEach(() => {
-    test.skip(!isPreview(), 'feature not deployed to production yet')
-  })
-
   test('MJYK-01 section follows Overall Statistics; a monthly cup requests no phase', async ({ page }) => {
     const writes = watchWrites(page)
     const errors = watchErrors(page)

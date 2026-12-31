@@ -123,7 +123,7 @@ CI (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm typecheck`, `pnpm test` 
 $env:REQUIRE_DB=1; pnpm test
 ```
 
-`e2e/` is a read-only Playwright regression suite: it opens pages and calls public endpoints, and never writes. The one exception is the `e2e/*.write.spec.ts` files (CTF submit, profile edit, activity submit, the test sign-in): they write to the throwaway local database, run only through `pnpm e2e:local` (desktop project, never `@smoke`, never against a deployed URL; they refuse otherwise) and sign in with a cookie minted by `e2e/session.ts`. It runs in Chromium as a `desktop` and a `phone` project. The cases are listed in [`e2e/TEST-CASES.md`](e2e/TEST-CASES.md). Known bugs are `test.fixme`, shown as "skipped" until fixed.
+`e2e/` is a read-only Playwright regression suite: it opens pages and calls public endpoints, and never writes. The one exception is the `e2e/*.write.spec.ts` files (CTF submit, profile edit, activity submit, the test sign-in): they write to the throwaway local database, run only through `pnpm e2e:local` (desktop project, never `@smoke`, never against a deployed URL; they refuse otherwise) and sign in with a cookie minted by `e2e/session.ts`. It runs in Chromium as a `desktop` and a `phone` project. The cases are listed in [`e2e/TEST-CASES.md`](e2e/TEST-CASES.md); every automated test is listed in [`e2e/TEST-LIST.md`](e2e/TEST-LIST.md), which `node scripts/test-list.mjs` generates. Known bugs are `test.fixme`, shown as "skipped" until fixed.
 
 ```bash
 pnpm exec playwright install chromium                 # once
@@ -138,7 +138,7 @@ Without `BASE_URL` it tests <http://localhost:3000>, so start `pnpm dev` first. 
 
 ### Smoke set and the cost of a run
 
-A full run (about 400 tests, desktop and phone) costs roughly **20,000 Vercel CDN requests**, a big slice of the Hobby plan's monthly allowance (at 100% Vercel can pause the project). So only the release PR runs everything. Tests tagged `@smoke` (a dozen, in the existing specs: `test('ID title', { tag: '@smoke' }, ...)`) are the cheap "is the site up and reading the database" check: home loads without errors, the Mahjong list, a tournament, a profile page, the CTF terminal and its leaderboard and challenge API, the Skill Test hub, the Gartic Phone list, and the Discord Activity launch (exactly one document load). Add the tag to a test only if it needs one or two page loads.
+A full run (desktop and phone) costs roughly **20,000 Vercel CDN requests**, a big slice of the Hobby plan's monthly allowance (at 100% Vercel can pause the project). So only the release PR runs everything. Tests tagged `@smoke` (a dozen, in the existing specs: `test('ID title', { tag: '@smoke' }, ...)`) are the cheap "is the site up and reading the database" check: home loads without errors, the Mahjong list, a tournament, a profile page, the CTF terminal and its leaderboard and challenge API, the Skill Test hub, the Gartic Phone list, and the Discord Activity launch (exactly one document load). Add the tag to a test only if it needs one or two page loads.
 
 | Trigger | What runs | Command |
 | --- | --- | --- |

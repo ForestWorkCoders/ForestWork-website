@@ -69,6 +69,8 @@ export interface UhcTournament extends UhcTournamentSummary {
   content_md: string | null
   /** Who drew the tournament's logo */
   logo_credit: string | null
+  /** Minecraft world seed. Digits as text: 64-bit, never a number */
+  map_seed: string | null
   poll: UhcPoll | null
   /** By round, then placement (none last). The winners of a round are its teams with placement 1 */
   teams: UhcTeam[]
@@ -123,7 +125,7 @@ export interface UhcAward extends UhcPerson {
 export interface UhcEvent {
   round: number
   position: number
-  type: 'death' | 'border_start' | 'mobs_cleared' | 'glowing'
+  type: 'death' | 'border_start' | 'mobs_cleared' | 'glowing' | 'connection_lost'
   /** Match clock in seconds; null = unknown */
   clock_s: number | null
   /** true: clock_s is only a rough time */

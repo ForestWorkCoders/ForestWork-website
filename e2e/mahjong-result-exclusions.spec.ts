@@ -3,11 +3,11 @@
 // Scenarios: MJDQ-01 rank 1,2,3 + DNF + 取消 rows: badge, title, strike-through total, sort order, contiguous ranks, match list;
 //            MJDQ-02 tournament with no exclusions renders as before (no 取消); MJDQ-03/04 axe colour-contrast on the standings, light and dark.
 // Preconditions: none (no login, no seed data). Navigation is client-side via the Nuxt router (see mahjong-penalties.spec.ts for why:
-// page.route cannot intercept requests made by the Nuxt server during SSR). Skips on production until the feature is deployed.
+// page.route cannot intercept requests made by the Nuxt server during SSR).
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { isPreview, watchWrites } from './helpers'
+import { watchWrites } from './helpers'
 
 const MONTHLY = '/games/mahjongsoul/tournaments/ce54da96-2df6-433c-a0c8-1c684041ef3e'
 const TITLE = '依懲處公告取消當月成績'
@@ -62,10 +62,6 @@ async function openResult(page: Page, withExclusion: boolean) {
 }
 
 const rows = (page: Page) => page.getByRole('table').first().locator('tbody tr')
-
-test.beforeEach(() => {
-  test.skip(!isPreview(), 'feature not deployed to production yet')
-})
 
 test('MJDQ-01 取消 row: badge with title, struck-through total, sorted last, ranks contiguous, still in match list', async ({ page }) => {
   const writes = watchWrites(page)

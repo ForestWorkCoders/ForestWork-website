@@ -5,11 +5,11 @@
 // Scenarios: MJTR-01 standings with a tie: ranks 1,1,3,4 then DNF and 取消 at the bottom, tied rows have equal totals, order as given;
 //            MJTR-02 standings without ties show ranks 1,2,3 as before; MJTR-03 axe colour-contrast on the tie standings.
 // Preconditions: none (no login, no seed data). Navigation is client-side via the Nuxt router (see mahjong-penalties.spec.ts for why:
-// page.route cannot intercept requests made by the Nuxt server during SSR). Skips on production until the feature is deployed.
+// page.route cannot intercept requests made by the Nuxt server during SSR).
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { isPreview, watchWrites } from './helpers'
+import { watchWrites } from './helpers'
 
 const MONTHLY = '/games/mahjongsoul/tournaments/ce54da96-2df6-433c-a0c8-1c684041ef3e'
 
@@ -57,10 +57,6 @@ async function openResult(page: Page, withTie: boolean) {
 
 const rows = (page: Page) => page.getByRole('table').first().locator('tbody tr')
 const cell = (page: Page, i: number) => rows(page).evaluateAll((trs, n) => trs.map(tr => tr.querySelectorAll('td')[n]?.textContent?.trim()), i)
-
-test.beforeEach(() => {
-  test.skip(!isPreview(), 'feature not deployed to production yet')
-})
 
 test('MJTR-01 tie: shared rank 1,1,3,4, rows in the given order, DNF and 取消 stay at the bottom', async ({ page }) => {
   const writes = watchWrites(page)

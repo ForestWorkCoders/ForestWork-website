@@ -113,12 +113,14 @@ test.describe('plazma burst match page', () => {
     await noHScroll(page)
   })
 
-  test('PB-12 unknown match id answers 404, not 500', async ({ request, page }) => {
+  test('PB-12 unknown or malformed match id answers 404, not 500', async ({ request, page }) => {
     const t = await firstTournament(request, 'plazmaburst')
-    const res = await get(request, `/api${t.replace('/games', '')}/matches/00000000-0000-0000-0000-000000000000`)
-    expect(res.status()).toBe(404)
-    const doc = await page.goto(`${t}/matches/00000000-0000-0000-0000-000000000000`)
-    expect(doc?.status()).toBe(404)
-    await expect(page).toHaveTitle('找不到對戰 · Match Not Found · ForestWork')
+    for (const id of ['00000000-0000-0000-0000-000000000000', 'not-a-uuid']) {
+      const res = await get(request, `/api${t.replace('/games', '')}/matches/${id}`)
+      expect(res.status(), id).toBe(404)
+      const doc = await page.goto(`${t}/matches/${id}`)
+      expect(doc?.status(), id).toBe(404)
+      await expect(page).toHaveTitle('找不到對戰 · Match Not Found · ForestWork')
+    }
   })
 })

@@ -157,6 +157,17 @@ describe('uhc functions', { skip }, () => {
     seed()
   })
 
+  test('connection_lost comes through; it takes no victim, killer or cause', async () => {
+    const insert = (columns: string, values: string) =>
+      run(`insert into uhc.events (tournament_id, position, type${columns}) values ('${ID}', 9, 'connection_lost'${values});`)
+    for (const [column, value] of [['victim', A], ['killer', A], ['cause', 'lava']]) {
+      assert.match(insert(`, ${column}`, `, '${value}'`).stderr, /violates check constraint/, column)
+    }
+    assert.equal(insert('', '').status, 0)
+    assert.deepEqual((await detail(ID))!.events.filter(e => e.round === 1).map(e => e.type), ['border_start', 'death', 'connection_lost'])
+    seed()
+  })
+
   test('videos, banner and MvP picture come through the detail; the list leaves them out', async () => {
     psql(`update uhc.tournaments set banner = 'banner/x.webp', mvp_image = 'mvp/x.webp',
       videos = '[{"url": "https://example.com/v", "title": "V", "kind": "montage", "embed": true}]' where id = '${ID}';`)
@@ -219,6 +230,18 @@ describe('uhc functions', { skip }, () => {
     const rows = (list.data as { tournaments: { id: string, logo_credit: string }[] }).tournaments
     assert.equal(rows.find(t => t.id === ID)!.logo_credit, 'Invented Artist')
     assert.equal((await detail(ID))!.logo_credit, 'Invented Artist')
+  })
+
+  test('map_seed is text: a 19-digit seed comes through exactly, none is null, anything but digits is refused', async () => {
+    const set = (value: string) => run(`update uhc.tournaments set map_seed = ${value} where id = '${ID}';`)
+    assert.equal(psql(`select data_type from information_schema.columns
+      where table_schema = 'uhc' and table_name = 'tournaments' and column_name = 'map_seed'`), 'text')
+    assert.equal((await detail(ID))!.map_seed, null)
+    assert.equal(set(`'-8123456789012345679'`).status, 0)
+    assert.equal((await detail(ID))!.map_seed, '-8123456789012345679')
+    for (const bad of ['', '-', '12a', '1.5', ' 1', '+1', '--1']) assert.match(set(`'${bad}'`).stderr, /tournaments_map_seed_check/, `'${bad}'`)
+    assert.equal(set('null').status, 0)
+    seed()
   })
 
   test('an unknown id gives null', async () => {

@@ -16,7 +16,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
-import { isPreview, watchWrites } from './helpers'
+import { watchWrites } from './helpers'
 
 const ID = 'ce54da96-2df6-433c-a0c8-1c684041ef3e'
 const TOURNAMENT = `/games/mahjongsoul/tournaments/${ID}`
@@ -107,10 +107,6 @@ async function openResult(page: Page) {
 
 /** The match card (a link) that carries the given label strip. */
 const cardOf = (page: Page, label: string) => page.locator('a', { has: page.getByText(label, { exact: true }) })
-
-test.beforeEach(() => {
-  test.skip(!isPreview(), 'feature not deployed to production yet')
-})
 
 test('MJGL-01 ladder shows four 3-player cards in order with their labels', async ({ page }) => {
   const writes = watchWrites(page)

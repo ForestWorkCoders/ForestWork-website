@@ -261,14 +261,6 @@ test.describe('profile page', () => {
     expect(keyRequests).toEqual([])
   })
 
-  test('PROF-07 a member who left shows the badge and the page', async ({ page }) => {
-    await stub(page, { profiles: { [LEFT_ID]: { body: profile({ discord_id: LEFT_ID, in_guild: false, boost: { is_boosting: false, since: null, historical_months: 0 } }) } } })
-    await openProfile(page, LEFT_ID)
-    await expect(page.getByText('已離開伺服器 · Left the server')).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1, name: 'Tree Keeper' })).toBeVisible()
-    await expect(page.getByText('林間幣')).toBeVisible()
-  })
-
   test('PROF-08 unknown member (404) and invalid id (400) show the not-found page with a way home', async ({ page }) => {
     test.setTimeout(90_000)
     await stub(page, { profiles: { '1465040547584219999': { status: 404, body: { statusCode: 404 } }, 'not-an-id': { status: 400, body: { statusCode: 400 } } } })

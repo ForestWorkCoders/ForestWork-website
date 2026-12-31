@@ -109,6 +109,7 @@ test.describe('profile tab and URL', () => {
   test('PTU-06 ?tab=mahjong on a member without a Mahjong account stays on the Overview', async ({ page }) => {
     await page.goto(`/profiles/${NO_MAHJONG}?tab=mahjong`)
     await hydrated(page)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByRole('heading', { name: /基本資料/ })).toBeVisible()
     await expect(page.getByRole('tab', { name: MAHJONG_TAB })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: STATS_HEADING })).toHaveCount(0)

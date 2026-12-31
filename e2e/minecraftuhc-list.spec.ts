@@ -6,8 +6,8 @@
 //   UHC-L03 search by tournament name, player display name, played-as name and member name (any case), no-match message
 //   UHC-L04 seven rows a page; a new search goes back to page 1
 //   UHC-L05 DETAILS opens the tournament page, its breadcrumb comes back; sidebar link
-//   UHC-L06 375px: no sideways scroll, no text under 12px, light and dark
-//   UHC-L07 axe on every state, light and dark
+//   UHC-L06 375px (phone project, inside UHC-L07): no sideways scroll, no text under 12px, light and dark
+//   UHC-L07 axe on every state, light and dark, 1280px (desktop) and 375px (phone)
 //   UHC-L08 the sidebar logo and the background are the files in the repo, with no console errors or failed requests for them
 // Known, pre-existing (A11Y-F2 in a11y-axe.spec.ts): in light mode the small text under the three tab labels is below
 // 4.5:1. It is the shared TournamentList, the same on /games/plazmaburst and /games/mahjongsoul. Only those nodes are
@@ -15,7 +15,7 @@
 // Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, codes test-*). Skipped anywhere else
 // (preview, production, a stack without the seed). Nothing is written. The stack may also hold real tournaments: rows
 // are only asserted after a search that matches invented ones, or by their seed ids.
-// The rules page does not exist yet: only its address is checked.
+// The rules page has its own spec (minecraftuhc-rules.spec.ts): only its address is checked here.
 // Run: BASE_URL=http://127.0.0.1:3217 npx playwright test e2e/minecraftuhc-list.spec.ts
 import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
@@ -233,26 +233,18 @@ const smallText = (page: Page) => page.evaluate(() =>
     .filter(e => e.children.length === 0 && e.textContent?.trim() && (e as HTMLElement).offsetParent && parseFloat(getComputedStyle(e).fontSize) < 12)
     .map(e => `${e.tagName}:${e.textContent!.trim().slice(0, 20)}`))
 
-for (const scheme of ['light', 'dark'] as const) {
-  test(`UHC-L06 375px: no sideways scroll, no text under 12px (${scheme})`, async ({ page }) => {
-    test.slow()
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.setViewportSize({ width: 375, height: 812 })
-    for (const s of STATES) {
-      await test.step(`check ${s.name}`, async () => {
-        await open(page)
-        await s.go(page)
-        await expect(page.locator('html')).toHaveClass(new RegExp(scheme))
-        await settled(page)
-        await noHScroll(page)
-        expect(await smallText(page), s.name).toEqual([])
-      })
-    }
-  })
+/** UHC-L06, on the phone. The layout checks are soft, so they do not hide the axe result */
+async function phoneLayout(page: Page, state: string, scheme: string) {
+  await expect(page.locator('html')).toHaveClass(new RegExp(scheme))
+  await settled(page)
+  await noHScroll(page, true)
+  expect.soft(await smallText(page), `${state} (${scheme}): text under 12px`).toEqual([])
 }
 
-test('UHC-L07 axe: no serious or critical violations in any state, light and dark', async ({ page }, info) => {
+test('UHC-L06, UHC-L07 phone layout and axe: no serious or critical violations in any state, light and dark', async ({ page }, info) => {
   test.slow()
+  const phone = info.project.name === 'phone'
+  if (phone) await page.setViewportSize({ width: 375, height: 812 })
   const all: { scheme: string, state: string, id: string, impact: string, count: number, example: string }[] = []
   const unexpected: string[] = []
   let knownNodes = 0
@@ -262,6 +254,7 @@ test('UHC-L07 axe: no serious or critical violations in any state, light and dar
       await test.step(`scan ${s.name} (${scheme})`, async () => {
         await open(page)
         await s.go(page)
+        if (phone) await phoneLayout(page, s.name, scheme)
         await settled(page)
         const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).analyze()
         for (const v of res.violations) {
