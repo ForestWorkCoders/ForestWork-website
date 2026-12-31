@@ -98,7 +98,8 @@ function teamRow(team: UhcTeam, solo: boolean): Row {
   return {
     rank: team.disqualified ? 'DQ' : team.placement ?? '-',
     entrant: { id: team.id, name: uhcResultLabel(team, solo), colour: uhcTeamColour(team) },
-    stats: { survival, kills, total: sum([survival, kills]) }
+    // Half a total would only repeat the other column
+    stats: { survival, kills, total: survival === null || kills === null ? null : survival + kills }
   }
 }
 

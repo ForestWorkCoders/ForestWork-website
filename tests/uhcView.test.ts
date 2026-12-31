@@ -69,7 +69,7 @@ test('uhcStandings: DQ, no rank, totals', () => {
     team('c', { placement: 2, disqualified: true })
   ])
   assert.deepEqual(rows.map(r => r.rank), [1, '-', 'DQ'])
-  assert.deepEqual(rows.map(r => r.stats.total), [5, 0, null])
+  assert.deepEqual(rows.map(r => r.stats.total), [5, null, null])
   assert.deepEqual(phase.columns.map(c => c.key), ['survival', 'kills', 'total'])
   assert.equal(phase.entrant, 'player')
 })
@@ -77,10 +77,16 @@ test('uhcStandings: DQ, no rank, totals', () => {
 test('uhcStandings: a column without any number is left out', () => {
   const two = team('a', { colour: 'red', players: [player('A', { kills: 1 }), player('B', { kills: 2 })] })
   const { phase, rows } = uhcStandings([two])
-  assert.deepEqual(phase.columns.map(c => c.key), ['kills', 'total'])
+  assert.deepEqual(phase.columns.map(c => c.key), ['kills'])
   assert.equal(phase.entrant, 'team')
   assert.equal(rows[0]!.stats.kills, 3)
   assert.deepEqual(uhcStandings([team('b')]).phase.columns, [])
+})
+
+test('uhcStandings: survival points without kills give no total', () => {
+  const { phase, rows } = uhcStandings([team('a', { players: [player('A', { survival_points: 3 })] })])
+  assert.deepEqual(phase.columns.map(c => c.key), ['survival'])
+  assert.equal(rows[0]!.stats.total, null)
 })
 
 test('uhcTimeline: clock and video time', () => {
