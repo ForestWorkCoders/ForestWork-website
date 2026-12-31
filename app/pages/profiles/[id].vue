@@ -572,7 +572,12 @@ const levelPct = computed(() => {
         role="tabpanel"
         aria-label="頻道 · Channels"
       >
-        <ProfileChannelsTab :channels="profile.channels" />
+        <ProfileChannelsTab
+          :key="id"
+          :channels="profile.channels"
+          :member-id="id"
+          :active="tab === 'channels'"
+        />
       </div>
 
       <!-- Minecraft (lazy: fetched when the tab first opens) -->

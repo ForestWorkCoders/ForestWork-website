@@ -1,10 +1,12 @@
 <script setup lang="ts">
-// A past Twitch stream played in the page. Rendered only after a click, so only on the client. Twitch forbids overlays on its player.
-const props = defineProps<{ videoId: string, title: string, url: string }>()
-const emit = defineEmits<{ close: [] }>()
-const src = twitchPlayerSrc(props.videoId, location.hostname)
+import type { TwitchSource } from '~/utils/twitchPlayer'
 
-// The player opens above the clicked card, which can put it partly out of the window
+// A past or live Twitch stream played in the page. Rendered only after a click, so only on the client. Twitch forbids overlays on its player.
+const props = defineProps<{ source: TwitchSource, title: string, url: string }>()
+const emit = defineEmits<{ close: [] }>()
+const src = twitchPlayerSrc(props.source, location.hostname)
+
+// The player opens away from the clicked control, which can put it partly out of the window
 const root = useTemplateRef<HTMLElement>('root')
 onMounted(() => root.value?.scrollIntoView({ block: 'nearest' }))
 </script>

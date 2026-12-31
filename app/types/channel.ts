@@ -13,6 +13,13 @@ export interface Channel {
   videos: ChannelVideo[]
 }
 
+/** GET /api/members/:id/live, as server/utils/twitchLive.ts sends it. */
+export interface LiveStatus {
+  live: boolean
+  title: string | null
+  started_at: string | null
+}
+
 export interface ChannelVideo {
   url: string
   title: string
