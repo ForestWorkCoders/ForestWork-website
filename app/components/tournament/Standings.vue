@@ -138,7 +138,7 @@ const signedClass = (v: number | null | undefined) =>
       #[`${col.key}-cell`]="{ row }"
     >
       <div
-        v-if="col.main"
+        v-if="col.main && stat(row.original, col.key) != null"
         class="text-center font-bold text-sm sm:text-base font-mono"
         :class="isDnf(row.original.rank) ? 'text-muted line-through' : 'text-primary font-extrabold'"
       >

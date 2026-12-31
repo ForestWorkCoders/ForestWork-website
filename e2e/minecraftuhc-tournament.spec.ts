@@ -72,7 +72,7 @@ type Data = {
   videos: { url: string, title: string, kind?: string, embed?: boolean }[]
   awards: { award: string, name: string, amount: number | null, detail: string | null }[]
   events: { video_s: number | null, clock_s: number | null, clock_approx: boolean }[]
-  teams: { players: { player_uuid: string }[] }[]
+  teams: { players: { player_uuid: string, kills: number | null }[] }[]
 }
 
 /** Opens a seed tournament with its API answer changed (or failed): a client-side visit, so the browser does the fetch */
@@ -282,6 +282,14 @@ test('UHC-07 number columns only when the round has numbers', async ({ page }) =
   await test.step('no numbers: rank and name only', async () => {
     await open(page, 'test-muhc-1?tab=result')
     await expect(headers).toHaveText(['#', 'TEAM'])
+  })
+  await test.step('a row without kills has no total', async () => {
+    await openChanged(page, 'test-linjian-1', 'result', d => d.teams.at(-1)!.players[0]!.kills = null)
+    await expect(ranked(page)).toHaveText([/#1\s*Acorn\s*3\s*2\s*5/, /#2\s*Birch\s*2\s*0\s*2/, /#3\s*Cedar\s*1\s*-\s*-/])
+  })
+  await test.step('no kills at all: survival only, no total column', async () => {
+    await openChanged(page, 'test-linjian-1', 'result', d => d.teams.forEach(t => t.players.forEach(p => p.kills = null)))
+    await expect(headers).toHaveText(['#', 'PLAYER', '生存 · Survival'])
   })
 })
 
