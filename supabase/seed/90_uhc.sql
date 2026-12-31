@@ -89,6 +89,13 @@ values
   ('00000000-0000-4000-9000-000000000001', 1, 5, 'glowing', null, null, null, null, null, null)
 on conflict do nothing;
 
+-- A rough time, and a video moment without a time. No deaths, so the winner line stays.
+insert into uhc.events (tournament_id, round, position, type, clock_s, clock_approx, video_url, video_s)
+values
+  ('00000000-0000-4000-9000-000000000001', 1, 6, 'mobs_cleared', 2625, true, 'https://example.com/seed-archive', 2700),
+  ('00000000-0000-4000-9000-000000000001', 1, 7, 'glowing', null, false, 'https://example.com/seed-archive', 2900)
+on conflict do nothing;
+
 -- Page states. test-muhc-3: solo, no placement at all (no winner). test-xingta-1: named teams (one without a colour), a
 -- disqualified team, a YouTube link, Markdown with a table and script/onerror strings that must be sanitised away.
 -- test-linjian-2: story only, no teams (Information is the only tab).

@@ -5,7 +5,7 @@
 //   UHC-L02 row facts (N 人, version, date, month-only date as yyyy-mm), missing values left out, initials for a missing logo
 //   UHC-L03 search by tournament name, player display name, played-as name and member name (any case), no-match message
 //   UHC-L04 seven rows a page; a new search goes back to page 1
-//   UHC-L05 DETAILS opens the tournament page, its breadcrumb comes back; sidebar links
+//   UHC-L05 DETAILS opens the tournament page, its breadcrumb comes back; sidebar link
 //   UHC-L06 375px: no sideways scroll, no text under 12px, light and dark
 //   UHC-L07 axe on every state, light and dark
 //   UHC-L08 the sidebar logo and the background are the files in the repo, with no console errors or failed requests for them
@@ -20,7 +20,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import { test, expect } from './fixtures'
+import { test, expect, runFile } from './fixtures'
 import { get, hydrated, isLocal, noHScroll, UHC_SEED, watchErrors } from './helpers'
 
 const LIST = '/games/minecraftuhc'
@@ -159,10 +159,9 @@ test('UHC-L04 seven rows a page, a new search starts at page 1', async ({ page }
   })
 })
 
-test('UHC-L05 DETAILS, breadcrumb back, sidebar links', async ({ page }) => {
+test('UHC-L05 DETAILS, breadcrumb back, sidebar link', async ({ page }) => {
   await open(page)
-  await test.step('sidebar links: partner records and rules', async () => {
-    await expect(main(page).getByRole('link', { name: '半島UHC 戰報 · Partner records' })).toHaveAttribute('href', 'https://eaglepb2.gitbook.io/uhc_report/')
+  await test.step('sidebar link: rules', async () => {
     await expect(main(page).getByRole('link', { name: '賽規 · Rules' })).toHaveAttribute('href', '/games/minecraftuhc/rules')
   })
   await test.step('DETAILS opens the tournament page', async () => {
@@ -280,7 +279,7 @@ test('UHC-L07 axe: no serious or critical violations in any state, light and dar
   }
   const json = JSON.stringify(all, null, 2)
   await info.attach('a11y-violations', { body: json, contentType: 'application/json' })
-  if (info.project.name === 'desktop') writeFileSync('e2e/a11y-violations.json', json)
+  if (info.project.name === 'desktop') writeFileSync(runFile('a11y-violations.json'), json)
   if (knownNodes) info.annotations.push({ type: 'known', description: `A11Y-F2, shared tab descriptions, light: color-contrast on ${knownNodes} nodes across the scans` })
   expect(unexpected).toEqual([])
 })

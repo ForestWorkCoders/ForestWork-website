@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 import { deleteLink, formatOAuthState, isProvider, parseOAuthState, pickLinkable, upsertLinks, withFlag } from '../server/utils/linkedAccounts.ts'
+import { dbSkip } from './requireDb.ts'
 
 const c = (type: string, id: string, name: string, extra: object = {}) => ({ type, id, name, verified: true, visibility: 1, ...extra })
 
@@ -184,7 +185,7 @@ test('upsertLinks: any other database error throws', async () => {
 })
 
 // --- SQL level: creator_overrides (#500). Needs the local Supabase stack (pnpm db:start); skips itself when it is not running.
-// Uses the LOCAL keys read from the kong container, never anything else. Invented member 900000000000000621.
+// Uses the LOCAL keys read from the kong container, never anything else. Invented member 900000000000000631.
 
 const API = 'http://127.0.0.1:54421' // fixed in supabase/config.toml
 const kong = spawnSync('docker', ['exec', 'supabase_kong_forestwork', 'cat', '/home/kong/kong.yml'], { encoding: 'utf8', env: { ...process.env, MSYS_NO_PATHCONV: '1' } })
@@ -192,9 +193,9 @@ const secret = kong.stdout?.match(/sb_secret_[A-Za-z0-9_-]+/)?.[0]
 const publishable = kong.stdout?.match(/sb_publishable_[A-Za-z0-9_-]+/)?.[0]
 const service = createClient(API, secret ?? 'absent', { auth: { persistSession: false } })
 const up = !!secret && !!publishable && !(await service.from('creator_overrides').select('setting').limit(1)).error
-const skip = up ? false : 'the local Supabase stack with the creator_overrides migration is not running'
+const skip = dbSkip(up, 'the local Supabase stack with the creator_overrides migration is not running')
 
-const MEMBER = '900000000000000621'
+const MEMBER = '900000000000000631'
 const ACCOUNT = { provider: 'twitch', provider_account_id: '9300001' }
 
 async function clean() {

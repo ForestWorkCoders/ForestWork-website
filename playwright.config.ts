@@ -1,3 +1,5 @@
+import { existsSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 import { writeRefusal } from './e2e/writeGuard'
 
@@ -15,10 +17,28 @@ const skipWrite = writeRefusal(baseURL) && !process.env.E2E_FORCE_WRITE_SPECS ? 
 const WRITE_SPECS_EXCEPT_PROFILE_TABS = /^(?!.*profile-(cards|minecraft)).*\.write\.spec\.ts$/
 const BYPASS_STATE = 'node_modules/.cache/e2e-bypass-state.json'
 
+// One output folder per local run, so two runs cannot delete or overwrite each other's files. CI keeps test-results/
+// (scripts/e2e-summary.mjs, run by both e2e workflows, reads it). Set once in the environment: workers reload this file and inherit it.
+function newestFinishedRun() {
+  const root = join(import.meta.dirname, 'test-results')
+  if (!existsSync(root)) return undefined
+  const runs = readdirSync(root).filter(d => d.startsWith('run-') && existsSync(join(root, d, '.last-run.json')))
+  const newest = runs.sort().at(-1)
+  return newest && `test-results/${newest}`
+}
+function runDir() {
+  if (process.env.CI) return 'test-results'
+  // --last-failed reads <outputDir>/.last-run.json, and without that file Playwright runs every test
+  const last = process.argv.includes('--last-failed') ? newestFinishedRun() : undefined
+  return last ?? `test-results/run-${new Date().toISOString().replace(/[:.]/g, '-')}-${process.pid}`
+}
+process.env.E2E_RUN_DIR ??= runDir()
+
 export default defineConfig({
   testDir: './e2e',
   testMatch: '*.spec.ts',
   testIgnore: skipWrite,
+  outputDir: process.env.E2E_RUN_DIR,
   fullyParallel: true,
   retries: 0,
   workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : 4,

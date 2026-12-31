@@ -14,7 +14,6 @@
 // Preconditions: supabase/seed/10_members.sql + 60_cards.sql. ember_fox owns Seed Souvenir (gold), Moss Card (plain, x1), Ember Card (x2,
 //   best finish gold); moss_knight owns nothing. Public profiles: no sign-in. The Moss Card has no file in the bucket on purpose
 //   (cards.write.spec.ts CRD-04/05 rely on that 502), so this spec answers its image URLs in the browser instead.
-// Souvenir copy count is never asserted: cards.write.spec.ts CRD-07 briefly adds a second souvenir award while it runs.
 // Projects: desktop and phone (Pixel 7, touch). axe results go to the test's output dir (test-results/, ignored by git).
 import AxeBuilder from '@axe-core/playwright'
 import sharp from 'sharp'

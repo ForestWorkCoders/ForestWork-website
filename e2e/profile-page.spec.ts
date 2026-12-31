@@ -17,11 +17,10 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page, Route } from '@playwright/test'
-import { test, expect } from './fixtures'
+import { test, expect, runFile } from './fixtures'
 import { hydrated, noHScroll, watchErrors } from './helpers'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64')
-const SHOTS = 'docs/qa/screenshots'
 
 const OWNER_ID = '1465040547584212994'
 const OTHER_ID = '1465040547584212995'
@@ -96,8 +95,10 @@ async function openProfile(page: Page, id: string) {
 }
 
 const shot = async (page: Page, name: string) => {
-  mkdirSync(SHOTS, { recursive: true })
-  await page.screenshot({ path: `${SHOTS}/${name}-${test.info().project.name}.png`, fullPage: true })
+  if (!process.env.SHOTS) return
+  const dir = process.env.SHOTS_DIR ?? runFile('profile-page-shots')
+  mkdirSync(dir, { recursive: true })
+  await page.screenshot({ path: join(dir, `${name}-${test.info().project.name}.png`), fullPage: true })
 }
 const mahjongTab = (page: Page) => page.getByRole('tab', { name: /雀魂 · Mahjong/ })
 
@@ -517,8 +518,7 @@ test.describe('profile page', () => {
         .exclude('nuxt-devtools-frame')
         .analyze()
       const bad = res.violations
-        // html-has-lang is a known site-wide finding (A11Y-F1 in a11y-axe.spec.ts), not part of this page.
-        .filter(v => (v.impact === 'serious' || v.impact === 'critical') && v.id !== 'html-has-lang')
+        .filter(v => v.impact === 'serious' || v.impact === 'critical')
         .map(v => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0]!.target.join(' ')}`)
       expect(bad).toEqual([])
     })
@@ -575,8 +575,7 @@ test.describe('profile page', () => {
       // aria-hidden-focus on #__nuxt while a menu is open: Nuxt UI / Reka UI aria-hides the page behind an open dropdown or
       // slideover but leaves the header controls focusable. Shared kit behaviour, not this feature; reported, not asserted.
       .filter(v => !(menuOpen && v.id === 'aria-hidden-focus'))
-      // html-has-lang is a known site-wide finding (A11Y-F1 in a11y-axe.spec.ts), not part of this page.
-      .filter(v => (v.impact === 'serious' || v.impact === 'critical') && v.id !== 'html-has-lang')
+      .filter(v => v.impact === 'serious' || v.impact === 'critical')
       .map(v => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0]!.target.join(' ')}`)
   }
   const setScheme = async (page: Page, scheme: 'light' | 'dark') => {

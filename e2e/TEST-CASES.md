@@ -217,6 +217,12 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | UHC-G01 | List sidebar logo and background are the repo files | image src and computed style | #289 | automated (minecraftuhc-list.spec.ts) |
 | UHC-G02 | Tournament page shows the logo credit when stored, no line without one | seeded credit, seeded blank | #289 | automated (minecraftuhc-tournament.spec.ts) |
 
+## Minecraft UHC event timeline
+
+| ID | Case | How | Source | Status |
+|---|---|---|---|---|
+| UHC-24 | Rough times ("~43 min", "~120 min") stay on one line in one wider time column, a list without one keeps the narrower column, the play-icon link works by keyboard | seeded rows, changed API answer, desktop and 360px, axe light and dark | #289 | automated (minecraftuhc-tournament.spec.ts) |
+
 ## CTF terminal
 
 | ID | Behaviour | How to check | Source | Status |
@@ -433,8 +439,10 @@ BASE_URL=https://forestwork.vercel.app pnpm e2e -g "HOME-02"    # one case by ID
 ```
 
 `BASE_URL` defaults to `http://localhost:3000`. Do not point a local dev server at production data with a service-role
-key; use a preview deployment or production itself. Reports and traces land in `test-results/` and `playwright-report/`
-(both git-ignored). Retries are off on purpose: a failure is a real failure.
+key; use a preview deployment or production itself. Traces and other run files land in `test-results/run-*/`, one folder
+per local run (`--last-failed` reuses the newest one; CI uses `test-results/` and writes the HTML report to
+`playwright-report/`). Both are git-ignored; delete old run folders only while no run is active. Retries are off on purpose:
+a failure is a real failure.
 
 ## Write specs (local stack only, WL26e #445)
 
@@ -468,12 +476,31 @@ key; use a preview deployment or production itself. Reports and traces land in `
 | CHN-09 | A single card takes half the tab, left aligned, from 640px up; banner flush, avatar across its edge, button bottom right, no overlap or sideways scroll | automated (profile-channels.write.spec.ts) |
 | CHN-10 | 375px: a single card is full width, button at least 44px high | automated (profile-channels.write.spec.ts) |
 | CHN-11 | Two channels: side by side from 640px at equal height with bottom rows level, stacked at 375px; axe | automated (profile-channels.write.spec.ts) |
-| CHN-12 | Recent streams: no heading without videos, one card, the six newest listed; length badge; link to Twitch in a new tab with an accessible name saying so | automated (profile-channels.write.spec.ts) |
+| CHN-12 | Recent streams: no heading without videos, one card, the six newest listed; length badge; each a link to Twitch whose accessible name says it plays on this page (CHN-18) | automated (profile-channels.write.spec.ts) |
 | CHN-13 | A long title is clamped to two lines; a broken thumbnail shows the Twitch icon | automated (profile-channels.write.spec.ts) |
 | CHN-14 | 375px: the video row scrolls inside itself, every video is reachable by keyboard with an unclipped focus ring, no sideways page scroll | automated (profile-channels.write.spec.ts) |
 | CHN-15 | Recent streams row axe, light and dark | automated (profile-channels.write.spec.ts) |
 | CHN-16 | No thumbnail request while the Channels tab is hidden; thumbnails, not the fallback, after opening it | automated (profile-channels.write.spec.ts) |
 | CHN-17 | Banner image, none or broken (fallback); Partner badge, alone and with Inactive; description shown, clamped to two lines or absent | automated (profile-channels.write.spec.ts) |
+| CHN-18 | In-page player at 1280px: no player request before a click; one iframe above the row with `video`, `parent` and `autoplay`, at least 400x300, uncovered, focused; title link to Twitch in a new tab. After the click the whole player is in the window, below the header, at 1280x800 and 1366x768 with the card row at the bottom or centred | automated (profile-channels.write.spec.ts) |
+| CHN-19 | Another card replaces the player; Enter opens it; Close by keyboard returns focus to the card; Ctrl/meta click opens Twitch, not the player | automated (profile-channels.write.spec.ts) |
+| CHN-20 | Tab under 534px wide (375px and 565px windows): new-tab links with that screen-reader text, no sideways scroll; plays from 566px | automated (profile-channels.write.spec.ts) |
+| CHN-21 | Narrowing the window or leaving the tab removes the player; widening does not bring it back | automated (profile-channels.write.spec.ts) |
+| CHN-22 | Inside a same-origin frame the cards stay new-tab links | automated (profile-channels.write.spec.ts) |
+| CHN-23 | axe with the player open, light and dark | automated (profile-channels.write.spec.ts) |
+| CHN-24 | Screenshots with the player open (desktop, light and dark) and the 375px links (`SHOTS=1`) | automated (profile-channels.write.spec.ts) |
+| CHN-25 | Real `GET /api/members/:id/live` (no Twitch credentials): shown, inactive, YouTube-only, account gone, override off, hidden link and unknown members answer exactly `{live:false,title:null,started_at:null}` with the same `cache-control`; no account id; a bad id is 400 | automated (profile-channels.write.spec.ts) |
+| CHN-26 | "Live now" is requested only when the Channels tab opens (not on Overview), once across tab switches and on the `?tab=channels` deep link; never for a creator without a Twitch channel | automated (profile-channels.write.spec.ts) |
+| CHN-27 | Navigating from member A to member B resets badge, button and player; each member is asked when its tab opens | automated (profile-channels.write.spec.ts) |
+| CHN-28 | Live (stubbed): 「直播中 · Live」 badge (Inactive hidden), 「觀看直播 · Watch live」 button; Enter and Space open the player with `channel`, `parent`, `autoplay`, at least 400x300, uncovered, focused, inside the window at 1280x800 and 1366x768; Close returns focus to the button | automated (profile-channels.write.spec.ts) |
+| CHN-29 | The live stream and a past video share one player | automated (profile-channels.write.spec.ts) |
+| CHN-30 | A live creator with a channel and no videos can play it (throwaway member) | automated (profile-channels.write.spec.ts) |
+| CHN-31 | Not live, a 500 or a lost connection: no badge or button, past videos still play, no other console errors | automated (profile-channels.write.spec.ts) |
+| CHN-32 | 375px and 565px: live badge, no button, no sideways scroll (with a control showing the check can fail); button from 566px | automated (profile-channels.write.spec.ts) |
+| CHN-33 | Inside a same-origin frame a live channel has the badge and no button | automated (profile-channels.write.spec.ts) |
+| CHN-34 | Narrowing the window or leaving the tab removes the live player; it does not come back | automated (profile-channels.write.spec.ts) |
+| CHN-35 | axe with the badge and button, and with the live player open, light and dark | automated (profile-channels.write.spec.ts) |
+| CHN-36 | Screenshots with the live badge and player (desktop, light and dark) and the 375px badge (`SHOTS=1`) | automated (profile-channels.write.spec.ts) |
 | MCP-01 | The Minecraft tab exists only for members with server records; `?tab=minecraft` on others shows the Overview | automated (profile-minecraft.write.spec.ts) |
 | MCP-02 | No Minecraft data, mc-heads.net or cape image, or three.js is requested before the tab opens | automated (profile-minecraft.write.spec.ts) |
 | MCP-03 | Account switch only with more than one account, most played first; name, skin and seasons follow | automated (profile-minecraft.write.spec.ts) |

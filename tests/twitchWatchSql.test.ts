@@ -5,12 +5,13 @@
 import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { dbSkip } from './requireDb.ts'
 
 const API = 'http://127.0.0.1:54421' // fixed in supabase/config.toml
 const kong = spawnSync('docker', ['exec', 'supabase_kong_forestwork', 'cat', '/home/kong/kong.yml'], { encoding: 'utf8', env: { ...process.env, MSYS_NO_PATHCONV: '1' } })
 const secret = kong.stdout?.match(/sb_secret_[A-Za-z0-9_-]+/)?.[0]
 const up = !!secret && await fetch(`${API}/rest/v1/twitch_watch_days?limit=1`, { headers: { apikey: secret, authorization: `Bearer ${secret}` } }).then(r => r.ok, () => false)
-const skip = up ? false : 'the local Supabase stack with the #515 migration is not running'
+const skip = dbSkip(up, 'the local Supabase stack with the #515 migration is not running')
 
 const H = { 'apikey': secret ?? '', 'authorization': `Bearer ${secret}`, 'content-type': 'application/json' }
 const M = { a: '900000000000000601', b: '900000000000000602', c: '900000000000000603', d: '900000000000000604', e: '900000000000000605', f: '900000000000000606', g: '900000000000000607' }

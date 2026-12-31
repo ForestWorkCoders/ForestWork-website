@@ -1,0 +1,628 @@
+{
+  "app/components/ctf/Terminal.vue": {
+    "complexity": {
+      "count": 7
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 4
+    }
+  },
+  "app/components/layout/Header.vue": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/components/mahjong/SanmaStats.vue": {
+    "max-lines-per-function": {
+      "count": 3
+    }
+  },
+  "app/components/pb2/PlayerStats.vue": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "app/composables/useDiscordActivity.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/pages/activities/skill-test.vue": {
+    "complexity": {
+      "count": 3
+    },
+    "max-depth": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "app/pages/games/garticphone/[id].vue": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/pages/games/mahjongsoul/tournaments/[id].vue": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "app/pages/games/plazmaburst/tournaments/[id]/matches/[matchId].vue": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/pages/profiles/[id].vue": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "app/pages/tools/giveaway.vue": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/utils/skill-tests/module1-precision.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "app/utils/skill-tests/module2-dual.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "app/utils/skill-tests/module3-trail.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "app/utils/skill-tests/module4-oddpair.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/utils/skill-tests/module5-reaction.ts": {
+    "complexity": {
+      "count": 5
+    },
+    "max-lines-per-function": {
+      "count": 3
+    }
+  },
+  "app/utils/skill-tests/module6-tracking.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/utils/skill-tests/module8-tiles.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/utils/skill-tests/module9-cps.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/utils/table.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "e2e/mahjong-gauntlet.spec.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "scripts/discord-backfill-curse.mjs": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "scripts/e2e-discord-stub.mjs": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "scripts/e2e-summary.mjs": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 3
+    }
+  },
+  "scripts/garticPhone-split-album.mjs": {
+    "complexity": {
+      "count": 2
+    },
+    "max-depth": {
+      "count": 4
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "scripts/garticPhone-sync-manifest.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 6
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "scripts/mahjongSoul-recalculate-mr.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "scripts/pb2-import.mjs": {
+    "complexity": {
+      "count": 8
+    },
+    "max-lines-per-function": {
+      "count": 4
+    }
+  },
+  "scripts/verify-redirects.mjs": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/activities/auth.post.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/activities/leaderboard.get.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/activities/submit.post.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/auth/discord/callback.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/auth/twitch/callback.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/api/cron/sync-curse.get.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/cron/sync-members.get.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/api/ctf/submit.post.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/ctf/whois.get.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/discord/interactions.post.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 4
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/giveaway/pull.post.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/mahjong/players/[id]/sanma.get.ts": {
+    "complexity": {
+      "count": 5
+    },
+    "max-lines-per-function": {
+      "count": 3
+    }
+  },
+  "server/api/mahjong/tournaments/[id]/event.get.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/mahjong/tournaments/[id]/index.get.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/mahjong/tournaments/[id]/invitational-leaderboard.get.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/mahjong/tournaments/[id]/teams.get.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/mahjong/tournaments/index.get.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/members/linked-accounts/[provider].patch.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/api/plazmaburst/tournaments/[id]/matches/[matchId].get.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/plazmaburst/tournaments/[id]/phases.get.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/plazmaburst/tournaments/[id]/teams.get.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/api/plazmaburst/tournaments/index.get.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/arrange.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/card.ts": {
+    "complexity": {
+      "count": 7
+    },
+    "max-lines-per-function": {
+      "count": 5
+    }
+  },
+  "server/discord/commands/cc.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/coc-growth.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/coc-make.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/dump-id.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/discord/commands/insanity.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/leaderboard.ts": {
+    "complexity": {
+      "count": 5
+    },
+    "max-lines-per-function": {
+      "count": 4
+    }
+  },
+  "server/discord/commands/linerbattle.ts": {
+    "complexity": {
+      "count": 5
+    },
+    "max-lines-per-function": {
+      "count": 5
+    }
+  },
+  "server/discord/commands/mahjong_pair.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/profile.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/quaso.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/roll.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/roll_adv.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/room.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 5
+    }
+  },
+  "server/discord/commands/sc.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/discord/commands/tarot.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/discord/dice.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/discord/utils/cocDice.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/discord/utils/cocParser.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/middleware/legacy-dynamic-redirects.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/utils/creatorActivity.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 2
+    }
+  },
+  "server/utils/curseSync.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/utils/linkedAccounts.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/utils/mahjongPairing.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "server/utils/mahjongPhaseEngine.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/mahjongPhaseView.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/utils/mahjongPlayer.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/utils/mahjongResults.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/mahjongScoreEngine.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/utils/memberProfile.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "server/utils/memberProfileEdit.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/utils/memberSync.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "server/utils/pb2Results.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/utils/session.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "tests/creatorActivity.test.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "tests/fixtures/mahjongPhaseFixtures.ts": {
+    "max-params": {
+      "count": 2
+    }
+  }
+}

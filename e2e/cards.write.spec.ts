@@ -40,7 +40,7 @@ test.describe('member cards (writes: bucket upload)', () => {
     const url = `${process.env.E2E_SUPABASE_URL}/rest/v1/card_awards`
     const key = process.env.E2E_SUPABASE_SECRET_KEY!
     const headers = { 'authorization': `Bearer ${key}`, 'apikey': key, 'content-type': 'application/json', 'prefer': 'return=representation' }
-    const award = (finish: string) => fetch(url, { method: 'POST', headers, body: JSON.stringify({ discord_id: MEMBERS.ember.id, card_id: 'e2e-souvenir', finish, reason: 'crd-07' }) })
+    const award = (finish: string) => fetch(url, { method: 'POST', headers, body: JSON.stringify({ discord_id: MEMBERS.fern.id, card_id: 'e2e-souvenir', finish, reason: 'crd-07' }) })
 
     const bad = await award('plain')
     expect(bad.status).toBe(400)
@@ -49,7 +49,7 @@ test.describe('member cards (writes: bucket upload)', () => {
     const ok = await award('gold') // also proves service_role can use the identity sequence
     expect(ok.status).toBe(201)
     const [{ id }] = await ok.json()
-    await fetch(`${url}?id=eq.${id}`, { method: 'DELETE', headers }) // keep the seed's counts for the other specs
+    await fetch(`${url}?id=eq.${id}`, { method: 'DELETE', headers }) // leave the seed as it was; fern owns no seeded card, so no parallel spec counts this one
   })
 
   test('CRD-02 a card the member does not own is not listed; a member with no cards gets an empty list', async ({ request }) => {

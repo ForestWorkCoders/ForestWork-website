@@ -63,8 +63,9 @@ export function isLocal() {
 }
 
 export async function noHScroll(page: Page) {
-  const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }))
-  expect(m.sw, `scrollWidth ${m.sw} vs innerWidth ${m.iw}`).toBeLessThanOrEqual(m.iw)
+  // clientWidth, not innerWidth: a phone (isMobile) widens innerWidth to fit the overflow
+  const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
+  expect(m.sw, `scrollWidth ${m.sw} vs clientWidth ${m.cw}`).toBeLessThanOrEqual(m.cw)
 }
 
 type GetOpts = Parameters<APIRequestContext['get']>[1]

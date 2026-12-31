@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import type { UhcTournament, UhcTournamentList } from '../app/types/uhc.ts'
 import { toTournament, toTournamentList } from '../server/utils/uhc.ts'
+import { dbSkip } from './requireDb.ts'
 
 const API = 'http://127.0.0.1:54421' // fixed in supabase/config.toml
 const kong = spawnSync('docker', ['exec', 'supabase_kong_forestwork', 'cat', '/home/kong/kong.yml'], { encoding: 'utf8', env: { ...process.env, MSYS_NO_PATHCONV: '1' } })
@@ -16,7 +17,7 @@ const key = (kind: string) => kong.stdout?.match(new RegExp(`sb_${kind}_[A-Za-z0
 const client = (kind: string) => createClient(API, key(kind), { auth: { persistSession: false } })
 const db = client('secret')
 const up = key('secret') !== 'absent' && !(await db.rpc('uhc_tournaments')).error
-const skip = up ? false : 'the local Supabase stack with the uhc migration is not running'
+const skip = dbSkip(up, 'the local Supabase stack with the uhc migration is not running')
 
 const run = (sql: string) => spawnSync('docker', ['exec', '-i', 'supabase_db_forestwork', 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-tA'], { input: sql, encoding: 'utf8' })
 
@@ -143,6 +144,17 @@ describe('uhc functions', { skip }, () => {
     for (const [columns, values] of bad) assert.match(insert(columns, values), /violates check constraint/, `${columns}: ${values}`)
     assert.match(run(`insert into uhc.events (tournament_id, position, type) values ('${ID}', -1, 'glowing');`).stderr, /violates check constraint/)
     assert.match(insert('type, victim', `'death', '${PLAYERS}0000000000ff'`), /violates foreign key constraint/)
+  })
+
+  test('clock_approx comes through, is off by default and needs a clock', async () => {
+    const set = (round: number, position: number) =>
+      run(`update uhc.events set clock_approx = true where tournament_id = '${ID}' and round = ${round} and position = ${position};`)
+    const flags = async () => (await detail(ID))!.events.map(e => e.clock_approx)
+    assert.deepEqual(await flags(), [false, false, false])
+    assert.match(set(2, 1).stderr, /events_clock_approx_check/)
+    assert.equal(set(1, 2).status, 0)
+    assert.deepEqual(await flags(), [false, true, false])
+    seed()
   })
 
   test('videos, banner and MvP picture come through the detail; the list leaves them out', async () => {

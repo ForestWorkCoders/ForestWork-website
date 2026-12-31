@@ -208,8 +208,10 @@ export function toPublicChannel(r: Record<string, unknown>, setting: unknown): P
 
 const accountKey = (r: Record<string, unknown>) => `${r.provider} ${r.provider_account_id}`
 
-/** If the overrides cannot be read there are no cards at all: an 'off' must never be bypassed. */
-async function channelsOrEmpty(db: MemberDb, rows: Record<string, unknown>[]): Promise<PublicChannel[]> {
+type LinkRow = Record<string, unknown>
+
+/** Each link row with its channel card (null = no card). If the overrides cannot be read there are no cards at all: an 'off' must never be bypassed. */
+export async function withCards(db: MemberDb, rows: LinkRow[]): Promise<{ row: LinkRow, card: PublicChannel | null }[]> {
   if (!rows.length) return []
   const { data, error } = await db.from('creator_overrides')
     .select('provider, provider_account_id, setting')
@@ -218,21 +220,26 @@ async function channelsOrEmpty(db: MemberDb, rows: Record<string, unknown>[]): P
     console.error('[Member Profile] creator overrides query failed:', error.message)
     return []
   }
-  const overrides: Record<string, unknown>[] = data ?? []
+  const overrides: LinkRow[] = data ?? []
   const settings = new Map(overrides.map(o => [accountKey(o), o.setting]))
-  const cards = await Promise.all(rows.map(async (r) => {
-    const card = toPublicChannel(r, settings.get(accountKey(r)))
-    return card && { ...card, videos: await videosOrEmpty(db, r) }
-  }))
+  return rows.map(row => ({ row, card: toPublicChannel(row, settings.get(accountKey(row))) }))
+}
+
+async function channelsOrEmpty(db: MemberDb, rows: LinkRow[]): Promise<PublicChannel[]> {
+  const cards = await Promise.all((await withCards(db, rows)).map(async ({ row, card }) =>
+    card && { ...card, videos: await videosOrEmpty(db, row) }))
   return cards.filter(c => c !== null)
 }
 
 type Linked = Pick<PublicProfile, 'links' | 'channels'>
 
+/** What toPublicLinks and toPublicChannel read from a member_linked_accounts row */
+export const LINK_COLUMNS = 'provider, name, show_on_profile, provider_account_id, creator_since, channel, activity_checked_at, last_active_at, is_active'
+
 /** Decoration: a failed query shows no links or channels rather than taking the profile down. */
 async function shownLinksOrEmpty(db: MemberDb, id: string): Promise<Linked> {
   const { data, error } = await db.from('member_linked_accounts')
-    .select('provider, name, show_on_profile, provider_account_id, creator_since, channel, activity_checked_at, last_active_at, is_active')
+    .select(LINK_COLUMNS)
     .eq('discord_id', id).eq('show_on_profile', true).order('provider')
   if (error) {
     console.error('[Member Profile] linked accounts query failed:', error.message)

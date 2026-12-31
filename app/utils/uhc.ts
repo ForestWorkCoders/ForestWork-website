@@ -98,7 +98,8 @@ function teamRow(team: UhcTeam, solo: boolean): Row {
   return {
     rank: team.disqualified ? 'DQ' : team.placement ?? '-',
     entrant: { id: team.id, name: uhcResultLabel(team, solo), colour: uhcTeamColour(team) },
-    stats: { survival, kills, total: sum([survival, kills]) }
+    // Half a total would only repeat the other column
+    stats: { survival, kills, total: survival === null || kills === null ? null : survival + kills }
   }
 }
 
@@ -146,9 +147,16 @@ function eventLine(e: UhcEvent): Line {
   return CAUSES[e.cause ?? ''] ?? { icon: 'i-lucide-skull', text: e.cause ?? '死亡 · Died' }
 }
 
+/** A rough time is written in whole minutes, so it never looks exact */
+function eventTime({ clock_s, clock_approx }: UhcEvent) {
+  if (clock_s === null) return undefined
+  return clock_approx ? `~${Math.floor(clock_s / 60)} min` : clock(clock_s)
+}
+
 const eventItem = (e: UhcEvent): TimelineItem => ({
   ...eventLine(e),
-  time: e.clock_s === null ? undefined : clock(e.clock_s),
+  time: eventTime(e),
+  rough: e.clock_approx,
   href: videoAt(e.video_url, e.video_s),
   people: e.victim ? [uhcPerson(e.victim)] : [],
   by: e.killer ? uhcPerson(e.killer) : undefined
@@ -159,8 +167,8 @@ function trophy(events: UhcEvent[], teams: UhcTeam[]): TimelineItem[] {
   const last = events.findLast(e => e.type === 'death')
   const winners = teams.filter(t => t.placement === 1 && !t.disqualified)
   if (!last || winners.length !== 1) return []
-  const { time, href } = eventItem(last)
-  return [{ icon: 'i-lucide-trophy', text: '獲勝 · Won', time, href, people: winners[0]!.players.map(uhcPerson), highlight: true }]
+  const { time, rough, href } = eventItem(last)
+  return [{ icon: 'i-lucide-trophy', text: '獲勝 · Won', time, rough, href, people: winners[0]!.players.map(uhcPerson), highlight: true }]
 }
 
 /** One round's events for <TournamentTimeline>; `teams` are that round's */

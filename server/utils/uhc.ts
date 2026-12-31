@@ -106,6 +106,7 @@ const toEvents = (v: unknown): UhcEvent[] => rows(v).flatMap((r) => {
     position: num(r.position),
     type,
     clock_s: optional(r.clock_s),
+    clock_approx: r.clock_approx === true,
     victim: toPersonOrNull(r.victim),
     killer: toPersonOrNull(r.killer),
     cause: str(r.cause),
