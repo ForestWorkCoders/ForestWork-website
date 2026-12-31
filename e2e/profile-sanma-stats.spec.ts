@@ -247,7 +247,7 @@ test.describe('lazy loading', () => {
 async function chartsInside(page: Page) {
   const bad = await page.evaluate(() => [...document.querySelectorAll('canvas')]
     .map(c => c.getBoundingClientRect())
-    .filter(r => r.width < 100 || r.right > window.innerWidth + 1 || r.left < -1).length)
+    .filter(r => r.width < 100 || r.right > document.documentElement.clientWidth + 1 || r.left < -1).length)
   expect(bad, 'canvases clipped or collapsed').toBe(0)
 }
 async function openView(page: Page) {
@@ -278,7 +278,7 @@ test.describe('layout', () => {
             // charts resize through a ResizeObserver, so the width may take a frame or two to settle after setViewportSize
             await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: 'page width settles to the viewport' }).toBeLessThanOrEqual(width)
             await noHScroll(page)
-            await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('canvas')].every(c => c.getBoundingClientRect().right <= window.innerWidth + 1))).toBe(true)
+            await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('canvas')].every(c => c.getBoundingClientRect().right <= document.documentElement.clientWidth + 1))).toBe(true)
             await chartsInside(page)
           })
         }
