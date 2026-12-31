@@ -20,7 +20,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import { test, expect } from './fixtures'
+import { test, expect, runFile } from './fixtures'
 import { get, hydrated, isLocal, noHScroll, UHC_SEED, watchErrors } from './helpers'
 
 const LIST = '/games/minecraftuhc'
@@ -280,7 +280,7 @@ test('UHC-L07 axe: no serious or critical violations in any state, light and dar
   }
   const json = JSON.stringify(all, null, 2)
   await info.attach('a11y-violations', { body: json, contentType: 'application/json' })
-  if (info.project.name === 'desktop') writeFileSync('e2e/a11y-violations.json', json)
+  if (info.project.name === 'desktop') writeFileSync(runFile('a11y-violations.json'), json)
   if (knownNodes) info.annotations.push({ type: 'known', description: `A11Y-F2, shared tab descriptions, light: color-contrast on ${knownNodes} nodes across the scans` })
   expect(unexpected).toEqual([])
 })

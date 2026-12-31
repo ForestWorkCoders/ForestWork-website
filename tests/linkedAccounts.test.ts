@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 import { deleteLink, formatOAuthState, isProvider, parseOAuthState, pickLinkable, upsertLinks, withFlag } from '../server/utils/linkedAccounts.ts'
+import { dbSkip } from './requireDb.ts'
 
 const c = (type: string, id: string, name: string, extra: object = {}) => ({ type, id, name, verified: true, visibility: 1, ...extra })
 
@@ -192,7 +193,7 @@ const secret = kong.stdout?.match(/sb_secret_[A-Za-z0-9_-]+/)?.[0]
 const publishable = kong.stdout?.match(/sb_publishable_[A-Za-z0-9_-]+/)?.[0]
 const service = createClient(API, secret ?? 'absent', { auth: { persistSession: false } })
 const up = !!secret && !!publishable && !(await service.from('creator_overrides').select('setting').limit(1)).error
-const skip = up ? false : 'the local Supabase stack with the creator_overrides migration is not running'
+const skip = dbSkip(up, 'the local Supabase stack with the creator_overrides migration is not running')
 
 const MEMBER = '900000000000000621'
 const ACCOUNT = { provider: 'twitch', provider_account_id: '9300001' }

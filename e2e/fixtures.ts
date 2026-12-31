@@ -3,6 +3,7 @@
 // Non-image objects (.md penalty posts, JSON, CTF files) pass through untouched.
 // A spec that needs the real image opts out with one line:  test.use({ stubStorageImages: false })
 import { appendFileSync, mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { test as base, type APIRequestContext } from '@playwright/test'
 
 export { expect } from '@playwright/test'
@@ -21,15 +22,20 @@ function placeholder(path: string) {
   return ext === 'gif' ? GIF : ext === 'svg' ? SVG : PNG
 }
 
-// Cost meter: how many requests to the tested site each test made. One line per test goes to REQUEST_LOG,
+// Path of a file a test writes, inside this run's output folder. Playwright creates that folder lazily.
+export function runFile(...parts: string[]) {
+  const file = join(test.info().project.outputDir, ...parts)
+  mkdirSync(dirname(file), { recursive: true })
+  return file
+}
+
+// Cost meter: how many requests to the tested site each test made. One line per test goes to requests.ndjson,
 // scripts/e2e-summary.mjs adds them up for the job summary. Counts what the browser asked the site for (an upper
 // bound: route-mocked requests are counted too) plus the calls made through the `request` fixture.
-const REQUEST_LOG = 'test-results/requests.ndjson'
 const API_CALLS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch'])
 const logRequests = (line: { documents?: number, browser?: number, api?: number }) => {
   try {
-    mkdirSync('test-results', { recursive: true })
-    appendFileSync(REQUEST_LOG, JSON.stringify(line) + '\n')
+    appendFileSync(runFile('requests.ndjson'), JSON.stringify(line) + '\n')
   } catch {
     // intentionally empty: the meter must never fail a test
   }

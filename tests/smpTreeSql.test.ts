@@ -6,6 +6,7 @@ import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
+import { dbSkip } from './requireDb.ts'
 
 const API = 'http://127.0.0.1:54421' // fixed in supabase/config.toml
 const kong = spawnSync('docker', ['exec', 'supabase_kong_forestwork', 'cat', '/home/kong/kong.yml'], { encoding: 'utf8', env: { ...process.env, MSYS_NO_PATHCONV: '1' } })
@@ -13,7 +14,7 @@ const key = (kind: string) => kong.stdout?.match(new RegExp(`sb_${kind}_[A-Za-z0
 const client = (kind: string) => createClient(API, key(kind), { auth: { persistSession: false } })
 const db = client('secret')
 const up = key('secret') !== 'absent' && !(await db.rpc('smp_season_tree', { p_season: 9001 })).error
-const skip = up ? false : 'the local Supabase stack with the advancement tree migration is not running'
+const skip = dbSkip(up, 'the local Supabase stack with the advancement tree migration is not running')
 
 function psql(sql: string) {
   const r = spawnSync('docker', ['exec', '-i', 'supabase_db_forestwork', 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-tA'], { input: sql, encoding: 'utf8' })

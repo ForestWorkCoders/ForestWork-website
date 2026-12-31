@@ -33,7 +33,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import { test, expect } from './fixtures'
+import { test, expect, runFile } from './fixtures'
 import { get, html, hydrated, isLocal, noHScroll, tournamentPaths, UHC_SEED, uhcSeedPath, watchErrors } from './helpers'
 
 const BASE = '/games/minecraftuhc/tournaments'
@@ -428,7 +428,7 @@ test('UHC-12 axe: no serious, critical or page-heading violations in any state, 
   }
   const json = JSON.stringify(all, null, 2)
   await info.attach('a11y-violations', { body: json, contentType: 'application/json' })
-  if (info.project.name === 'desktop') writeFileSync('e2e/a11y-violations.json', json)
+  if (info.project.name === 'desktop') writeFileSync(runFile('a11y-violations.json'), json)
   const bad = all.filter(v => v.impact === 'serious' || v.impact === 'critical' || v.id === 'page-has-heading-one' || v.id === 'heading-order')
   expect(bad).toEqual([])
 })

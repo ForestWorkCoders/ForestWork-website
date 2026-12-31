@@ -68,6 +68,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      # No local Supabase on the runner, so the SQL suites skip here and say so in the log.
+      - run: pnpm test
       - run: pnpm build
         env:
           # Prerendering "/" reads Supabase. Anon key only, never the service key.

@@ -93,7 +93,8 @@ New-NetFirewallRule -DisplayName "ForestWork local Supabase (block inbound)" -Di
 | Command | What it does |
 |---|---|
 | `pnpm dev` / `pnpm build` / `pnpm preview` | Nuxt dev server, production build, preview of the build |
-| `pnpm lint` / `pnpm typecheck` | ESLint, `nuxt typecheck` |
+| `pnpm lint` / `pnpm typecheck` | ESLint (with size limits, see below), `nuxt typecheck` |
+| `pnpm test` | unit and SQL tests (see "Tests") |
 | `pnpm db:start` / `db:reset` / `db:stop` | local database (see above) |
 | `pnpm e2e:local` | the full e2e suite against the local database and a local build (see above) |
 | `pnpm update:database` | regenerates `app/types/database.types.ts` from Supabase |
@@ -105,7 +106,22 @@ New-NetFirewallRule -DisplayName "ForestWork local Supabase (block inbound)" -Di
 
 Scripts that take `--env-file=.env` talk to the real services. Run them only when you mean to.
 
+**Size limits.** `pnpm lint` fails on nesting deeper than 3, complexity over 10, more than 4 parameters, or a function over 40 lines (blank and comment lines excluded; the line limit does not apply to `e2e/**/*.spec.ts` and `tests/**/*.test.ts`). Breaches that predate the limits are counted per file and rule in `eslint-suppressions.json`. After fixing one, lint fails until you run `pnpm lint --prune-suppressions`. A renamed or moved file loses its record: re-record it, then prune. The command below is only for renamed or moved files; recording a new breach needs EaglePB2's OK.
+
+```bash
+pnpm exec eslint path/to/new-name.ts --suppress-rule max-depth --suppress-rule complexity --suppress-rule max-params --suppress-rule max-lines-per-function
+pnpm lint --prune-suppressions
+```
+
+CI (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`.
+
 ## Tests
+
+`pnpm test` runs the unit tests and the SQL tests in `tests/`. The SQL ones need the local stack (`pnpm db:start`) and are skipped when it is down, as in CI. `REQUIRE_DB=1` makes that a failure instead. In PowerShell (the variable stays set in that session):
+
+```powershell
+$env:REQUIRE_DB=1; pnpm test
+```
 
 `e2e/` is a read-only Playwright regression suite: it opens pages and calls public endpoints, and never writes. The one exception is the `e2e/*.write.spec.ts` files (CTF submit, profile edit, activity submit, the test sign-in): they write to the throwaway local database, run only through `pnpm e2e:local` (desktop project, never `@smoke`, never against a deployed URL; they refuse otherwise) and sign in with a cookie minted by `e2e/session.ts`. It runs in Chromium as a `desktop` and a `phone` project. The cases are listed in [`e2e/TEST-CASES.md`](e2e/TEST-CASES.md). Known bugs are `test.fixme`, shown as "skipped" until fixed.
 
@@ -115,6 +131,8 @@ BASE_URL=https://forestwork.vercel.app pnpm e2e       # against production
 pnpm e2e -g PB-12                                     # one case, by its ID
 pnpm e2e --project=desktop --grep @smoke              # only the smoke set (what nightly and post-deploy CI run)
 ```
+
+A local run writes to its own `test-results/run-*/` folder, so parallel runs keep their own files (CI writes to `test-results/`). Old folders stay until you delete `test-results/`; do that only while no run is active.
 
 Without `BASE_URL` it tests <http://localhost:3000>, so start `pnpm dev` first. The dev server reads production data through `.env`. The suite only reads, but be aware of it.
 
