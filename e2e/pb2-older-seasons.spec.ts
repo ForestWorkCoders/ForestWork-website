@@ -191,7 +191,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.use({ colorScheme: scheme })
     for (const size of ['desktop', 'phone'] as const) {
       for (const view of Object.keys(VIEWS) as View[]) {
-        test(`${view} ${scheme} ${size}: content, axe, screenshot`, async ({ page, isMobile }) => {
+        test(`PB2OLD-AXE ${view} ${scheme} ${size}: content, axe, screenshot`, async ({ page, isMobile }) => {
           test.skip(isMobile !== (size === 'phone'), 'each size runs on its own project')
           // Existing walkover notice (not part of this change): <p class="text-gray-300"> on the light card fails colour contrast
           // ([matchId].vue, "Match Terminated" block). Expected to fail until that class is fixed; then remove this line.

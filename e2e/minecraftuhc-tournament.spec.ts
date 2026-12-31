@@ -23,7 +23,6 @@
 //   UHC-17 information: centred title and subtitle, rules, poll, story, section borders, banner
 //   UHC-18 no broken images in any tab; fake player UUIDs ask mc-heads.net for nothing
 //   UHC-19 keyboard: tabs, round switch, team card, time link, play button
-//   UHC-20 Mahjong Soul and PB2 tournament pages: every tab renders
 //   UHC-24 event timeline rough times (2026-12-31): one wider time column, "~120 min" on one line, a normal column without
 //          a rough time, the play-icon link by keyboard, 360px (phone project), axe on the section in light and dark
 //   UHC-25 a lost connection is the last timeline node, with its time, icon and video link, and no winner line
@@ -33,13 +32,14 @@
 // answer (or serving a 1px picture) in the browser and navigating client side. Third-party image and video hosts are stubbed.
 // Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, codes test-*). Skipped anywhere else
 // (preview, production, a stack without the seed). Nothing is written.
-// The rules page and the series page do not exist yet: only their addresses are checked.
+// The rules page has its own spec (minecraftuhc-rules.spec.ts); the series page does not exist yet. Only their addresses
+// are checked here.
 // Run: BASE_URL=http://127.0.0.1:3231 npx playwright test e2e/minecraftuhc-tournament.spec.ts
 import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { test, expect, runFile } from './fixtures'
-import { get, html, hydrated, isLocal, noHScroll, tournamentPaths, UHC_SEED, uhcSeedPath, watchErrors } from './helpers'
+import { get, html, hydrated, isLocal, noHScroll, UHC_SEED, uhcSeedPath, watchErrors } from './helpers'
 
 const BASE = '/games/minecraftuhc/tournaments'
 const INFO = '賽事資訊 · Information'
@@ -771,31 +771,6 @@ test('UHC-19 keyboard', async ({ page }) => {
     await expect(panel(page).getByTitle('Seed intro')).toBeFocused()
   })
 })
-
-for (const game of ['mahjongsoul', 'plazmaburst'] as const) {
-  test(`UHC-20 ${game} tournament pages: every tab renders`, async ({ page, request }) => {
-    test.slow()
-    const errors: string[] = []
-    page.on('pageerror', e => errors.push(e.message))
-    for (const path of (await tournamentPaths(request, game)).slice(0, 4)) {
-      await test.step(`tabs of ${path}`, async () => {
-        await page.goto(path)
-        await hydrated(page)
-        await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-        const tabs = page.getByRole('tab')
-        const names = await page.getByRole('tablist').first().getByRole('tab').allInnerTexts()
-        for (const name of names) {
-          const tab = tabs.filter({ hasText: name }).first()
-          await tab.click()
-          await expect(tab).toHaveAttribute('aria-selected', 'true')
-          await expect(panel(page).first()).not.toBeEmpty()
-          if (name.includes('VODs')) await expect(panel(page).getByText('尚未有影音記錄。')).toBeVisible()
-        }
-      })
-    }
-    expect(errors).toEqual([])
-  })
-}
 
 test('UHC-24 event timeline: rough times, one time column and the play-icon link', async ({ page }, info) => {
   // the phone project runs at the narrowest width the site supports

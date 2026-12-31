@@ -15,7 +15,7 @@
 // Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, codes test-*). Skipped anywhere else
 // (preview, production, a stack without the seed). Nothing is written. The stack may also hold real tournaments: rows
 // are only asserted after a search that matches invented ones, or by their seed ids.
-// The rules page does not exist yet: only its address is checked.
+// The rules page has its own spec (minecraftuhc-rules.spec.ts): only its address is checked here.
 // Run: BASE_URL=http://127.0.0.1:3217 npx playwright test e2e/minecraftuhc-list.spec.ts
 import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'

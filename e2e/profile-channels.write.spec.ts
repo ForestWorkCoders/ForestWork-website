@@ -801,7 +801,7 @@ test.describe('profile Channels tab', () => {
     expect(errors).toEqual([])
   })
 
-  test('CHN-18 after a click the whole player is in the window, below the header', async ({ page }) => {
+  test('CHN-18b after a click the whole player is in the window, below the header', async ({ page }) => {
     for (const size of [DESKTOP, { width: 1366, height: 768 }]) {
       for (const block of ['end', 'center'] as const) {
         await test.step(`${size.width}x${size.height}, card row at ${block}`, async () => {
