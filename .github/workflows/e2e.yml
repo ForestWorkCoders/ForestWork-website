@@ -1,21 +1,16 @@
-# Playwright regression suite (e2e/, see README "Tests"). `e2e-local` is a required check on main (ruleset); the deployed-site runs are informational.
-#   - on pull requests into main (the release PR): job `e2e-shard` runs the FULL suite (both projects), split over two machines, each on a throwaway
-#     local Supabase stack and local build; job `e2e-local` reports the result. No Preview deployment, no Vercel requests, no secrets.
+# Playwright regression suite against the deployed site (e2e/, see README "Tests"). These runs are informational.
+# The release PR's run (required check `e2e-local`) is in e2e-release.yml; never add its jobs or a pull_request trigger here.
 #   - after every successful Production deploy (main): job `e2e`, SMOKE only (@smoke tests, desktop project) against the deployed site
 #   - nightly on production: job `e2e`, SMOKE only (scheduled workflows only run from the default branch, i.e. after the next release)
 #   - by hand: job `e2e`, `suite` input, smoke (default) or full, optionally against another URL
 # Why: one full run against Vercel is ~20K CDN requests (Hobby allowance), a smoke run a few hundred. See README "Tests".
 # `deployment_status` and `schedule` only fire once this file is on the default branch (main); until the next release,
-# test it with workflow_dispatch from a branch. The pull_request trigger runs from the PR's merge ref, so it works as soon as
-# a PR into main contains this file.
+# test it with workflow_dispatch from a branch.
 # Optional secret VERCEL_AUTOMATION_BYPASS_SECRET ("Protection Bypass for Automation"): only needed if
 # Deployment Protection is ever switched on for previews; unset today.
 name: E2E
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
   deployment_status:
   schedule:
     - cron: '23 3 * * *' # nightly, 03:23 UTC; the sync crons in cron.yml use minutes 17 and 47
@@ -40,11 +35,11 @@ jobs:
     # Production deploys only. Vercel's deployment records carry the commit SHA as ref, so match on creator + environment, not on the branch.
     # The creator check also skips the records GitHub makes for cron.yml's `environment: production` (no URL).
     if: >-
-      github.event_name != 'pull_request' && (github.event_name != 'deployment_status' || (
+      github.event_name != 'deployment_status' || (
         github.event.deployment_status.state == 'success' &&
         github.event.deployment.creator.login == 'vercel[bot]' &&
         startsWith(github.event.deployment.environment, 'Production')
-      ))
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Job level, so a skipped event (a pending/in_progress deployment_status) never cancels a running suite.
@@ -105,114 +100,3 @@ jobs:
           path: playwright-report/
           retention-days: 14
           if-no-files-found: ignore
-
-  # Pull requests only: is there any code in the diff? Other triggers skip this job and never need it.
-  changes:
-    name: changes
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      code: ${{ steps.classify.outputs.code }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0 # the diff needs the merge base
-      - name: Classify the change
-        id: classify
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/ci-changes.mjs "$BASE" "$HEAD" "$GITHUB_EVENT_NAME"
-
-  # Release PR: the full suite on a local Supabase stack (pnpm e2e:local), no Vercel, no secrets.
-  # No Docker image cache: not reliably practical on hosted runners, so the Supabase images are pulled each run.
-  e2e-shard:
-    name: e2e-shard
-    needs: changes
-    # Docs-only PRs skip the suite (allow-list in scripts/ci-changes.mjs). If `changes` failed, run it anyway.
-    if: ${{ github.event_name == 'pull_request' && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-    permissions:
-      contents: read
-    concurrency:
-      group: e2e-local-${{ github.event.pull_request.number }}-${{ matrix.shard }}
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm exec playwright install --with-deps chromium # cheap when the browsers are cached; system deps still install
-      - name: 'Guard: no production credentials'
-        run: node scripts/e2e-guard.mjs
-      - name: Run the suite
-        id: suite
-        # Tests are split by count and the first ones are slower, so shard 1 gets fewer. PWTEST_SHARD_WEIGHTS is internal to
-        # Playwright; without it the split is even and only slower.
-        env:
-          PWTEST_SHARD_WEIGHTS: '42:58'
-        run: pnpm e2e:local --shard=${{ matrix.shard }}/2
-      # The only place the SQL suites run in CI, on the stack the suite left up. Shard 1 because it is the shorter one.
-      - name: Unit and SQL tests
-        if: ${{ matrix.shard == 1 && !cancelled() && steps.suite.outcome != 'skipped' }}
-        env:
-          REQUIRE_DB: '1'
-        run: pnpm test
-      - name: Scoreboard
-        if: ${{ !cancelled() && steps.suite.outcome != 'skipped' }}
-        run: |
-          if [ ! -f scripts/e2e-summary.mjs ]; then
-            echo "::warning::scripts/e2e-summary.mjs is missing from the tested commit; no scoreboard"
-            exit 0
-          fi
-          node scripts/e2e-summary.mjs
-      - name: Upload HTML report
-        if: always()
-        uses: actions/upload-artifact@v5
-        with:
-          name: playwright-report-${{ matrix.shard }}
-          path: playwright-report/
-          retention-days: 14
-          if-no-files-found: ignore
-      - name: Stack logs on failure
-        if: failure()
-        run: |
-          docker ps || true
-          for c in supabase_kong_forestwork supabase_db_forestwork; do
-            echo "--- $c"
-            docker logs --tail 50 "$c" || true
-          done
-
-  # Required status check on main (ruleset): never rename.
-  # always(): a skipped required job counts as passed, so this one must run even when a shard failed.
-  e2e-local:
-    name: e2e-local
-    needs: [changes, e2e-shard]
-    if: ${{ always() && github.event_name == 'pull_request' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Check the shards
-        env:
-          RESULT: ${{ needs.e2e-shard.result }}
-          CODE: ${{ needs.changes.outputs.code }}
-        run: |
-          if [ "$RESULT" = success ] || { [ "$RESULT" = skipped ] && [ "$CODE" = false ]; }; then
-            echo "e2e-shard: $RESULT"
-          else
-            echo "::error::e2e-shard result is '$RESULT' (code=$CODE)"
-            exit 1
-          fi

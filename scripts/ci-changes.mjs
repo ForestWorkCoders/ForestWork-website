@@ -1,4 +1,4 @@
-// Decides whether a change touches code, so ci.yml and e2e.yml can skip their test jobs for docs-only changes.
+// Decides whether a change touches code, so ci.yml and e2e-release.yml can skip their test jobs for docs-only changes.
 //   node scripts/ci-changes.mjs <base> <head> <event>   (appends `code=true|false` to $GITHUB_OUTPUT, and prints it)
 // Fail safe: anything we cannot prove is docs-only means code=true (run the tests). This script never exits non-zero,
 // because a failed `changes` job would make the gated jobs skip, and a skipped required check counts as passed.
