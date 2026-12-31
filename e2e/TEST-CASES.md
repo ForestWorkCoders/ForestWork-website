@@ -221,6 +221,7 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | ID | Case | How | Source | Status |
 |---|---|---|---|---|
 | UHC-24 | Rough times ("~43 min", "~120 min") stay on one line in one wider time column, a list without one keeps the narrower column, the play-icon link works by keyboard | seeded rows, changed API answer, desktop and 360px, axe light and dark | #289 | automated (minecraftuhc-tournament.spec.ts) |
+| UHC-25 | A round ending in "連線中斷 · Lost connection" shows it as the last node with its rough time, icon and video link, and no "獲勝 · Won" line | changed API answer, desktop and 360px, keyboard, axe light and dark | WL20i | automated (minecraftuhc-tournament.spec.ts) |
 
 ## CTF terminal
 

@@ -157,6 +157,17 @@ describe('uhc functions', { skip }, () => {
     seed()
   })
 
+  test('connection_lost comes through; it takes no victim, killer or cause', async () => {
+    const insert = (columns: string, values: string) =>
+      run(`insert into uhc.events (tournament_id, position, type${columns}) values ('${ID}', 9, 'connection_lost'${values});`)
+    for (const [column, value] of [['victim', A], ['killer', A], ['cause', 'lava']]) {
+      assert.match(insert(`, ${column}`, `, '${value}'`).stderr, /violates check constraint/, column)
+    }
+    assert.equal(insert('', '').status, 0)
+    assert.deepEqual((await detail(ID))!.events.filter(e => e.round === 1).map(e => e.type), ['border_start', 'death', 'connection_lost'])
+    seed()
+  })
+
   test('videos, banner and MvP picture come through the detail; the list leaves them out', async () => {
     psql(`update uhc.tournaments set banner = 'banner/x.webp', mvp_image = 'mvp/x.webp',
       videos = '[{"url": "https://example.com/v", "title": "V", "kind": "montage", "embed": true}]' where id = '${ID}';`)
