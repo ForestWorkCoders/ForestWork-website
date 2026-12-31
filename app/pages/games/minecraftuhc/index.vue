@@ -9,7 +9,6 @@ const sidebar = {
     '《超極限生存競賽》是 Minecraft 的生存比賽。血量不會自然恢復，存活到最後的玩家或隊伍獲勝。'
   ],
   socialLinks: [
-    { icon: 'i-lucide-book-text', url: 'https://eaglepb2.gitbook.io/uhc_report/', label: '半島UHC 戰報 · Partner records' },
     { icon: 'i-lucide-scale', url: '/games/minecraftuhc/rules', label: '賽規 · Rules' }
   ]
 }
