@@ -9,8 +9,8 @@
 //   fallback; CHN-14 375px keyboard reach, focus ring, no page sideways scroll; CHN-15 axe on the row, light and dark;
 //   CHN-16 no thumbnail request while the tab is hidden, thumbnails (not the fallback) once it is opened.
 //   CHN-17 banner image / none / broken, Partner and Inactive badges, description shown, clamped or absent.
-//   In-page player (added 2026-12-31): CHN-18 a click plays above the row (no Twitch player request before it; where the player
-//   lands in the window is reported, not asserted); CHN-19 replace, keyboard open and close, Ctrl/meta click; CHN-20 narrow
+//   In-page player (added 2026-12-31): CHN-18 a click plays above the row (no Twitch player request before it; the whole
+//   player is then in the window, below the header); CHN-19 replace, keyboard open and close, Ctrl/meta click; CHN-20 narrow
 //   widths keep new-tab links, both sides of the 534px boundary; CHN-21 narrowing or leaving the tab removes the player;
 //   CHN-22 cards stay links inside a frame; CHN-23 axe with the player open; CHN-24 player screenshots (SHOTS=1 only).
 // Every Twitch host is stubbed in every test: no test reaches Twitch, and the seed's thumbnail and banner paths are invented.
@@ -794,28 +794,24 @@ test.describe('profile Channels tab', () => {
     expect(errors).toEqual([])
   })
 
-  // A measurement, not a check: where the player lands is printed and attached to the report; nothing here judges it
-  test('CHN-18 report: where the player lands in the window after a click', async ({ page }) => {
-    const lines: string[] = []
-    for (const size of [DESKTOP, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+  test('CHN-18 after a click the whole player is in the window, below the header', async ({ page }) => {
+    for (const size of [DESKTOP, { width: 1366, height: 768 }]) {
       for (const block of ['end', 'center'] as const) {
-        await page.setViewportSize(size)
-        await openChannels(page, ACTIVE)
-        await iconsLoaded(page)
-        const card = videos(page).first()
-        await card.evaluate((c, b) => c.scrollIntoView({ block: b }), block)
-        const before = await page.evaluate(() => window.scrollY)
-        await card.click()
-        await expect(player(page)).toBeFocused()
-        const m = await player(page).evaluate((f) => {
-          const r = f.getBoundingClientRect()
-          return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height), vh: window.innerHeight, scrollY: window.scrollY }
+        await test.step(`${size.width}x${size.height}, card row at ${block}`, async () => {
+          await page.setViewportSize(size)
+          await openChannels(page, ACTIVE)
+          await iconsLoaded(page)
+          const card = videos(page).first()
+          await card.evaluate((c, b) => c.scrollIntoView({ block: b }), block)
+          await card.click()
+          await expect(player(page)).toBeFocused()
+          const header = (await page.locator('header').first().boundingBox())!
+          const frame = (await player(page).boundingBox())!
+          expect.soft(frame.y, 'player starts below the header').toBeGreaterThanOrEqual(header.y + header.height)
+          expect.soft(frame.y + frame.height, 'player ends inside the window').toBeLessThanOrEqual(size.height)
         })
-        lines.push(`${size.width}x${size.height}, card row at ${block}: player ${m.top}..${m.bottom} of ${m.vh}, ${Math.max(0, m.bottom - m.vh)}px of ${m.height}px below the fold, page scrolled by ${Math.round(m.scrollY - before)}px`)
       }
     }
-    test.info().annotations.push({ type: 'player position', description: lines.join(' | ') })
-    console.log(`CHN-18 player position\n${lines.join('\n')}`)
   })
 
   test('CHN-19 another card replaces the player, the keyboard opens and closes it, Ctrl or meta click does not open it', async ({ page, context, baseURL }) => {
