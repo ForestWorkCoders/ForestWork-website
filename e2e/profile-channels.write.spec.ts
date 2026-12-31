@@ -13,15 +13,22 @@
 //   player is then in the window, below the header); CHN-19 replace, keyboard open and close, Ctrl/meta click; CHN-20 narrow
 //   widths keep new-tab links, both sides of the 534px boundary; CHN-21 narrowing or leaving the tab removes the player;
 //   CHN-22 cards stay links inside a frame; CHN-23 axe with the player open; CHN-24 player screenshots (SHOTS=1 only).
+//   "Live now" (added 2026-12-31): CHN-25 the real endpoint says the same "not live" for every kind of member, 400 for a bad id;
+//   CHN-26 asked once, only when the tab opens; CHN-27 member to member navigation resets the state; CHN-28 badge, button,
+//   keyboard, live player and close; CHN-29 one player between live and past video; CHN-30 channel without videos; CHN-31 not
+//   live / 500 / network failure; CHN-32 narrow: badge, no button; CHN-33 in a frame: no button; CHN-34 narrowing or leaving
+//   removes the live player; CHN-35 axe; CHN-36 screenshots (SHOTS=1 only).
 // Every Twitch host is stubbed in every test: no test reaches Twitch, and the seed's thumbnail and banner paths are invented.
+// The server's own Twitch call cannot be stubbed from the browser: run without TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET (it
+// then answers "not live"), and the live state is stubbed with page.route on /api/members/*/live.
 // Preconditions: supabase/seed/70_creator_channels.sql (members ...041-046, read only here), the docker container
 // supabase_db_forestwork (mahjong.participants is SELECT-only for the API, so the 6-tab owner gets its row through psql).
 // Own members, one per test (+10 per --repeat-each run), none in the seed: 900000000000000201 (CHN-05), ...203 (CHN-06),
-// ...204 and ...206 (CHN-08), ...205 (CHN-11).
+// ...204 and ...206 (CHN-08), ...205 (CHN-11), ...207 (CHN-30).
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { BrowserContext, Locator, Page } from '@playwright/test'
+import type { BrowserContext, Locator, Page, Route } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './write-fixtures'
 import { signInAs } from './session'
@@ -968,5 +975,412 @@ test.describe('profile Channels tab', () => {
     await openChannels(page, ACTIVE)
     await iconsLoaded(page)
     await page.screenshot({ path: join(dir, 'channel-player-phone.png'), fullPage: true, animations: 'disabled' })
+  })
+
+  // "Live now": the server's answer is stubbed per member; other members reach the real endpoint
+  const LIVE = { live: true, title: 'Stubbed live: building the moss bridge', started_at: '2026-12-31T08:00:00Z' }
+  const NOT_LIVE = { live: false, title: null, started_at: null }
+  const livePath = (id: string) => `/api/members/${id}/live`
+  const stubLive = (page: Page, id: string, answer: object = LIVE) => page.route(`**${livePath(id)}`, route => route.fulfill({ json: answer }))
+  /** Member ids the page asked "live now" about, in order. */
+  const liveRequests = (page: Page) => {
+    const seen: string[] = []
+    page.on('request', (r) => {
+      const id = /^\/api\/members\/(\d+)\/live$/.exec(new URL(r.url()).pathname)?.[1]
+      if (id) seen.push(id)
+    })
+    return seen
+  }
+  const liveBadge = (page: Page) => page.getByText('直播中 · Live', { exact: true })
+  const watchLive = (page: Page) => page.getByRole('button', { name: /^觀看直播 · Watch live/ })
+  const expectLiveSrc = async (page: Page, baseURL: string, channel: string) => {
+    await expect(player(page)).toHaveCount(1)
+    const src = new URL((await player(page).getAttribute('src'))!)
+    expect(src.origin).toBe('https://player.twitch.tv')
+    expect(Object.fromEntries(src.searchParams)).toEqual({ channel, parent: new URL(baseURL).hostname, autoplay: 'true' })
+  }
+  /** At least 400x300, below the sticky header, inside the window and nothing on top of it. */
+  const expectPlayerInView = async (page: Page) => {
+    const header = (await page.locator('header').first().boundingBox())!
+    const frame = (await player(page).boundingBox())!
+    const size = page.viewportSize()!
+    expect(frame.width).toBeGreaterThanOrEqual(400)
+    expect(frame.height).toBeGreaterThanOrEqual(300)
+    expect(frame.x, 'inside the window, left').toBeGreaterThanOrEqual(0)
+    expect(frame.x + frame.width, 'inside the window, right').toBeLessThanOrEqual(size.width)
+    expect(frame.y, 'below the header').toBeGreaterThanOrEqual(header.y + header.height)
+    expect(frame.y + frame.height, 'inside the window, bottom').toBeLessThanOrEqual(size.height)
+    const covered = await player(page).evaluate((f) => {
+      const r = f.getBoundingClientRect()
+      const [xs, ys] = [[r.left + 16, r.left + r.width / 2, r.right - 16], [r.top + 16, r.top + r.height / 2, r.bottom - 16]]
+      return xs.flatMap(x => ys.filter(y => document.elementFromPoint(x, y) !== f).map(y => `${Math.round(x)},${Math.round(y)}`))
+    })
+    expect(covered, 'points of the player covered by something else').toEqual([])
+  }
+
+  test('CHN-25 the real live endpoint answers the same "not live" for every kind of member and 400 for a bad id', async ({ request }) => {
+    const answers: { body: string, cache: string | undefined }[] = []
+    for (const [state, id] of [['shown', ACTIVE], ['inactive', INACTIVE], ['YouTube only', UNCHECKED], ['account gone', GONE], ['override off', OFF], ['link hidden', HIDDEN], ['unknown', '900000000000000999']] as const) {
+      await test.step(`member: ${state}`, async () => {
+        const res = await request.get(livePath(id))
+        expect(res.status()).toBe(200)
+        const body = await res.text()
+        expect(JSON.parse(body)).toStrictEqual(NOT_LIVE)
+        expect(Object.keys(JSON.parse(body) as object)).toEqual(['live', 'title', 'started_at'])
+        expect(body, 'no account id').not.toMatch(/99100\d{3}|UCseed/)
+        expect(res.headers()['cache-control']).toBe('public, max-age=0, s-maxage=60')
+        answers.push({ body, cache: res.headers()['cache-control'] })
+      })
+    }
+    expect(new Set(answers.map(a => JSON.stringify(a))).size, 'every answer is identical').toBe(1)
+    for (const id of ['abc', '12', '9999999999999999999']) {
+      await test.step(`bad id "${id}" is 400`, async () => {
+        expect((await request.get(livePath(id))).status()).toBe(400)
+      })
+    }
+  })
+
+  test('CHN-26 "live now" is asked only when the Channels tab opens, and once', async ({ page }) => {
+    const errors = watchErrors(page, BROKEN)
+    const asked = liveRequests(page)
+    const tab = page.getByRole('tab', { name: CHANNELS })
+    // Two frames in the page: any request fired by the last click has been reported by then
+    const settle = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+    await test.step('Overview: nothing is asked', async () => {
+      await page.goto(`/profiles/${ACTIVE}`)
+      await hydrated(page)
+      await page.waitForLoadState('networkidle')
+      await settle()
+      expect(asked).toEqual([])
+    })
+    await test.step('open the Channels tab: asked once', async () => {
+      await tab.click()
+      await expect.poll(() => asked).toEqual([ACTIVE])
+    })
+    await test.step('switch away and back twice: still once', async () => {
+      for (let i = 0; i < 2; i++) {
+        await page.getByRole('tab', { name: TABS[0] }).click()
+        await expect(page.getByTestId('channels-tab')).toBeHidden()
+        await tab.click()
+        await expect(page.getByTestId('channels-tab')).toBeVisible()
+      }
+      await settle()
+      expect(asked).toEqual([ACTIVE])
+    })
+    await test.step('?tab=channels deep link: asked once', async () => {
+      asked.length = 0
+      await openChannels(page, ACTIVE)
+      await expect.poll(() => asked).toEqual([ACTIVE])
+      await page.waitForLoadState('networkidle')
+      await settle()
+      expect(asked).toEqual([ACTIVE])
+    })
+    await test.step('a creator with no Twitch channel: never asked', async () => {
+      asked.length = 0
+      await openChannels(page, UNCHECKED)
+      await page.waitForLoadState('networkidle')
+      await settle()
+      expect(asked).toEqual([])
+    })
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-27 moving from one member to another resets the live state', async ({ page }) => {
+    const errors = watchErrors(page, BROKEN)
+    const asked = liveRequests(page)
+    const go = (path: string) => page.evaluate(to => void window.useNuxtApp().$router.push(to), path)
+    await stubLive(page, ACTIVE)
+    await stubLive(page, INACTIVE, NOT_LIVE)
+    await test.step('member A is live and its player is open', async () => {
+      await openChannels(page, ACTIVE)
+      await expect(liveBadge(page)).toBeVisible()
+      await watchLive(page).click()
+      await expect(player(page)).toHaveCount(1)
+    })
+    await test.step('navigate to member B: no badge, button or player carried over, B is asked once', async () => {
+      await go(`/profiles/${INACTIVE}?tab=channels`)
+      await expect(page.getByTestId('channel-card-twitch')).toContainText('@seed_quiet_cedar_of_the_far_north')
+      await expect(page.getByTestId('channel-inactive')).toBeVisible()
+      await expect(liveBadge(page)).toHaveCount(0)
+      await expect(watchLive(page)).toHaveCount(0)
+      await expect(player(page)).toHaveCount(0)
+      expect(asked).toEqual([ACTIVE, INACTIVE])
+    })
+    await test.step('back to A on the Overview: not asked until the tab opens, then live again with no player', async () => {
+      await go(`/profiles/${ACTIVE}`)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fern Live')
+      expect(asked).toEqual([ACTIVE, INACTIVE])
+      await page.getByRole('tab', { name: CHANNELS }).click()
+      await expect(liveBadge(page)).toBeVisible()
+      await expect(player(page)).toHaveCount(0)
+      expect(asked).toEqual([ACTIVE, INACTIVE, ACTIVE])
+    })
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-28 a live channel gets a badge and a Watch live button that plays the channel and takes focus back on close', async ({ page, context, baseURL }) => {
+    const errors = watchErrors(page, BROKEN)
+    const asked = playerRequests(context)
+    await stubLive(page, ACTIVE)
+    await stubLive(page, INACTIVE)
+    const button = watchLive(page)
+    for (const size of [DESKTOP, { width: 1366, height: 768 }]) {
+      await test.step(`${size.width}x${size.height}: badge and button, Enter opens the live player`, async () => {
+        await page.setViewportSize(size)
+        await openChannels(page, ACTIVE)
+        await expect(page.getByTestId('channel-live')).toHaveText('直播中 · Live')
+        await expect(page.getByTestId('channel-inactive')).toHaveCount(0)
+        await expect(button).toHaveAccessibleName('觀看直播 · Watch live: FernLive（在此頁播放 · plays on this page）')
+        await expect(player(page)).toHaveCount(0)
+        await iconsLoaded(page)
+        // By keyboard: the button sits just before the channel link
+        await page.getByTestId('channel-link').focus()
+        await page.keyboard.press('Shift+Tab')
+        await expect(button).toBeFocused()
+        asked.length = 0
+        await page.keyboard.press('Enter')
+        await expectLiveSrc(page, baseURL!, 'seed_fern_live')
+        await expect(player(page)).toBeFocused()
+        await expect(player(page)).toHaveAttribute('title', LIVE.title)
+        await expect(watchLink(page)).toHaveAttribute('href', 'https://twitch.tv/seed_fern_live')
+        expect(asked).toHaveLength(1)
+        expect(context.pages()).toHaveLength(1)
+        await expectPlayerInView(page)
+      })
+      await test.step('Close by keyboard: the player goes and focus returns to the button', async () => {
+        await closeButton(page).focus()
+        await page.keyboard.press('Enter')
+        await expect(player(page)).toHaveCount(0)
+        await expect(button).toBeFocused()
+      })
+    }
+    await test.step('Space opens it too', async () => {
+      await page.keyboard.press('Space')
+      await expectLiveSrc(page, baseURL!, 'seed_fern_live')
+    })
+    await test.step('a quiet channel that is live: Live badge instead of Inactive; its login is too long for a Twitch channel, so no button', async () => {
+      await openChannels(page, INACTIVE)
+      await expect(liveBadge(page)).toBeVisible()
+      await expect(page.getByTestId('channel-inactive')).toHaveCount(0)
+      await expect(page.getByTestId('channel-partner')).toBeVisible()
+      await expect(button).toHaveCount(0)
+    })
+    await test.step('with no stream title the player takes the channel name', async () => {
+      await page.unroute(`**${livePath(ACTIVE)}`)
+      await stubLive(page, ACTIVE, { ...LIVE, title: null })
+      await openChannels(page, ACTIVE)
+      await button.click()
+      await expectLiveSrc(page, baseURL!, 'seed_fern_live')
+      await expect(player(page)).toHaveAttribute('title', 'FernLive')
+    })
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-29 the live stream and a past video share one player', async ({ page, baseURL }) => {
+    const errors = watchErrors(page, BROKEN)
+    await stubLive(page, ACTIVE)
+    await openChannels(page, ACTIVE)
+    await test.step('play live, then a past video: one player, on the video', async () => {
+      await watchLive(page).click()
+      await expectLiveSrc(page, baseURL!, 'seed_fern_live')
+      await videos(page).first().click()
+      await expectSrc(page, baseURL!, 1)
+      await expect(videos(page).first()).toHaveAttribute('aria-current', 'true')
+    })
+    await test.step('play live again: one player, on the channel, and no card stays marked', async () => {
+      await watchLive(page).click()
+      await expectLiveSrc(page, baseURL!, 'seed_fern_live')
+      await expect(videos(page).first()).not.toHaveAttribute('aria-current')
+    })
+    await test.step('Close returns focus to the Watch live button', async () => {
+      await closeButton(page).click()
+      await expect(player(page)).toHaveCount(0)
+      await expect(watchLive(page)).toBeFocused()
+    })
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-30 a live creator with a channel and no videos can watch it', async ({ page, baseURL }) => {
+    const o = owner(207)
+    const errors = watchErrors(page)
+    await addOwner(o)
+    try {
+      await stubLive(page, o.id)
+      await openChannels(page, o.id)
+      await expect(liveBadge(page)).toBeVisible()
+      await expect(page.getByTestId('recent-streams')).toHaveCount(0)
+      await watchLive(page).click()
+      await expectLiveSrc(page, baseURL!, linkRow(o).name)
+      await expect(player(page)).toBeFocused()
+      await expectPlayerInView(page)
+      await closeButton(page).click()
+      await expect(watchLive(page)).toBeFocused()
+      expect(errors).toEqual([])
+    } finally {
+      await dropOwner(o)
+    }
+  })
+
+  test('CHN-31 not live, a 500 or a lost connection leave the cards as they are', async ({ page, baseURL }) => {
+    const errors = watchErrors(page, `${baseURL}${livePath(ACTIVE)}`) // the failed request's own console line, nothing else
+    const url = `**${livePath(ACTIVE)}`
+    const cases = [
+      ['real endpoint, no Twitch credentials', undefined],
+      ['500', (route: Route) => route.fulfill({ status: 500, json: { statusCode: 500 } })],
+      ['lost connection', (route: Route) => route.abort('connectionfailed')]
+    ] as const
+    for (const [state, handler] of cases) {
+      await test.step(`${state}: no badge or button, the page works`, async () => {
+        await page.unroute(url)
+        if (handler) await page.route(url, handler)
+        const answered = state === 'lost connection' ? page.waitForEvent('requestfailed', r => r.url().endsWith(livePath(ACTIVE))) : page.waitForResponse(r => r.url().endsWith(livePath(ACTIVE)))
+        await openChannels(page, ACTIVE)
+        await answered
+        await expect(page.getByTestId('channel-card-twitch')).toBeVisible()
+        await expect(liveBadge(page)).toHaveCount(0)
+        await expect(watchLive(page)).toHaveCount(0)
+        await expect(videos(page)).toHaveCount(6)
+        await videos(page).first().click()
+        await expectSrc(page, baseURL!, 1)
+      })
+    }
+    await test.step('not live on a quiet channel: the Inactive badge stays', async () => {
+      await page.route(BROKEN, route => route.fulfill({ contentType: 'image/png', body: PIXEL })) // nothing broken on purpose here
+      await stubLive(page, INACTIVE, NOT_LIVE)
+      await openChannels(page, INACTIVE)
+      await expect(page.getByTestId('channel-inactive')).toBeVisible()
+      await expect(liveBadge(page)).toHaveCount(0)
+    })
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-32 under 534px the live badge shows without a button and the page does not scroll sideways', async ({ page }) => {
+    const errors = watchErrors(page, BROKEN)
+    await stubLive(page, ACTIVE)
+    await stubLive(page, INACTIVE)
+    for (const [width, id] of [[PHONE.width, ACTIVE], [PHONE.width, INACTIVE], [PLAYS_FROM.width - 1, ACTIVE]] as const) {
+      await test.step(`${width}px, member ${id.slice(-2)}: badge, no button, no sideways scroll`, async () => {
+        await page.setViewportSize({ width, height: PHONE.height })
+        await openChannels(page, id)
+        await expect(liveBadge(page)).toBeVisible()
+        await expect(page.getByTestId('channel-inactive')).toHaveCount(0)
+        await expect(watchLive(page)).toHaveCount(0)
+        await expect(page.getByTestId('channel-link')).toBeVisible()
+        await noHScroll(page)
+      })
+    }
+    await test.step('control: the sideways-scroll check does fail on something too wide in the tab', async () => {
+      await page.setViewportSize(PHONE)
+      await page.getByTestId('channels-tab').evaluate((list) => {
+        const wide = list.appendChild(document.createElement('li'))
+        wide.id = 'e2e-too-wide'
+        wide.style.width = '600px'
+      })
+      await expect(noHScroll(page)).rejects.toThrow(/scrollWidth/)
+      await page.locator('#e2e-too-wide').evaluate(e => e.remove())
+      await noHScroll(page)
+    })
+    await test.step(`${PLAYS_FROM.width}px: the button is there`, async () => {
+      await page.setViewportSize(PLAYS_FROM)
+      await openChannels(page, ACTIVE)
+      await expect(watchLive(page)).toBeVisible()
+      await noHScroll(page)
+    })
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-33 inside a frame a live channel has the badge and no button', async ({ page, baseURL }) => {
+    const host = `${baseURL}/e2e-frame-host`
+    await stubLive(page, ACTIVE)
+    await page.route(host, route => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><title>host</title><iframe title="embedded profile" src="/profiles/${ACTIVE}?tab=channels" style="width:1200px;height:760px;border:0"></iframe>`
+    }))
+    await page.goto(host)
+    const embedded = page.frameLocator('iframe[title="embedded profile"]')
+    await expect(embedded.getByText('直播中 · Live', { exact: true })).toBeVisible()
+    expect((await embedded.getByTestId('channels-tab').boundingBox())!.width, 'wide enough to play outside a frame').toBeGreaterThanOrEqual(534)
+    await expect(embedded.getByRole('button', { name: /Watch live/ })).toHaveCount(0)
+    await expect(embedded.getByTestId('channel-link')).toBeVisible()
+  })
+
+  test('CHN-34 narrowing the window or leaving the tab removes the live player', async ({ page }) => {
+    const errors = watchErrors(page, BROKEN)
+    const asked = liveRequests(page)
+    await stubLive(page, ACTIVE)
+    await openChannels(page, ACTIVE)
+    await test.step('narrow: player and button go, the badge stays', async () => {
+      await watchLive(page).click()
+      await expect(player(page)).toHaveCount(1)
+      await page.setViewportSize(PHONE)
+      await expect(player(page)).toHaveCount(0)
+      await expect(watchLive(page)).toHaveCount(0)
+      await expect(liveBadge(page)).toBeVisible()
+      await noHScroll(page)
+    })
+    await test.step('widen: the button returns, the player does not', async () => {
+      await page.setViewportSize(DESKTOP)
+      await expect(watchLive(page)).toBeVisible()
+      await expect(player(page)).toHaveCount(0)
+    })
+    await test.step('leave the tab: the player is removed and stays gone, with nothing asked again', async () => {
+      await watchLive(page).click()
+      await expect(player(page)).toHaveCount(1)
+      await page.getByRole('tab', { name: TABS[0] }).click()
+      await expect(player(page)).toHaveCount(0)
+      await page.getByRole('tab', { name: CHANNELS }).click()
+      await expect(watchLive(page)).toBeVisible()
+      await expect(player(page)).toHaveCount(0)
+      expect(asked).toEqual([ACTIVE])
+    })
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-35 the live tab passes axe, with the button and with the live player, light and dark', async ({ page }) => {
+    const found: object[] = []
+    await stubLive(page, ACTIVE)
+    const scan = async (state: string) => {
+      const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+      found.push(...res.violations.map(v => ({ state, id: v.id, impact: v.impact, count: v.nodes.length, example: v.nodes[0]!.target.join(' ') })))
+    }
+    for (const scheme of ['light', 'dark'] as const) {
+      await test.step(scheme, async () => {
+        await page.emulateMedia({ colorScheme: scheme })
+        await openChannels(page, ACTIVE)
+        await expect(page.locator('html')).toHaveClass(new RegExp(scheme))
+        await expect(watchLive(page)).toBeVisible()
+        await expect(liveBadge(page)).toBeVisible()
+        await iconsLoaded(page)
+        await scan(`badge and button, ${scheme}`)
+        await watchLive(page).click()
+        await expect(page.frameLocator('iframe[src*="player.twitch.tv"]').getByRole('button', { name: 'Play' })).toBeVisible()
+        await scan(`live player, ${scheme}`)
+      })
+    }
+    if (found.length) writeFileSync(test.info().outputPath('a11y-violations.json'), JSON.stringify(found, null, 2))
+    expect((found as { impact: string }[]).filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
+  })
+
+  test('CHN-36 screenshots of the live state (SHOTS=1)', async ({ page }) => {
+    test.skip(!process.env.SHOTS, 'set SHOTS=1 to write screenshots')
+    const dir = process.env.SHOTS_DIR || SHOTS_DEFAULT
+    mkdirSync(dir, { recursive: true })
+    await stubLive(page, ACTIVE)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await openChannels(page, ACTIVE)
+      await expect(watchLive(page)).toBeVisible()
+      await iconsLoaded(page)
+      await page.screenshot({ path: join(dir, `channel-live-desktop-${scheme}.png`), fullPage: true, animations: 'disabled' })
+      await watchLive(page).click()
+      await expect(player(page)).toBeFocused()
+      await page.screenshot({ path: join(dir, `channel-live-player-desktop-${scheme}.png`), animations: 'disabled' })
+    }
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.setViewportSize(PHONE)
+    await openChannels(page, ACTIVE)
+    await expect(liveBadge(page)).toBeVisible()
+    await iconsLoaded(page)
+    await page.screenshot({ path: join(dir, 'channel-live-phone.png'), fullPage: true, animations: 'disabled' })
   })
 })

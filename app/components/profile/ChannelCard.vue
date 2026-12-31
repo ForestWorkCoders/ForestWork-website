@@ -1,8 +1,13 @@
 <script setup lang="ts">
 // One channel of a creator: banner, avatar, name, badges, description, last active and the visit button (the only link).
+// A live Twitch channel also gets a badge and, where the page can play it, a button that asks the tab to.
 import type { Channel } from '~/types/channel'
 
-const props = defineProps<{ channel: Channel }>()
+const props = defineProps<{ channel: Channel, live?: boolean, canPlay?: boolean }>()
+const emit = defineEmits<{ play: [e: MouseEvent] }>()
+
+const isLive = computed(() => props.live && props.channel.provider === 'twitch')
+const playable = computed(() => isLive.value && props.canPlay && !!twitchChannelName(props.channel))
 
 const PLATFORMS = {
   twitch: { label: 'Twitch', icon: 'i-simple-icons-twitch' },
@@ -77,9 +82,16 @@ onMounted(() => {
       </div>
 
       <div
-        v-if="channel.partner || channel.inactive"
+        v-if="isLive || channel.partner || channel.inactive"
         class="flex flex-wrap gap-2"
       >
+        <UBadge
+          v-if="isLive"
+          color="primary"
+          variant="solid"
+          label="直播中 · Live"
+          data-testid="channel-live"
+        />
         <UBadge
           v-if="channel.partner"
           color="primary"
@@ -88,7 +100,7 @@ onMounted(() => {
           data-testid="channel-partner"
         />
         <UBadge
-          v-if="channel.inactive"
+          v-if="channel.inactive && !isLive"
           color="neutral"
           variant="subtle"
           label="暫停更新 · Inactive"
@@ -112,6 +124,15 @@ onMounted(() => {
         >
           上次活動 · Last active <span class="font-mono">{{ lastActive }}</span>
         </p>
+        <UButton
+          v-if="playable"
+          class="max-sm:min-h-11"
+          icon="i-lucide-play"
+          label="觀看直播 · Watch live"
+          :aria-label="`觀看直播 · Watch live: ${channel.name}（在此頁播放 · plays on this page）`"
+          data-testid="channel-watch-live"
+          @click="emit('play', $event)"
+        />
         <UButton
           :to="channel.url"
           target="_blank"
