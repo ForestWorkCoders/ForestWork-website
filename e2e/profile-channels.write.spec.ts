@@ -579,7 +579,7 @@ test.describe('profile Channels tab', () => {
       await expect(first).toHaveAttribute('href', 'https://www.twitch.tv/videos/8810004101')
       await expect(first).toHaveAttribute('target', '_blank')
       await expect(first).toHaveAttribute('rel', 'noopener noreferrer')
-      await expect(first).toHaveAccessibleName(/3:08:33.*building the fern bridge.*Watch on Twitch, opens in a new tab/)
+      await expect(first).toHaveAccessibleName(/3:08:33.*building the fern bridge.*Play on this page/)
       await expect(videos(page).nth(2)).toContainText('0:45')
       await expect(videos(page).nth(3)).not.toContainText('0:00')
       await expect(videos(page).nth(1).getByTestId('video-fallback')).toBeVisible()
