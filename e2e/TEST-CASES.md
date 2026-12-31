@@ -97,7 +97,6 @@ project; HTTP-only specs (`seo-api`, `a11y-axe`, `discord-embeds`) run only in d
 | MPL-05 | Header Mahjong dropdown has no 玩家數據 item; nothing links to `players/sanma` | hover, link count | WL35 #447 | automated (mahjong-profile-links.spec.ts, desktop) |
 | MPL-06 | `/profiles/<id>?tab=mahjong` opens the Mahjong tab with the stats sections and no 三麻數據 button | aria-selected, headings | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-07 | `?tab=bogus` and no tab open the Overview | aria-selected | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
-| MPL-08 | `?tab=mahjong` on a member without a Mahjong account opens the Overview, no Mahjong tab | tab count | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-09 | Standings: linked names are links to `/profiles/<id>?tab=mahjong`, unlinked names plain text | href, link count | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-10 | Match cards link linked players the same way | href | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
 | MPL-11 | Player Stats table links linked players only | href | WL35 #447 | automated (mahjong-profile-links.spec.ts) |
@@ -393,7 +392,7 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | A11Y-11 | PB2 rules page: none beyond the recorded findings | axe | v5.12 fix-audit-contrast | automated (a11y-axe.spec.ts) |
 | A11Y-12 | Skill-test hub: none beyond the recorded findings | axe | #309 | automated (a11y-axe.spec.ts) |
 | A11Y-13 | Profile Mahjong tab (sanma stats; was the sanma page, A11Y-10 before WL35) | axe | #309, WL35 #447 | automated (a11y-axe.spec.ts) |
-| A11Y-14 | Mahjong tournament tabs (info, result, stats) and PB2 result and stats tabs | axe | v5.12 fix-contrast-muted-medals, #306 | automated (a11y-axe.spec.ts) |
+| A11Y-14 | Mahjong tournament tabs (info, result, stats) and PB2 teams, result and stats tabs | axe | v5.12 fix-contrast-muted-medals, #306 | automated (a11y-axe.spec.ts) |
 | A11Y-15 | Gartic replay page | axe | #309 | automated (a11y-axe.spec.ts) |
 | A11Y-16 | Dark mode: home | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
 | A11Y-17 | Dark mode: Mahjong list | axe | v5.12 fix-contrast-muted-medals | automated (a11y-axe.spec.ts) |
@@ -405,8 +404,6 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | A11Y-F4 | CTF terminal input and the profile Mahjong tab's month inputs have labels | axe label | #309 | automated (a11y-axe.spec.ts) |
 | A11Y-F5 | Icon-only links on Mahjong and PB2 list pages have names | axe link-name | axe | automated (a11y-axe.spec.ts) |
 | A11Y-F6 | Profile Mahjong tab opponent links and a skill-test link names contain their visible text | axe label-content-name-mismatch | #309 | automated (a11y-axe.spec.ts) |
-| A11Y-F7 | PB2 Teams tab images have alt text | axe image-alt | axe | automated (a11y-axe.spec.ts) |
-| A11Y-F7b | PB2 Teams tab team-tag text meets AA contrast | axe color-contrast | axe | automated (a11y-axe.spec.ts) |
 | A11Y-20 | Keyboard focus ring is visible on every interactive control | Tab through pages | #309 | manual (visual) |
 | A11Y-21 | Screen-reader reading order of tournament tabs and tables | NVDA / VoiceOver | #309 | manual (assistive technology) |
 | A11Y-22 | UHC rules page: none beyond the recorded findings | axe | #289 | automated (a11y-axe.spec.ts) |
@@ -425,7 +422,7 @@ Phases, posts and the markdown file are route-mocked and the page is reached by 
 | F-08 | `/games/ctf`, profile Mahjong tab | inputs without labels | A11Y-F4 |
 | F-09 | `/games/mahjongsoul`, `/games/plazmaburst` | icon-only links without names | A11Y-F5 |
 | F-10 | profile Mahjong tab, skill-test | label-content-name-mismatch | A11Y-F6 |
-| F-11 | PB2 tournament Teams tab | team logos without alt; low contrast (both fixed: alt in v5.21, neutral tags 2026-12-02) | A11Y-F7, A11Y-F7b |
+| F-11 | PB2 tournament Teams tab | team logos without alt; low contrast (both fixed: alt in v5.21, neutral tags 2026-12-02) | A11Y-14 |
 
 ## How to run
 
@@ -509,7 +506,7 @@ a failure is a real failure.
 | MCP-06 | Reduced motion starts without rotation | automated (profile-minecraft.write.spec.ts) |
 | MCP-07 | Skin failure shows the head, then the name box; no WebGL shows the head | automated (profile-minecraft.write.spec.ts) |
 | MCP-08 | A failed request shows an alert; retry loads the tab | automated (profile-minecraft.write.spec.ts) |
-| MCP-09 | Minecraft tab axe, light and dark, desktop and phone | automated (profile-minecraft.write.spec.ts) |
+| MCP-09 | Minecraft tab axe, light and dark, desktop and phone | automated (inside the MCP-20 test, profile-minecraft.write.spec.ts) |
 | MCP-10 | Mojang notice and pack credit; no sideways scroll at 375px | automated (profile-minecraft.write.spec.ts) |
 | MCP-11 | Keyboard only: tab, account, pause and season work; season and pause survive leaving the tab | automated (profile-minecraft.write.spec.ts) |
 | MCP-12 | A cape is drawn (https URL); the Cape / Elytra switch changes it; 44px buttons and no sideways scroll at 375px | automated (profile-minecraft.write.spec.ts) |

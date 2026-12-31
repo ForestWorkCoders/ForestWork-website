@@ -8,6 +8,7 @@
 //   (vi) LAY-06: the owner's edit button (over the banner's corner) lies inside the banner at 1280 and 375, is named
 //   '編輯簡介 · Edit', is >= 44px tall on a phone, overlaps neither avatar nor bond bubble, and its text/background contrast
 //   is >= 4.5:1 in light and dark, over a bright and a dark banner picture.
+//   LAY-02, 03, 04, 06: widths under 640 run on the phone project, 640 and up on the desktop project.
 // Preconditions: none. /api/auth/me, /api/members/*/profile and the Discord image host are stubbed with page.route.
 // Navigation is CLIENT-SIDE (load "/", then router.push) because the profile fetch of a direct load runs on the server,
 //   where page.route cannot intercept it.
@@ -73,6 +74,8 @@ async function stub(page: Page, opts: { bond?: string | null, intro?: string | n
   await page.route('**/api/members/*/profile', route => json(route, profile(opts.bond ?? null, opts.intro ?? null, opts.mahjong ? { account_id: 1, nickname: 'Tanuki', achievements: [] } : null)))
 }
 
+const OTHER_PROJECT = 'under 640px runs on the phone project, 640px and up on the desktop project'
+
 /** Loads "/" at the given width, then moves to the profile with the Nuxt router. */
 async function openProfile(page: Page, width?: number) {
   if (width) await page.setViewportSize({ width, height: 900 })
@@ -117,7 +120,8 @@ test.describe('profile layout polish (#426)', () => {
   })
 
   for (const width of [375, 1280]) {
-    test(`LAY-02 bond-bubble tail is centred on the avatar at ${width}px`, async ({ page }) => {
+    test(`LAY-02 bond-bubble tail is centred on the avatar at ${width}px`, async ({ page, isMobile }) => {
+      test.skip(isMobile !== (width < 640), OTHER_PROJECT)
       await stub(page, { bond: '與森林同行', intro: '簡介' })
       await openProfile(page, width)
       await expect(bond(page)).toBeVisible()
@@ -128,7 +132,8 @@ test.describe('profile layout polish (#426)', () => {
   }
 
   for (const width of [640, 672, 700]) {
-    test(`LAY-03 a 128-character bond bubble does not poke above the banner at ${width}px`, async ({ page }) => {
+    test(`LAY-03 a 128-character bond bubble does not poke above the banner at ${width}px`, async ({ page, isMobile }) => {
+      test.skip(isMobile !== (width < 640), OTHER_PROJECT)
       await stub(page, { bond: '羈'.repeat(128), intro: '簡介' })
       await openProfile(page, width)
       await expect(bond(page)).toBeVisible()
@@ -141,7 +146,8 @@ test.describe('profile layout polish (#426)', () => {
   }
 
   for (const width of [320, 360, 375, 640]) {
-    test(`LAY-04 default intro keeps its text and its last clause stays on one line at ${width}px`, async ({ page }) => {
+    test(`LAY-04 default intro keeps its text and its last clause stays on one line at ${width}px`, async ({ page, isMobile }) => {
+      test.skip(isMobile !== (width < 640), OTHER_PROJECT)
       await stub(page, { bond: null, intro: null })
       await openProfile(page, width)
       const intro = page.getByTestId('profile-intro')
@@ -162,7 +168,8 @@ test.describe('profile layout polish (#426)', () => {
   for (const [width, height] of [[1280, 800], [375, 812]]) {
     for (const scheme of ['light', 'dark'] as const) {
       for (const art of ['bright', 'dark'] as const) {
-        test(`LAY-06 owner edit button sits inside the banner, clear of avatar and bubble, readable (${width}px, ${scheme}, ${art} banner)`, async ({ page }) => {
+        test(`LAY-06 owner edit button sits inside the banner, clear of avatar and bubble, readable (${width}px, ${scheme}, ${art} banner)`, async ({ page, isMobile }) => {
+          test.skip(isMobile !== (width < 640), OTHER_PROJECT)
           await page.emulateMedia({ colorScheme: scheme })
           await stub(page, { bond: '與森林同行', intro: '大家好，我是樹人。' })
           // Re-route the Discord image host so the banner is a solid bright or dark picture (registered last, so it wins)

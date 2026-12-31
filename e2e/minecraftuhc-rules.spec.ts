@@ -5,9 +5,9 @@
 //   UHC-R02 「賽規 · Rules」 on the list page opens the rules page
 //   UHC-R03 「Rules · 賽規」 on a tournament page opens the rules page
 //   UHC-R04 desktop: PDF frame shown, mobile fallback hidden, download button saves under its own name (desktop project)
-//   UHC-R05 375px: mobile button points at the PDF, frame hidden, no sideways scroll
+//   UHC-R05 375px: mobile button points at the PDF, frame hidden, no sideways scroll (phone project)
 //   UHC-R06 breadcrumb goes back to /games/minecraftuhc
-//   UHC-R07 axe, desktop and 375px, light and dark
+//   UHC-R07 axe, 1280px and 375px, light and dark (desktop project)
 // Known, pre-existing (F2 in a11y-axe.spec.ts): color-contrast on the eyebrow line 「Minecraft UHC · Rulebook」, same as
 // the Plazma Burst rules page. Only that node is let through.
 // Preconditions: none, except R03: local stack seeded by supabase/seed/90_uhc.sql (skipped anywhere else). Nothing is written.
@@ -104,7 +104,8 @@ test('UHC-R04 desktop shows the PDF frame and the download button', async ({ pag
 })
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`UHC-R05 375px shows the mobile button, no sideways scroll (${scheme})`, async ({ page }) => {
+  test(`UHC-R05 375px shows the mobile button, no sideways scroll (${scheme})`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'sets 375px itself, so the phone project is enough')
     await test.step('open the rules on a 375px screen', async () => {
       await page.emulateMedia({ colorScheme: scheme })
       await page.setViewportSize(PHONE)
@@ -135,11 +136,12 @@ test('UHC-R06 breadcrumb goes back to the list', async ({ page }) => {
   })
 })
 
-test('UHC-R07 axe: only the known eyebrow contrast, light and dark', async ({ page }, info) => {
+test('UHC-R07 axe: only the known eyebrow contrast, light and dark', async ({ page, isMobile }, info) => {
+  test.skip(isMobile, 'sets 375px too, so one project is enough')
   test.slow()
   const all: { scheme: string, width: number, id: string, impact: string, count: number, example: string }[] = []
   const unexpected: string[] = []
-  const sizes = [...(info.project.name === 'desktop' ? [page.viewportSize()!] : []), PHONE]
+  const sizes = [page.viewportSize()!, PHONE]
   for (const scheme of ['light', 'dark'] as const) {
     for (const size of sizes) {
       await test.step(`scan at ${size.width}px (${scheme})`, async () => {

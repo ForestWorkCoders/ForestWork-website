@@ -559,7 +559,8 @@ test.describe('profile advancement tree (needs the local seed)', () => {
     expect((await look())[0]).toBe(resting[0]) // still gold
   })
 
-  test('MCA-19 15 tabs: 8 columns at 1280 and 1264, two scrolling rows at 375, no text cut off', async ({ page }) => {
+  test('MCA-19 15 tabs: 8 columns at 1280 and 1264, two scrolling rows at 375, no text cut off', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'sets every width itself, so one project is enough')
     // The real 15 titles are not seeded: add 12 tabs to the seed's 3, the longest label among them
     await page.route('**/api/smp/3/advancements', async (route) => {
       const response = await route.fetch()

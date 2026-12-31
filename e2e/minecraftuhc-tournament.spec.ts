@@ -13,7 +13,8 @@
 //   UHC-21 event timeline: rows, winner row, video links 10 s early, no section without events
 //   UHC-22 player stats: award table, shared award rowspan, details column, player's card
 //   UHC-10 unknown and malformed addresses are 404 with a not-found page; a failed load has a Retry
-//   UHC-11 360px: no sideways scroll, no text under 12px, solo result table does not scroll, light and dark
+//   UHC-11 360px (phone project, inside UHC-12): no sideways scroll, no text under 12px, solo result table does not scroll,
+//          light and dark
 //   UHC-12 axe on every state, light and dark, 1280px (desktop) and 360px (phone); heading-order, page-has-heading-one
 //   UHC-13 a long logo credit wraps inside its cell; no line without a credit
 //   UHC-14 a member goes by nickname and has a profile_id; no Discord ID without a member; no merged award keys
@@ -23,7 +24,6 @@
 //   UHC-18 no broken images in any tab; fake player UUIDs ask mc-heads.net for nothing
 //   UHC-19 keyboard: tabs, round switch, team card, time link, play button
 //   UHC-20 Mahjong Soul and PB2 tournament pages: every tab renders
-//   UHC-23 the Teams tab keeps the heading order
 //   UHC-24 event timeline rough times (2026-12-31): one wider time column, "~120 min" on one line, a normal column without
 //          a rough time, the play-icon link by keyboard, 360px (phone project), axe on the section in light and dark
 // The seed has no picture files, no YouTube intro/montage and no shared award: those states are made by changing the API
@@ -378,23 +378,13 @@ const scrollers = (page: Page) => panel(page).evaluate(root => [...root.querySel
   .filter(e => ['auto', 'scroll'].includes(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1)
   .map(e => `${e.tagName} ${e.scrollWidth}>${e.clientWidth}`))
 
-for (const scheme of ['light', 'dark'] as const) {
-  test(`UHC-11 360px: no sideways scroll, no text under 12px (${scheme})`, async ({ page }) => {
-    test.slow()
-    await page.emulateMedia({ colorScheme: scheme })
-    await page.setViewportSize({ width: 360, height: 780 })
-    for (const s of STATES) {
-      await test.step(`check ${s.path}`, async () => {
-        await open(page, s.path)
-        await s.ready(page)
-        await expect(page.locator('html')).toHaveClass(new RegExp(scheme))
-        await settled(page)
-        await noHScroll(page)
-        expect(await smallText(page), s.path).toEqual([])
-        if (s.path.endsWith('tab=result')) expect(await scrollers(page), `${s.path}: scrolls sideways`).toEqual([])
-      })
-    }
-  })
+/** UHC-11, on the phone. The layout checks are soft, so they do not hide the axe result */
+async function phoneLayout(page: Page, path: string, scheme: string) {
+  await expect(page.locator('html')).toHaveClass(new RegExp(scheme))
+  await settled(page)
+  await noHScroll(page, true)
+  expect.soft(await smallText(page), `${path} (${scheme}): text under 12px`).toEqual([])
+  if (path.endsWith('tab=result')) expect.soft(await scrollers(page), `${path} (${scheme}): scrolls sideways`).toEqual([])
 }
 
 /** The UHC-12 states that are not a plain visit: the not-found page and the in-page video players */
@@ -410,11 +400,12 @@ async function scanExtraStates(page: Page, scheme: string, scan: (state: string)
     await button(page, '播放 · Play: Seed intro').click()
     await expect(panel(page).getByTitle('Seed intro')).toBeVisible()
     await scan('vods playing')
-    await page.unrouteAll()
+    // only the changed API answer goes: the third-party stubs must stay for the dark-scheme pass
+    await page.unroute(new RegExp(`/api/uhc/tournaments/${UHC_SEED['test-muhc-1']}$`))
   })
 }
 
-test('UHC-12 axe: no serious, critical or page-heading violations in any state, light and dark', async ({ page }, info) => {
+test('UHC-11, UHC-12 phone layout and axe: no serious, critical or page-heading violations in any state, light and dark', async ({ page }, info) => {
   test.slow()
   // desktop scans at 1280px, the phone project at 360px
   if (info.project.name === 'phone') await page.setViewportSize({ width: 360, height: 780 })
@@ -431,6 +422,7 @@ test('UHC-12 axe: no serious, critical or page-heading violations in any state, 
       await test.step(`scan ${s.path} (${scheme})`, async () => {
         await open(page, s.path)
         await s.ready(page)
+        if (info.project.name === 'phone') await phoneLayout(page, s.path, scheme)
         await scan(scheme, s.path)
       })
     }
@@ -443,7 +435,8 @@ test('UHC-12 axe: no serious, critical or page-heading violations in any state, 
   expect(bad).toEqual([])
 })
 
-test('UHC-13 a long logo credit wraps inside its cell, none without one', async ({ page }) => {
+test('UHC-13 a long logo credit wraps inside its cell, none without one', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'sets both widths itself, so one project is enough')
   const errors = watchErrors(page)
   const credit = text(page, 'Invented Artist Mossfernwillowbrackenthistlecloverleaf')
   for (const width of [1280, 360]) {
@@ -469,7 +462,8 @@ test('UHC-13 a long logo credit wraps inside its cell, none without one', async 
   expect(errors).toEqual([])
 })
 
-test('UHC-14 members, Discord IDs without a member, and award keys', async ({ request }) => {
+test('UHC-14 members, Discord IDs without a member, and award keys', async ({ request, isMobile }) => {
+  test.skip(isMobile, 'API and server HTML only: the viewport changes nothing')
   // supabase/seed: Daisy is linked to the member MossKnight; Fern's Discord ID has no member
   const MEMBER = '900000000000000002'
   const NOT_A_MEMBER = '900000000000000099'
@@ -746,14 +740,6 @@ for (const game of ['mahjongsoul', 'plazmaburst'] as const) {
     expect(errors).toEqual([])
   })
 }
-
-test('UHC-23 the Teams tab keeps the heading order', async ({ page }) => {
-  await open(page, 'test-muhc-1?tab=teams')
-  await expect(button(page, '红队 · Red')).toBeVisible()
-  await settled(page)
-  const res = await new AxeBuilder({ page }).withRules(['heading-order']).analyze()
-  expect(res.violations.flatMap(v => v.nodes.map(n => n.html))).toEqual([])
-})
 
 test('UHC-24 event timeline: rough times, one time column and the play-icon link', async ({ page }, info) => {
   // the phone project runs at the narrowest width the site supports
