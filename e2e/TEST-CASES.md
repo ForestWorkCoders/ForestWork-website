@@ -470,7 +470,7 @@ a failure is a real failure.
 | CHN-09 | A single card takes half the tab, left aligned, from 640px up; banner flush, avatar across its edge, button bottom right, no overlap or sideways scroll | automated (profile-channels.write.spec.ts) |
 | CHN-10 | 375px: a single card is full width, button at least 44px high | automated (profile-channels.write.spec.ts) |
 | CHN-11 | Two channels: side by side from 640px at equal height with bottom rows level, stacked at 375px; axe | automated (profile-channels.write.spec.ts) |
-| CHN-12 | Recent streams: no heading without videos, one card, the six newest listed; length badge; link to Twitch in a new tab with an accessible name saying so | automated (profile-channels.write.spec.ts) |
+| CHN-12 | Recent streams: no heading without videos, one card, the six newest listed; length badge; each a link to Twitch whose accessible name says it plays on this page (CHN-18) | automated (profile-channels.write.spec.ts) |
 | CHN-13 | A long title is clamped to two lines; a broken thumbnail shows the Twitch icon | automated (profile-channels.write.spec.ts) |
 | CHN-14 | 375px: the video row scrolls inside itself, every video is reachable by keyboard with an unclipped focus ring, no sideways page scroll | automated (profile-channels.write.spec.ts) |
 | CHN-15 | Recent streams row axe, light and dark | automated (profile-channels.write.spec.ts) |

@@ -571,7 +571,7 @@ test.describe('profile Channels tab', () => {
   const videos = (page: Page) => page.getByTestId('recent-streams').getByRole('link')
   const HEADING = { name: '最近直播 · Recent streams' }
 
-  test('CHN-12 recent streams: none, one or the six newest, each opening Twitch in a new tab', async ({ page }) => {
+  test('CHN-12 recent streams: none, one or the six newest, each a Twitch link that plays on this page', async ({ page }) => {
     const errors = watchErrors(page, BROKEN)
     await test.step('a channel without videos has no heading and no row', async () => {
       await openChannels(page, UNCHECKED)
