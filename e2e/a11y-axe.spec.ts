@@ -48,11 +48,11 @@ test.describe('axe (desktop, light)', () => {
     })
   })
 
-  test('A11Y-14 axe serious/critical on Mahjong tournament tabs and PB2 tournament tabs', async ({ page, request }) => {
+  test('A11Y-14 axe serious/critical on Mahjong tournament tabs and PB2 tournament tabs (Teams included)', async ({ page, request }) => {
     const mj = await firstTournament(request, 'mahjongsoul')
     const pb = await firstTournament(request, 'plazmaburst')
     const found: string[] = []
-    for (const p of [`${mj}?tab=info`, `${mj}?tab=result`, `${mj}?tab=stats`, `${pb}?tab=result`, `${pb}?tab=stats`]) {
+    for (const p of [`${mj}?tab=info`, `${mj}?tab=result`, `${mj}?tab=stats`, `${pb}?tab=teams`, `${pb}?tab=result`, `${pb}?tab=stats`]) {
       await page.goto(p)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       found.push(...(await violations(page)).map(v => `${p}: ${v}`))
@@ -84,7 +84,7 @@ test.describe('axe (desktop, dark)', () => {
   }
 })
 
-// ---- Single-rule checks: F2 is an open finding, expected to pass once the app is fixed; F7/F7b cover the PB2 Teams tab, which no sweep above opens. ----
+// ---- Single-rule check: F2 is an open finding, expected to pass once the app is fixed. ----
 test.describe('known accessibility findings', () => {
   // FINDING: low-contrast text (brand eyebrows/code, ctf h1, gartic cards, status-tab sublabels, rules eyebrows, skill-test cards).
   test.fixme('A11Y-F2 colour contrast meets WCAG AA on the listed pages', async ({ page }) => {
@@ -95,16 +95,5 @@ test.describe('known accessibility findings', () => {
       found.push(...(await violations(page, [], ['color-contrast'])).map(v => `${p}: ${v}`))
     }
     expect(found).toEqual([])
-  })
-  test('A11Y-F7 PB2 Teams tab images have alt text', async ({ page, request }) => {
-    await page.goto(`${await firstTournament(request, 'plazmaburst')}?tab=teams`)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    expect(await violations(page, [], ['image-alt'])).toEqual([])
-  })
-  // Team tags are neutral text; the team colour stays in the card's left border (decided 2026-12-02).
-  test('A11Y-F7b PB2 Teams tab meets AA contrast', async ({ page, request }) => {
-    await page.goto(`${await firstTournament(request, 'plazmaburst')}?tab=teams`)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    expect(await violations(page, [], ['color-contrast'])).toEqual([])
   })
 })

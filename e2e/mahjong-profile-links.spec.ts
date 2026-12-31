@@ -2,8 +2,8 @@
 // Dev URL: BASE_URL from `pnpm e2e:local` (local production build + local Supabase stack with the invented seed; never prod).
 // Scenarios: (a) /games/mahjongsoul/players/sanma?player=<account_id> answers 301 to the linked member's profile Mahjong tab,
 //   and 302 to /games/mahjongsoul for a missing, unknown, non-numeric, empty or over-32-bit id; the redirect works in a browser.
-//   (b) /profiles/<id>?tab=mahjong opens the Mahjong tab (stats sections present, no 三麻數據 button); ?tab=bogus, no tab and a
-//   member without a Mahjong account open the Overview. (c) on a tournament page the names of linked players (standings,
+//   (b) /profiles/<id>?tab=mahjong opens the Mahjong tab (stats sections present, no 三麻數據 button); ?tab=bogus and no tab open
+//   the Overview (a member without a Mahjong account: PTU-06 in profile-mahjong-tab-url.spec.ts). (c) on a tournament page the names of linked players (standings,
 //   match cards, Player Stats) are links to /profiles/<id>?tab=mahjong, unlinked players are plain text, a click lands on the
 //   profile Mahjong tab; the stats API returns discordId as a string (linked) or null. (d) the header has no 玩家數據 item.
 // Preconditions: supabase/seed/35_mahjong_relay.sql (2026 10月 is a relay tournament with teams; 2026 9月 has three matches); supabase/seed/10_members.sql + 20_mahjong_tournaments.sql: account 10001 (EmberFox) is linked to member
@@ -17,7 +17,6 @@ const SANMA = '/games/mahjongsoul/players/sanma'
 const HOME = '/games/mahjongsoul'
 const EMBER = '900000000000000001'
 const MOSS = '900000000000000002'
-const NO_MAHJONG = '900000000000000003'
 const mahjongHref = (id: string) => `/profiles/${id}?tab=mahjong`
 const MAHJONG_TAB = /雀魂 · Mahjong/
 const OVERVIEW_TAB = /總覽 · Overview/
@@ -122,14 +121,6 @@ test.describe('profile ?tab=mahjong', () => {
       await expect(page.getByRole('heading', { name: STATS_HEADING })).toHaveCount(0)
     })
   }
-
-  test('MPL-08 ?tab=mahjong on a member without a Mahjong account opens the Overview and shows no Mahjong tab', async ({ page }) => {
-    await page.goto(`/profiles/${NO_MAHJONG}?tab=mahjong`)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page.getByRole('heading', { name: /基本資料/ })).toBeVisible()
-    await expect(page.getByRole('tab', { name: MAHJONG_TAB })).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: STATS_HEADING })).toHaveCount(0)
-  })
 })
 
 test.describe('player names on tournament pages', () => {

@@ -3,7 +3,7 @@
 // Why a write spec, although it writes nothing: it needs the invented seed (80_smp.sql), so it must not run on a deployed site.
 // Scenarios: MCP-01 tab only for members with data; MCP-02 nothing Minecraft fetched before the tab opens; MCP-03 account
 //   switch; MCP-04 season switch values; MCP-05 rotation and the pause button; MCP-06 reduced motion; MCP-07 static fallbacks
-//   (skin fails, head fails, no WebGL); MCP-08 error and retry; MCP-09 axe light and dark; MCP-10 footer and 375px width.
+//   (skin fails, head fails, no WebGL); MCP-08 error and retry; MCP-09 axe light and dark (inside MCP-20); MCP-10 footer and 375px width.
 //   MCP-11 keyboard only, and the picks survive leaving the tab. MCP-07c head retry without WebGL.
 //   axe also scans the fallback (MCP-07a) and error (MCP-08) states.
 //   MCP-12 cape and elytra are drawn and switch; MCP-13 no cape, no switch; MCP-14 cape image fails; MCP-15 the cape
@@ -272,19 +272,8 @@ test.describe('profile Minecraft tab (needs the local seed)', () => {
     await expect(page.getByTestId('minecraft-name')).toHaveText('EmberCrafter')
   })
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test.describe(colorScheme, () => {
-      test.use({ colorScheme })
-
-      test(`MCP-09 axe serious/critical on the Minecraft tab (${colorScheme})`, async ({ page }) => {
-        await openReady(page)
-        await expect(backSwitch(page)).toBeVisible()
-        await axeTab(page, colorScheme)
-      })
-    })
-  }
-
-  test('MCP-10 footer notice and credit; no sideways scroll at 375px', async ({ page }) => {
+  test('MCP-10 footer notice and credit; no sideways scroll at 375px', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'sets 375px itself, so the phone project is enough')
     await page.setViewportSize({ width: 375, height: 800 })
     await openReady(page)
     const footer = page.getByTestId('minecraft-footer')
@@ -332,7 +321,8 @@ test.describe('profile Minecraft tab (needs the local seed)', () => {
     })
   })
 
-  test('MCP-12 the cape is drawn, and the switch turns it into an elytra and back', async ({ page }) => {
+  test('MCP-12 the cape is drawn, and the switch turns it into an elytra and back', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'sets 375px itself, so one project is enough')
     const api = await (await page.request.get(`/api/members/${MEMBERS.ember.id}/minecraft`)).json()
     expect(api.accounts.map((a: { cape: string | null }) => a.cape)).toEqual([CAPE_URL, null])
 
@@ -534,9 +524,10 @@ test.describe('profile Minecraft tab (needs the local seed)', () => {
     test.describe(colorScheme, () => {
       test.use({ colorScheme })
 
-      test(`MCP-20 layout and axe with all tiles, at the project width and 375px (${colorScheme})`, async ({ page }) => {
+      test(`MCP-09, MCP-20 layout and axe with all tiles, at the project width and 375px (${colorScheme})`, async ({ page }) => {
         await openReady(page)
         await expect(page.locator('html')).toHaveClass(new RegExp(colorScheme))
+        await expect(backSwitch(page)).toBeVisible() // the cape answer is in: axe scans the finished tab
         for (const width of [page.viewportSize()!.width, 375]) {
           await test.step(`At ${width}px: no sideways scroll, no text under 12px, no tile text clipped, axe passes`, async () => {
             await page.setViewportSize({ width, height: 800 })

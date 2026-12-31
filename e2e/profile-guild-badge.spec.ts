@@ -76,6 +76,7 @@ async function expectBadgeAndDates(page: Page, { joined_at, badge }: State) {
   await expect(page.getByText('加入伺服器 · Joined the server')).toHaveCount(joinedRows)
   await expect(page.getByText('2021年7月4日')).toHaveCount(joinedRows * 2) // facts + timeline
   await expect(page.getByText('Discord 帳號建立 · Account since')).toBeVisible()
+  await expect(page.getByText('林間幣')).toBeVisible() // the wallet stays, also for a member who left
   // The timeline card needs two items, so without a join date it is not shown at all
   await expect(page.getByRole('heading', { name: '時間軸 · Timeline' })).toHaveCount(joinedRows)
 }

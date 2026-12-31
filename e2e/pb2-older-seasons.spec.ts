@@ -5,6 +5,7 @@
 //   PB2OLD-B1 walkover match keeps its "Match Terminated" notice; PB2OLD-B2 match with zero games shows the series result + pb2-match-no-games
 //   PB2OLD-C no player stats -> pb2-stats-empty; PB2OLD-D partial stats -> table stays + pb2-stats-partial-note with the count
 //   PB2OLD-AXE matrix: each view x light/dark x desktop(1280x800)/phone(375x812): content assertions, axe (serious/critical = 0), screenshot.
+//     Desktop sizes run on the desktop project, phone sizes on the phone project.
 // Preconditions: no login, no seed data. EVERYTHING is mocked: /api/plazmaburst/... with page.route AND the browser's Supabase REST calls
 // (any origin, path /rest/v1/...). page.route cannot see requests the Nuxt server makes during SSR, so each
 // test loads the game page and then navigates client-side through the Nuxt router (as mahjong-gauntlet.spec.ts does).
@@ -190,7 +191,8 @@ for (const scheme of ['light', 'dark'] as const) {
     test.use({ colorScheme: scheme })
     for (const size of ['desktop', 'phone'] as const) {
       for (const view of Object.keys(VIEWS) as View[]) {
-        test(`${view} ${scheme} ${size}: content, axe, screenshot`, async ({ page }) => {
+        test(`${view} ${scheme} ${size}: content, axe, screenshot`, async ({ page, isMobile }) => {
+          test.skip(isMobile !== (size === 'phone'), 'each size runs on its own project')
           // Existing walkover notice (not part of this change): <p class="text-gray-300"> on the light card fails colour contrast
           // ([matchId].vue, "Match Terminated" block). Expected to fail until that class is fixed; then remove this line.
           test.fail(view === 'match-walkover' && scheme === 'light', 'walkover notice text-gray-300 contrast on light background')
