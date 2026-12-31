@@ -9,7 +9,11 @@
 //   fallback; CHN-14 375px keyboard reach, focus ring, no page sideways scroll; CHN-15 axe on the row, light and dark;
 //   CHN-16 no thumbnail request while the tab is hidden, thumbnails (not the fallback) once it is opened.
 //   CHN-17 banner image / none / broken, Partner and Inactive badges, description shown, clamped or absent.
-// The Twitch image host is stubbed in every test: the seed's thumbnail and banner paths are invented.
+//   In-page player (added 2026-12-31): CHN-18 a click plays above the row (no Twitch player request before it; where the player
+//   lands in the window is reported, not asserted); CHN-19 replace, keyboard open and close, Ctrl/meta click; CHN-20 narrow
+//   widths keep new-tab links, both sides of the 534px boundary; CHN-21 narrowing or leaving the tab removes the player;
+//   CHN-22 cards stay links inside a frame; CHN-23 axe with the player open; CHN-24 player screenshots (SHOTS=1 only).
+// Every Twitch host is stubbed in every test: no test reaches Twitch, and the seed's thumbnail and banner paths are invented.
 // Preconditions: supabase/seed/70_creator_channels.sql (members ...041-046, read only here), the docker container
 // supabase_db_forestwork (mahjong.participants is SELECT-only for the API, so the 6-tab owner gets its row through psql).
 // Own members, one per test (+10 per --repeat-each run), none in the seed: 900000000000000201 (CHN-05), ...203 (CHN-06),
@@ -17,7 +21,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Page } from '@playwright/test'
+import type { BrowserContext, Locator, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './write-fixtures'
 import { signInAs } from './session'
@@ -35,6 +39,7 @@ const psql = (sql: string) => execFileSync('docker', ['exec', 'supabase_db_fores
 
 const seed = (nn: number) => `9000000000000000${nn}`
 const [ACTIVE, INACTIVE, UNCHECKED, GONE, OFF, HIDDEN] = [41, 42, 43, 44, 45, 46].map(seed) as [string, string, string, string, string, string]
+const SHOTS_DEFAULT = 'D:/Owner/Documents/GitHub/ForestWorkWebsite-FixedCommitTimeline/5. Screenshots'
 const PHONE = { width: 375, height: 812 }
 const DESKTOP = { width: 1280, height: 800 }
 /** Tailwind's sm breakpoint, the narrowest width with two columns. */
@@ -47,6 +52,12 @@ const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 const BROKEN = 'https://static-cdn.jtvnw.net/seed/missing.jpg'
 /** ?tab= value per TABS index; '' = Overview, which keeps no param. */
 const TAB_VALUES = ['', 'mahjong', 'cards', 'channels', 'links', 'keys']
+/** twitch.tv and every subdomain of it (player, www, embed, ...). */
+const TWITCH = /^https?:\/\/([a-z0-9-]+\.)*twitch\.tv([/?:]|$)/
+/** Stands in for the player and for channel / video pages. Accessible on its own, so axe (which scans frames) judges our page. */
+const TWITCH_STUB = '<!doctype html><html lang="en"><head><title>Twitch stub</title></head><body style="margin:0;background:#fff;color:#000"><main><h1>Twitch stub</h1><button type="button">Play</button></main></body></html>'
+/** The narrowest window whose Channels tab is 534px wide, the least a 300px high 16:9 player needs. */
+const PLAYS_FROM = { width: 566, height: 800 }
 
 type Owner = ReturnType<typeof owner>
 /** One member per test and per --repeat-each run, so parallel repeats never share rows. */
@@ -185,7 +196,8 @@ test.describe('profile Channels tab', () => {
     test.skip(!URL_ || !KEY, 'E2E_SUPABASE_URL / E2E_SUPABASE_SECRET_KEY are set by pnpm e2e:local')
   })
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, context }) => {
+    await context.route(TWITCH, route => route.fulfill({ contentType: 'text/html', body: TWITCH_STUB })) // context: covers popups too
     await page.route('https://static-cdn.jtvnw.net/**', route => route.request().url() === BROKEN
       ? route.fulfill({ status: 404 })
       : route.fulfill({ contentType: 'image/png', body: PIXEL }))
@@ -669,7 +681,7 @@ test.describe('profile Channels tab', () => {
   test('CHN-08 screenshots of the channel cards and the six-tab phone row (SHOTS=1)', async ({ page, context, baseURL }) => {
     test.skip(!process.env.SHOTS, 'set SHOTS=1 to write screenshots')
     test.setTimeout(90_000)
-    const dir = process.env.SHOTS_DIR || 'D:/Owner/Documents/GitHub/ForestWorkWebsite-FixedCommitTimeline/5. Screenshots'
+    const dir = process.env.SHOTS_DIR || SHOTS_DEFAULT
     mkdirSync(dir, { recursive: true })
     const two = owner(206)
     const shoot = async (state: string, id: string) => {
@@ -705,5 +717,260 @@ test.describe('profile Channels tab', () => {
     } finally {
       await dropOwner(o)
     }
+  })
+
+  // In-page Twitch player
+  const player = (page: Page) => page.locator('iframe[src*="player.twitch.tv"]')
+  const closeButton = (page: Page) => page.getByRole('button', { name: '關閉 · Close' })
+  const watchLink = (page: Page) => page.getByRole('link', { name: /^在 Twitch 觀看 · Watch on Twitch/ })
+  const PLAYS_HERE = /Play on this page/
+  const NEW_TAB = /Watch on Twitch, opens in a new tab/
+  const videoUrl = (n: number) => `https://www.twitch.tv/videos/881000410${n}`
+  const playerRequests = (context: BrowserContext) => {
+    const seen: string[] = []
+    context.on('request', (r) => {
+      if (new URL(r.url()).hostname === 'player.twitch.tv') seen.push(r.url())
+    })
+    return seen
+  }
+  const expectSrc = async (page: Page, baseURL: string, n: number) => {
+    await expect(player(page)).toHaveCount(1)
+    const src = new URL((await player(page).getAttribute('src'))!)
+    expect(src.origin).toBe('https://player.twitch.tv')
+    expect(Object.fromEntries(src.searchParams)).toEqual({ video: `v881000410${n}`, parent: new URL(baseURL).hostname, autoplay: 'true' })
+  }
+  /** The card stays a link: activating it opens Twitch (stubbed) in a new tab and no player appears. */
+  const expectOpensTab = async (page: Page, card: Locator, url: string, modifiers?: ('ControlOrMeta')[]) => {
+    const [popup] = await Promise.all([page.context().waitForEvent('page'), card.click({ modifiers })])
+    await expect(popup).toHaveURL(url)
+    await expect(popup.getByRole('heading', { name: 'Twitch stub' })).toBeVisible()
+    await popup.close()
+    await expect(player(page)).toHaveCount(0)
+  }
+  const tabWidth = async (page: Page) => (await page.getByTestId('channels-tab').boundingBox())!.width
+
+  test('CHN-18 a click plays the stream above the card row, uncovered, focused, and only then asks Twitch', async ({ page, context, baseURL }) => {
+    const errors = watchErrors(page, BROKEN)
+    const asked = playerRequests(context)
+    await test.step('open the tab at 1280px: six cards that play here, and nothing asked of the player yet', async () => {
+      await openChannels(page, ACTIVE)
+      await expect(videos(page)).toHaveCount(6)
+      await expect(videos(page).first()).toHaveAccessibleName(PLAYS_HERE)
+      await page.waitForLoadState('networkidle')
+      await expect(player(page)).toHaveCount(0)
+      expect(asked).toEqual([])
+    })
+    await test.step('click the first card: one player above the row, no new tab', async () => {
+      await videos(page).first().click()
+      await expectSrc(page, baseURL!, 1)
+      await expect(player(page)).toBeFocused()
+      await expect(player(page)).toHaveAttribute('title', 'Seed stream: building the fern bridge')
+      await expect(videos(page).first()).toHaveAttribute('aria-current', 'true')
+      expect(context.pages()).toHaveLength(1)
+      expect(asked).toHaveLength(1)
+      const [frame, list] = [(await player(page).boundingBox())!, (await page.getByTestId('recent-streams').boundingBox())!]
+      expect(frame.width).toBeGreaterThanOrEqual(400)
+      expect(frame.height).toBeGreaterThanOrEqual(300)
+      expect(frame.y + frame.height, 'player ends above the card row').toBeLessThanOrEqual(list.y)
+    })
+    await test.step('nothing covers the player', async () => {
+      await player(page).evaluate(f => f.scrollIntoView({ block: 'center' }))
+      const covered = await player(page).evaluate((f) => {
+        const r = f.getBoundingClientRect()
+        const [xs, ys] = [[r.left + 16, r.left + r.width / 2, r.right - 16], [r.top + 16, r.top + r.height / 2, r.bottom - 16]]
+        return xs.flatMap(x => ys.filter(y => document.elementFromPoint(x, y) !== f).map(y => `${Math.round(x)},${Math.round(y)}`))
+      })
+      expect(covered).toEqual([])
+    })
+    await test.step('the title link opens the video on Twitch in a new tab', async () => {
+      await expect(watchLink(page)).toHaveAttribute('href', videoUrl(1))
+      await expect(watchLink(page)).toHaveAttribute('target', '_blank')
+      await expect(watchLink(page)).toHaveAttribute('rel', 'noopener noreferrer')
+      await expect(watchLink(page)).toHaveAccessibleName(/opens in a new tab/)
+      const [popup] = await Promise.all([context.waitForEvent('page'), watchLink(page).click()])
+      await expect(popup).toHaveURL(videoUrl(1))
+      await popup.close()
+    })
+    expect(errors).toEqual([])
+  })
+
+  // A measurement, not a check: where the player lands is printed and attached to the report; nothing here judges it
+  test('CHN-18 report: where the player lands in the window after a click', async ({ page }) => {
+    const lines: string[] = []
+    for (const size of [DESKTOP, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+      for (const block of ['end', 'center'] as const) {
+        await page.setViewportSize(size)
+        await openChannels(page, ACTIVE)
+        await iconsLoaded(page)
+        const card = videos(page).first()
+        await card.evaluate((c, b) => c.scrollIntoView({ block: b }), block)
+        const before = await page.evaluate(() => window.scrollY)
+        await card.click()
+        await expect(player(page)).toBeFocused()
+        const m = await player(page).evaluate((f) => {
+          const r = f.getBoundingClientRect()
+          return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height), vh: window.innerHeight, scrollY: window.scrollY }
+        })
+        lines.push(`${size.width}x${size.height}, card row at ${block}: player ${m.top}..${m.bottom} of ${m.vh}, ${Math.max(0, m.bottom - m.vh)}px of ${m.height}px below the fold, page scrolled by ${Math.round(m.scrollY - before)}px`)
+      }
+    }
+    test.info().annotations.push({ type: 'player position', description: lines.join(' | ') })
+    console.log(`CHN-18 player position\n${lines.join('\n')}`)
+  })
+
+  test('CHN-19 another card replaces the player, the keyboard opens and closes it, Ctrl or meta click does not open it', async ({ page, context, baseURL }) => {
+    const errors = watchErrors(page, BROKEN)
+    const asked = playerRequests(context)
+    await openChannels(page, ACTIVE)
+    await test.step('Ctrl / meta click opens Twitch in a new tab and no player', async () => {
+      await expectOpensTab(page, videos(page).nth(1), videoUrl(2), ['ControlOrMeta'])
+      expect(asked).toEqual([])
+    })
+    await test.step('Enter on a focused card opens the player and focus moves into it', async () => {
+      await videos(page).first().focus()
+      await page.keyboard.press('Enter')
+      await expectSrc(page, baseURL!, 1)
+      await expect(player(page)).toBeFocused()
+    })
+    await test.step('choosing another card replaces the player: still exactly one', async () => {
+      await videos(page).nth(2).click()
+      await expectSrc(page, baseURL!, 3)
+      await expect(player(page)).toBeFocused()
+      await expect(watchLink(page)).toHaveAttribute('href', videoUrl(3))
+      await expect(videos(page).nth(2)).toHaveAttribute('aria-current', 'true')
+      await expect(videos(page).first()).not.toHaveAttribute('aria-current')
+    })
+    await test.step('Tab out of the player to Close, press Enter: focus returns to the chosen card', async () => {
+      const inside = page.frameLocator('iframe[src*="player.twitch.tv"]').getByRole('button', { name: 'Play' })
+      await page.keyboard.press('Tab')
+      await expect(inside).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(watchLink(page)).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(closeButton(page)).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(player(page)).toHaveCount(0)
+      await expect(videos(page).nth(2)).toBeFocused()
+      await expect(videos(page).nth(2)).not.toHaveAttribute('aria-current')
+    })
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-20 where the tab is under 534px wide the cards stay new-tab links', async ({ page, context }) => {
+    const errors = watchErrors(page, BROKEN)
+    const asked = playerRequests(context)
+    for (const size of [PHONE, { width: PLAYS_FROM.width - 1, height: 800 }]) {
+      await test.step(`${size.width}px: new-tab link, no player, no sideways scroll`, async () => {
+        await page.setViewportSize(size)
+        await openChannels(page, ACTIVE)
+        await page.waitForLoadState('networkidle')
+        expect(await tabWidth(page)).toBeLessThan(534)
+        const card = videos(page).first()
+        await expect(card).toHaveAccessibleName(NEW_TAB)
+        await expect(card).toHaveAttribute('target', '_blank')
+        await noHScroll(page)
+        await expectOpensTab(page, card, videoUrl(1))
+        await noHScroll(page)
+        expect(asked).toEqual([])
+      })
+    }
+    await test.step(`${PLAYS_FROM.width}px: the card plays here, at least 300px high, no sideways scroll`, async () => {
+      await page.setViewportSize(PLAYS_FROM)
+      await openChannels(page, ACTIVE)
+      expect(await tabWidth(page)).toBeGreaterThanOrEqual(534)
+      await expect(videos(page).first()).toHaveAccessibleName(PLAYS_HERE)
+      await videos(page).first().click()
+      await expect(player(page)).toBeFocused()
+      expect((await player(page).boundingBox())!.height).toBeGreaterThanOrEqual(300)
+      await noHScroll(page)
+    })
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-21 narrowing the window or leaving the tab removes the player', async ({ page }) => {
+    const errors = watchErrors(page, BROKEN)
+    await openChannels(page, ACTIVE)
+    await test.step('narrow the window: the player goes and the cards become new-tab links', async () => {
+      await videos(page).first().click()
+      await expect(player(page)).toHaveCount(1)
+      await page.setViewportSize(PHONE)
+      await expect(player(page)).toHaveCount(0)
+      await expect(videos(page).first()).toHaveAccessibleName(NEW_TAB)
+      await noHScroll(page)
+    })
+    await test.step('widen again: cards play here, the old player does not come back', async () => {
+      await page.setViewportSize(DESKTOP)
+      await expect(videos(page).first()).toHaveAccessibleName(PLAYS_HERE)
+      await expect(player(page)).toHaveCount(0)
+    })
+    await test.step('switch to Overview: the player is removed, not just hidden, and stays gone on return', async () => {
+      await videos(page).first().click()
+      await expect(player(page)).toHaveCount(1)
+      await page.getByRole('tab', { name: TABS[0] }).click()
+      await expect(player(page)).toHaveCount(0)
+      await page.getByRole('tab', { name: CHANNELS }).click()
+      await expect(videos(page).first()).toHaveAccessibleName(PLAYS_HERE)
+      await expect(player(page)).toHaveCount(0)
+    })
+    expect(errors).toEqual([])
+  })
+
+  test('CHN-22 inside a frame the cards stay links', async ({ page, context, baseURL }) => {
+    const asked = playerRequests(context)
+    const host = `${baseURL}/e2e-frame-host`
+    await page.route(host, route => route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><title>host</title><iframe title="embedded profile" src="/profiles/${ACTIVE}?tab=channels" style="width:1200px;height:760px;border:0"></iframe>`
+    }))
+    await page.goto(host)
+    const embedded = page.frameLocator('iframe[title="embedded profile"]')
+    const card = embedded.getByTestId('recent-streams').getByRole('link').first()
+    await expect(card).toBeVisible()
+    const inner = page.frames().find(f => f.url().includes('/profiles/'))!
+    await inner.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+    expect((await embedded.getByTestId('channels-tab').boundingBox())!.width, 'wide enough to play outside a frame').toBeGreaterThanOrEqual(534)
+    await expect(card).toHaveAccessibleName(NEW_TAB)
+    await expectOpensTab(page, card, videoUrl(1))
+    await expect(embedded.locator('iframe[src*="player.twitch.tv"]')).toHaveCount(0)
+    expect(asked).toEqual([])
+  })
+
+  test('CHN-23 the tab passes axe with the player open, light and dark', async ({ page }) => {
+    const found: object[] = []
+    for (const scheme of ['light', 'dark'] as const) {
+      await test.step(scheme, async () => {
+        await page.emulateMedia({ colorScheme: scheme })
+        await openChannels(page, ACTIVE)
+        await expect(page.locator('html')).toHaveClass(new RegExp(scheme))
+        await videos(page).first().click()
+        await expect(page.frameLocator('iframe[src*="player.twitch.tv"]').getByRole('button', { name: 'Play' })).toBeVisible()
+        await iconsLoaded(page)
+        const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+        found.push(...res.violations.map(v => ({ scheme, id: v.id, impact: v.impact, count: v.nodes.length, example: v.nodes[0]!.target.join(' ') })))
+      })
+    }
+    if (found.length) writeFileSync(test.info().outputPath('a11y-violations.json'), JSON.stringify(found, null, 2))
+    expect((found as { impact: string }[]).filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
+  })
+
+  test('CHN-24 screenshots of the player (SHOTS=1)', async ({ page }) => {
+    test.skip(!process.env.SHOTS, 'set SHOTS=1 to write screenshots')
+    const dir = process.env.SHOTS_DIR || SHOTS_DEFAULT
+    mkdirSync(dir, { recursive: true })
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await openChannels(page, ACTIVE)
+      await iconsLoaded(page)
+      await videos(page).first().click()
+      await expect(player(page)).toBeFocused()
+      await player(page).evaluate(f => f.scrollIntoView({ block: 'center' }))
+      await page.screenshot({ path: join(dir, `channel-player-desktop-${scheme}.png`), animations: 'disabled' })
+    }
+    // 375px has no player: the shot is the row of new-tab links
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.setViewportSize(PHONE)
+    await openChannels(page, ACTIVE)
+    await iconsLoaded(page)
+    await page.screenshot({ path: join(dir, 'channel-player-phone.png'), fullPage: true, animations: 'disabled' })
   })
 })
