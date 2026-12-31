@@ -470,12 +470,19 @@ a failure is a real failure.
 | CHN-09 | A single card takes half the tab, left aligned, from 640px up; banner flush, avatar across its edge, button bottom right, no overlap or sideways scroll | automated (profile-channels.write.spec.ts) |
 | CHN-10 | 375px: a single card is full width, button at least 44px high | automated (profile-channels.write.spec.ts) |
 | CHN-11 | Two channels: side by side from 640px at equal height with bottom rows level, stacked at 375px; axe | automated (profile-channels.write.spec.ts) |
-| CHN-12 | Recent streams: no heading without videos, one card, the six newest listed; length badge; link to Twitch in a new tab with an accessible name saying so | automated (profile-channels.write.spec.ts) |
+| CHN-12 | Recent streams: no heading without videos, one card, the six newest listed; length badge; each a link to Twitch whose accessible name says it plays on this page (CHN-18) | automated (profile-channels.write.spec.ts) |
 | CHN-13 | A long title is clamped to two lines; a broken thumbnail shows the Twitch icon | automated (profile-channels.write.spec.ts) |
 | CHN-14 | 375px: the video row scrolls inside itself, every video is reachable by keyboard with an unclipped focus ring, no sideways page scroll | automated (profile-channels.write.spec.ts) |
 | CHN-15 | Recent streams row axe, light and dark | automated (profile-channels.write.spec.ts) |
 | CHN-16 | No thumbnail request while the Channels tab is hidden; thumbnails, not the fallback, after opening it | automated (profile-channels.write.spec.ts) |
 | CHN-17 | Banner image, none or broken (fallback); Partner badge, alone and with Inactive; description shown, clamped to two lines or absent | automated (profile-channels.write.spec.ts) |
+| CHN-18 | In-page player at 1280px: no player request before a click; one iframe above the row with `video`, `parent` and `autoplay`, at least 400x300, uncovered, focused; title link to Twitch in a new tab. After the click the whole player is in the window, below the header, at 1280x800 and 1366x768 with the card row at the bottom or centred | automated (profile-channels.write.spec.ts) |
+| CHN-19 | Another card replaces the player; Enter opens it; Close by keyboard returns focus to the card; Ctrl/meta click opens Twitch, not the player | automated (profile-channels.write.spec.ts) |
+| CHN-20 | Tab under 534px wide (375px and 565px windows): new-tab links with that screen-reader text, no sideways scroll; plays from 566px | automated (profile-channels.write.spec.ts) |
+| CHN-21 | Narrowing the window or leaving the tab removes the player; widening does not bring it back | automated (profile-channels.write.spec.ts) |
+| CHN-22 | Inside a same-origin frame the cards stay new-tab links | automated (profile-channels.write.spec.ts) |
+| CHN-23 | axe with the player open, light and dark | automated (profile-channels.write.spec.ts) |
+| CHN-24 | Screenshots with the player open (desktop, light and dark) and the 375px links (`SHOTS=1`) | automated (profile-channels.write.spec.ts) |
 | MCP-01 | The Minecraft tab exists only for members with server records; `?tab=minecraft` on others shows the Overview | automated (profile-minecraft.write.spec.ts) |
 | MCP-02 | No Minecraft data, mc-heads.net or cape image, or three.js is requested before the tab opens | automated (profile-minecraft.write.spec.ts) |
 | MCP-03 | Account switch only with more than one account, most played first; name, skin and seasons follow | automated (profile-minecraft.write.spec.ts) |
