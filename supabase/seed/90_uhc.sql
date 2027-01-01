@@ -99,7 +99,7 @@ values
 on conflict do nothing;
 
 -- Page states. test-muhc-3: solo, no placement at all (no winner). test-xingta-1: named teams (one without a colour), a
--- disqualified team, a YouTube link, Markdown with a table and script/onerror strings that must be sanitised away.
+-- disqualified team, team survival points (0 included), a YouTube link, Markdown with a table and script/onerror strings that must be sanitised away.
 -- test-linjian-2: story only, no teams (Information is the only tab).
 insert into uhc.tournaments (id, code, series_id, season, title, played_on, mc_version, team_format, videos, content_md)
 values
@@ -126,6 +126,11 @@ values
   ('test-xingta-1-otters', '00000000-0000-4000-9000-000000000021', 1, 'Seed Otters', null, 2, false),
   ('test-xingta-1-moles', '00000000-0000-4000-9000-000000000021', 1, 'Seed Moles', 'gray', null, true)
 on conflict do nothing;
+
+-- Team survival points, the lower-placed team with the higher number. No kills, so no total.
+update uhc.teams set survival_points = 4 where id = 'test-xingta-1-owls';
+update uhc.teams set survival_points = 9 where id = 'test-xingta-1-otters';
+update uhc.teams set survival_points = 0 where id = 'test-xingta-1-moles';
 
 insert into uhc.team_players (team_id, player_uuid)
 values

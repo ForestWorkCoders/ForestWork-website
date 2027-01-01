@@ -265,6 +265,7 @@ the file, which the listing does not show.
 | UHC-19 | keyboard | minecraftuhc-tournament.spec.ts | both |  |
 | UHC-24 | event timeline: rough times, one time column and the play-icon link | minecraftuhc-tournament.spec.ts | both |  |
 | UHC-26 | map seed: shown and copied, none without one | minecraftuhc-tournament.spec.ts | both |  |
+| UHC-27 | team survival points fill the result table | minecraftuhc-tournament.spec.ts | both |  |
 | PB2A11Y-1 | axe serious/critical on a PB2 match page | pb2-a11y.spec.ts | both |  |
 | PB2A11Y-3 | axe serious/critical on a PB2 match page | pb2-a11y.spec.ts | both |  |
 | PB2A11Y-2 | axe serious/critical on the PB2 stats tab | pb2-a11y.spec.ts | both |  |
