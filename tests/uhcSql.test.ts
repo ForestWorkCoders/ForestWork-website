@@ -244,6 +244,18 @@ describe('uhc functions', { skip }, () => {
     seed()
   })
 
+  test('team survival_points comes through, 0 included; none is null, a negative is refused', async () => {
+    const set = (value: string) => run(`update uhc.teams set survival_points = ${value} where id = 'sqltest-r1';`)
+    const points = async () => (await detail(ID))!.teams.map(m => m.survival_points)
+    assert.deepEqual(await points(), [null, null, null, null])
+    assert.equal(set('7').status, 0)
+    assert.deepEqual(await points(), [7, null, null, null])
+    assert.equal(set('0').status, 0)
+    assert.deepEqual(await points(), [0, null, null, null])
+    assert.match(set('-1').stderr, /teams_survival_points_check/)
+    seed()
+  })
+
   test('an unknown id gives null', async () => {
     assert.equal(await detail(`${PLAYERS}00000000dead`), null)
   })

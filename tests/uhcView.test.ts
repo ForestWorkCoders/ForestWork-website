@@ -52,7 +52,7 @@ const FAKE = '00000000-0000-4000-8000-000000000001'
 const player = (name: string, extra: Partial<UhcPlayer> = {}): UhcPlayer =>
   ({ player_uuid: FAKE, name, minecraft_name: null, profile_id: null, played_as: null, survival_points: null, kills: null, role: null, ...extra })
 const team = (id: string, extra: Partial<UhcTeam> = {}): UhcTeam =>
-  ({ id, round: 1, name: null, colour: null, placement: null, disqualified: false, players: [player(`test-${id}`)], ...extra })
+  ({ id, round: 1, name: null, colour: null, placement: null, disqualified: false, survival_points: null, players: [player(`test-${id}`)], ...extra })
 const event = (extra: Partial<UhcEvent>): UhcEvent =>
   ({ round: 1, position: 1, type: 'death', clock_s: null, clock_approx: false, victim: null, killer: null, cause: null, video_url: null, video_s: null, ...extra })
 
@@ -87,6 +87,22 @@ test('uhcStandings: survival points without kills give no total', () => {
   const { phase, rows } = uhcStandings([team('a', { players: [player('A', { survival_points: 3 })] })])
   assert.deepEqual(phase.columns.map(c => c.key), ['survival'])
   assert.equal(rows[0]!.stats.total, null)
+})
+
+test('uhcStandings: team survival points beat the players\' sum, 0 included; null falls back to it', () => {
+  const players = [player('A', { survival_points: 3, kills: 2 }), player('B', { survival_points: 1, kills: 1 })]
+  const { rows } = uhcStandings([10, 0, null].map((survival_points, i) => team(`${i}`, { survival_points, players })))
+  assert.deepEqual(rows.map(r => r.stats), [
+    { survival: 10, kills: 3, total: 13 }, { survival: 0, kills: 3, total: 3 }, { survival: 4, kills: 3, total: 7 }
+  ])
+})
+
+test('uhcStandings: a higher total does not move a lower-placed team up', () => {
+  const { rows } = uhcStandings([
+    team('a', { placement: 1, survival_points: 2 }),
+    team('b', { placement: 2, survival_points: 9 })
+  ])
+  assert.deepEqual(rows.map(r => [r.rank, r.entrant.id, r.stats.survival]), [[1, 'a', 2], [2, 'b', 9]])
 })
 
 test('uhcTimeline: clock and video time', () => {
