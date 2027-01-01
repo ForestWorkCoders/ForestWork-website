@@ -104,6 +104,8 @@ export interface UhcTeam {
   colour: string | null
   placement: number | null
   disqualified: boolean
+  /** The team's own survival points; null = the sum of its players' */
+  survival_points: number | null
   players: UhcPlayer[]
 }
 

@@ -84,6 +84,7 @@ const toTeam = (r: Row): UhcTeam => ({
   colour: str(r.colour),
   placement: optional(r.placement),
   disqualified: r.disqualified === true,
+  survival_points: optional(r.survival_points),
   players: rows(r.players).map(toPlayer)
 })
 

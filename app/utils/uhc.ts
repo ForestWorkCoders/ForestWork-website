@@ -93,7 +93,7 @@ function sum(values: (number | null)[]) {
 }
 
 function teamRow(team: UhcTeam, solo: boolean): Row {
-  const survival = sum(team.players.map(p => p.survival_points))
+  const survival = team.survival_points ?? sum(team.players.map(p => p.survival_points))
   const kills = sum(team.players.map(p => p.kills))
   return {
     rank: team.disqualified ? 'DQ' : team.placement ?? '-',

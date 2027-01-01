@@ -44,7 +44,7 @@ const person = { player_uuid: 'u', name: 'P', minecraft_name: null, profile_id: 
 
 test('toTournament: missing numbers stay null, unknown keys and non-http links never pass', () => {
   const player = { ...person, played_as: null, survival_points: 0, kills: null, role: null }
-  const team = { id: 't', round: 3, name: null, colour: 'red', placement: null, disqualified: true }
+  const team = { id: 't', round: 3, name: null, colour: 'red', placement: null, disqualified: true, survival_points: null }
   const award = { ...person, award: 'miner', amount: null, detail: null }
   const event = { round: 1, position: 2, type: 'death', clock_s: null, clock_approx: false, victim: person, killer: null, cause: null, video_url: null, video_s: null }
   const out = toTournament({
@@ -83,6 +83,11 @@ test('toTournament: missing numbers stay null, unknown keys and non-http links n
 test('toTournament: a map seed beyond 2^53 stays the same string; none is null', () => {
   const seed = (map_seed: unknown) => toTournament({ map_seed }, BASE)!.map_seed
   assert.deepEqual(['-8123456789012345679', null, undefined].map(seed), ['-8123456789012345679', null, null])
+})
+
+test('toTournament: team survival points pass, 0 kept; a missing column or null is null', () => {
+  const teams = toTournament({ teams: [{ survival_points: 7 }, { survival_points: 0 }, { survival_points: null }, {}] }, BASE)!.teams
+  assert.deepEqual(teams.map(t => t.survival_points), [7, 0, null, null])
 })
 
 test('toTournament: a lost connection event is kept', () => {

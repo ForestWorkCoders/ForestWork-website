@@ -28,6 +28,7 @@
 //   UHC-25 a lost connection is the last timeline node, with its time, icon and video link, and no winner line
 //   UHC-26 map seed on the information tab: exact text, copy button (click and keyboard), none without a seed, a seed
 //          alone gives the tab, 360px (phone project), axe on the panel in light and dark
+//   UHC-27 team survival points fill the result table (0 included), count towards the total and never reorder the rows
 // The seed has no picture files, no YouTube intro/montage and no shared award: those states are made by changing the API
 // answer (or serving a 1px picture) in the browser and navigating client side. Third-party image and video hosts are stubbed.
 // Preconditions: local stack seeded by supabase/seed/90_uhc.sql (invented rows, codes test-*). Skipped anywhere else
@@ -75,7 +76,7 @@ type Data = {
   videos: { url: string, title: string, kind?: string, embed?: boolean }[]
   awards: { award: string, name: string, amount: number | null, detail: string | null }[]
   events: { round: number, type: string, video_url: string | null, video_s: number | null, clock_s: number | null, clock_approx: boolean }[]
-  teams: { players: { player_uuid: string, kills: number | null }[] }[]
+  teams: { survival_points: number | null, players: { player_uuid: string, kills: number | null }[] }[]
   banner: string | null
   rules: { name: string, note: string }[]
   terrain: string | null
@@ -896,4 +897,16 @@ test('UHC-26 map seed: shown and copied, none without one', async ({ page, conte
     await expect(text(page, seed)).toBeVisible()
   })
   expect(errors).toEqual([])
+})
+
+test('UHC-27 team survival points fill the result table', async ({ page }) => {
+  await test.step('the team\'s own points, 0 included, in placement order', async () => {
+    await open(page, 'test-xingta-1?tab=result')
+    await expect(panel(page).getByRole('columnheader')).toHaveText(['#', 'TEAM', '生存 · Survival'])
+    await expect(ranked(page)).toHaveText([/#1.*Seed Owls.*4$/, /#2.*Seed Otters.*9$/, /DQ.*Seed Moles.*0$/])
+  })
+  await test.step('they replace the players\' sum in the total', async () => {
+    await openChanged(page, 'test-linjian-1', 'result', d => d.teams[0]!.survival_points = 10)
+    await expect(ranked(page)).toHaveText([/#1\s*Acorn\s*10\s*2\s*12/, /#2\s*Birch\s*2\s*0\s*2/, /#3\s*Cedar\s*1\s*0\s*1/])
+  })
 })
